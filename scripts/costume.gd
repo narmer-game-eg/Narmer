@@ -61,10 +61,19 @@ static func _face_mat() -> StandardMaterial3D:
 	_disc(img, cx, 122, 66, 60, Color(0.52, 0.35, 0.24))
 	_disc(img, cx, 112, 14, 26, Color(0.55, 0.37, 0.26))
 	for off in [-32, 32]:
-		_disc(img, cx + off, 98, 24, 8, Color(0.13, 0.09, 0.06))
-		_disc(img, cx + off, 114, 21, 11, Color(0.90, 0.87, 0.81))
-		_disc(img, cx + off, 114, 10, 10, Color(0.30, 0.20, 0.13))
-		_disc(img, cx + off, 114, 5, 5, Color(0.05, 0.04, 0.03))
+		# kohl line sweeping out to the temple
+		var sx: int = 1 if off > 0 else -1
+		for k in 26:
+			var px: int = cx + off + sx * (10 + k)
+			var py: int = 112 - int(float(k) * 0.35)
+			if px >= 0 and px < 512:
+				img.set_pixel(px, py, Color(0.10, 0.07, 0.05))
+				if py + 1 < 256:
+					img.set_pixel(px, py + 1, Color(0.10, 0.07, 0.05))
+		_disc(img, cx + off, 96, 23, 7, Color(0.13, 0.09, 0.06))
+		_disc(img, cx + off, 112, 19, 10, Color(0.90, 0.87, 0.81))
+		_disc(img, cx + off, 112, 9, 9, Color(0.30, 0.20, 0.13))
+		_disc(img, cx + off, 112, 4, 4, Color(0.05, 0.04, 0.03))
 	_disc(img, cx, 140, 27, 5, Color(0.26, 0.13, 0.11))
 	_disc(img, cx, 146, 20, 6, Color(0.58, 0.35, 0.28))
 	var m := StandardMaterial3D.new()
@@ -175,8 +184,16 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	if _attach(skel, "mixamorig_Hips", hips):
 		_cyl(hips, Vector3(0, -20, 0), 20.0, 27.0, 46.0, linen, 20)
 		_cyl(hips, Vector3(0, 2.0, 0), 21.0, 21.0, 8.0, gold, 20)
-		_box(hips, Vector3(0, -2.0, 15.0), Vector3(12.0, 14.0, 4.0), gold)
+		_box(hips, Vector3(0, -2.0, -15.0), Vector3(12.0, 14.0, 4.0), gold)
 		_cyl(hips, Vector3(0, -44, 0), 28.0, 27.0, 4.0, linen_dark, 20)
+		# pleated apron panel down the front of the kilt
+		var apron := _box(hips, Vector3(0, -24.0, -24.5), Vector3(17.0, 38.0, 5.0), linen_dark)
+		apron.rotation.x = 0.10
+		# thin gold hem on the apron
+		_box(hips, Vector3(0, -41.5, -26.6), Vector3(16.0, 2.0, 2.0), gold)
+		# red sash hanging at the left hip
+		var sash := _box(hips, Vector3(-14.0, -22.0, -20.0), Vector3(7.0, 34.0, 4.0), red)
+		sash.rotation.x = 0.08
 
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
@@ -202,6 +219,29 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		band.position = Vector3(0, 4.0, 1.0)
 		band.scale = Vector3(1.0, 1.0, 0.9)
 		chest.add_child(band)
+		# usekh collar: red and gold rings stacked below the blue band
+		var cm4 := CylinderMesh.new()
+		cm4.top_radius = 15.5
+		cm4.bottom_radius = 20.5
+		cm4.height = 4.0
+		cm4.radial_segments = 24
+		var ring_r := MeshInstance3D.new()
+		ring_r.mesh = cm4
+		ring_r.material_override = red
+		ring_r.position = Vector3(0, 1.2, 1.0)
+		ring_r.scale = Vector3(1.0, 1.0, 0.9)
+		chest.add_child(ring_r)
+		var cm5 := CylinderMesh.new()
+		cm5.top_radius = 18.0
+		cm5.bottom_radius = 22.0
+		cm5.height = 3.0
+		cm5.radial_segments = 24
+		var ring_g := MeshInstance3D.new()
+		ring_g.mesh = cm5
+		ring_g.material_override = gold
+		ring_g.position = Vector3(0, -1.4, 1.0)
+		ring_g.scale = Vector3(1.0, 1.0, 0.9)
+		chest.add_child(ring_g)
 
 	var head := Node3D.new()
 	# shrink the placeholder mesh head to nothing and build the head from the painted sphere
