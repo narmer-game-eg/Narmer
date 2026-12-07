@@ -291,38 +291,43 @@ func _build_parkour() -> void:
 	_box(Vector3(-9.5, 0.5, 8.0), Vector3(1.0, 1.0, 1.0), m_dark)
 
 func _build_npcs() -> void:
-	var civ := StandardMaterial3D.new()
-	civ.albedo_color = Color(0.62, 0.52, 0.38)
-	var foe := StandardMaterial3D.new()
-	foe.albedo_color = Color(0.45, 0.12, 0.12)
+	var tones := [Color(0.72, 0.62, 0.46), Color(0.66, 0.56, 0.42), Color(0.58, 0.50, 0.40), Color(0.74, 0.66, 0.52)]
+	var foe_tone := Color(0.40, 0.14, 0.12)
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.50, 0.34, 0.24)
+	skin.roughness = 0.8
 	var spots := [
 		[Vector3(-7.5, 0, 9.5), "civ"], [Vector3(8.0, 0, 10.5), "civ"],
 		[Vector3(-11.0, 0, 1.0), "civ"], [Vector3(11.5, 0, -7.0), "civ"],
 		[Vector3(-3.0, 0, 13.5), "foe"], [Vector3(6.0, 0, -9.0), "foe"],
 	]
+	var idx := 0
 	for sp in spots:
 		var pos: Vector3 = sp[0]
 		var kind: String = sp[1]
 		var n := Node3D.new()
 		n.position = pos
-		var body := MeshInstance3D.new()
-		var cm := CapsuleMesh.new()
-		cm.radius = 0.32
-		cm.height = 1.7
-		body.mesh = cm
-		body.material_override = civ if kind == "civ" else foe
-		body.position = Vector3(0, 0.85, 0)
-		n.add_child(body)
+		n.rotation.y = float(idx) * 1.1
+		var cloth := StandardMaterial3D.new()
+		cloth.albedo_color = foe_tone if kind == "foe" else tones[idx % tones.size()]
+		cloth.roughness = 0.9
+		_box(Vector3(-0.13, 0.42, 0), Vector3(0.17, 0.84, 0.20), cloth, false, n)
+		_box(Vector3(0.13, 0.42, 0), Vector3(0.17, 0.84, 0.20), cloth, false, n)
+		_box(Vector3(0, 0.78, 0), Vector3(0.52, 0.42, 0.32), cloth, false, n)
+		_box(Vector3(0, 1.18, 0), Vector3(0.44, 0.46, 0.26), cloth, false, n)
+		_box(Vector3(-0.28, 1.15, 0), Vector3(0.14, 0.50, 0.16), skin, false, n)
+		_box(Vector3(0.28, 1.15, 0), Vector3(0.14, 0.50, 0.16), skin, false, n)
 		var head := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.2
-		sm.height = 0.4
+		sm.radius = 0.13
+		sm.height = 0.28
 		head.mesh = sm
-		head.material_override = m_dark
-		head.position = Vector3(0, 1.85, 0)
+		head.material_override = skin
+		head.position = Vector3(0, 1.56, 0)
 		n.add_child(head)
 		level.add_child(n)
 		npcs.append({"node": n, "kind": kind})
+		idx += 1
 
 func _build_props() -> void:
 	for pos in [Vector3(-8.0, 0.0, -11.0), Vector3(8.0, 0.0, -11.0), Vector3(-14.0, 0.0, 12.0), Vector3(14.0, 0.0, 12.0)]:
