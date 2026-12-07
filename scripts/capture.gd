@@ -24,8 +24,10 @@ func _do_shots() -> void:
 	await get_tree().process_frame
 	var shots := [
 		[Vector3(0, 1.4, 15.0), 0.0, -0.02, Vector2(0, 0), false, 2.4],
-		[Vector3(0, 1.4, 15.0), 3.14159, -0.02, Vector2(0, 0), false, 2.4],
+		[Vector3(0, 1.4, 12.0), 0.0, -0.12, Vector2(0, 1), false, 4.4],
+		[Vector3(3.0, 1.4, 3.0), 0.5, -0.16, Vector2(0, 1), true, 4.4],
 	]
+
 	for s in shots:
 		p.global_position = s[0]
 		p.cam_yaw = s[1]

@@ -59,7 +59,7 @@ func _std_mat(diff: Texture2D, nor: Texture2D, rough: Texture2D, scale: float, t
 
 func _make_materials() -> void:
 	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.30, Color(1.0, 0.93, 0.84))
-	m_floor = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.34, Color(0.96, 0.88, 0.74))
+	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.30, Color(1.0, 0.88, 0.68))
 	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.55, Color(0.92, 0.90, 0.88))
 	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
 	m_dark = StandardMaterial3D.new()
@@ -95,7 +95,7 @@ func _setup_env() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.34
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.95
 	env.fog_enabled = true
@@ -117,6 +117,13 @@ func _setup_env() -> void:
 	sun.shadow_bias = 0.06
 	sun.shadow_blur = 1.2
 	add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.name = "Fill"
+	fill.rotation_degrees = Vector3(-18.0, -58.0, 0.0)
+	fill.light_color = Color(0.86, 0.74, 0.60)
+	fill.light_energy = 0.42
+	fill.shadow_enabled = false
+	add_child(fill)
 
 func _box(pos: Vector3, size: Vector3, mat: Material, solid: bool = true, parent: Node3D = null, rot_y: float = 0.0) -> MeshInstance3D:
 	var host: Node3D = parent if parent != null else level
@@ -240,20 +247,32 @@ func _build_dais() -> void:
 		var h: float = 1.4 - float(i) * 0.42
 		_box(Vector3(0, h * 0.5, -13.6 + float(i) * 0.55), Vector3(9.0, h, 0.55), m_granite)
 		i += 1
-	# throne platform
-	_box(Vector3(0, 2.2, -20.0), Vector3(4.2, 1.6, 3.0), m_granite)
-	_box(Vector3(0, 3.35, -20.0), Vector3(2.2, 0.7, 1.6), m_gold)
+	# throne: stepped platform, seat, back, arms
+	_box(Vector3(0, 1.9, -20.0), Vector3(5.2, 1.0, 3.6), m_granite)
+	_box(Vector3(0, 2.55, -20.0), Vector3(3.0, 0.35, 2.0), m_gold)
+	_box(Vector3(0, 3.6, -20.75), Vector3(2.8, 1.9, 0.32), m_gold)
+	_box(Vector3(0, 3.5, -20.55), Vector3(2.1, 1.3, 0.1), m_blue)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(side * 1.35, 3.1, -20.0), Vector3(0.26, 0.75, 2.0), m_gold)
+		_box(Vector3(side * 1.35, 3.55, -20.75), Vector3(0.34, 0.2, 0.34), m_gold, false)
+	_box(Vector3(0, 4.75, -20.75), Vector3(3.1, 0.22, 0.5), m_blue, false)
 	# two statues flanking
 	for side in [-1.0, 1.0]:
-		var sx: float = side * 5.2
-		_box(Vector3(sx, 1.55, -19.5), Vector3(1.6, 0.5, 1.6), m_granite)
-		_box(Vector3(sx, 3.2, -19.5), Vector3(1.1, 3.0, 0.9), m_granite)
-		_box(Vector3(sx, 4.9, -19.5), Vector3(0.85, 0.8, 0.85), m_granite)
+		var sx: float = side * 5.4
+		_box(Vector3(sx, 1.7, -19.5), Vector3(2.0, 0.6, 2.0), m_granite)
+		_box(Vector3(sx, 2.35, -19.5), Vector3(1.6, 0.7, 1.6), m_granite)
+		_box(Vector3(sx, 3.7, -19.5), Vector3(1.15, 2.0, 0.85), m_granite)
+		_box(Vector3(sx, 4.95, -19.5), Vector3(0.78, 0.55, 0.72), m_granite, false)
+		_box(Vector3(sx, 5.25, -19.6), Vector3(1.0, 0.62, 1.0), m_blue, false)
+		_box(Vector3(sx, 5.25, -19.62), Vector3(1.04, 0.14, 1.04), m_gold, false)
+		_box(Vector3(sx, 2.95, -18.95), Vector3(0.5, 0.9, 0.3), m_granite, false)
 
 func _build_parkour() -> void:
 	# fallen column drum to vault over
-	var drum := _cyl(Vector3(0, 0.72, 6.5), 0.72, 6.4, m_granite)
+	var drum := _cyl(Vector3(0, 0.72, 6.5), 0.72, 6.4, m_floor)
 	drum.rotation.z = PI * 0.5
+	_box(Vector3(-3.3, 0.72, 6.5), Vector3(0.5, 1.1, 1.1), m_floor, false)
+	_box(Vector3(3.3, 0.72, 6.5), Vector3(0.45, 1.2, 1.0), m_floor, false)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -325,23 +344,37 @@ func _build_props() -> void:
 		_palm(pos)
 
 func _palm(base: Vector3) -> void:
-	var h := 6.5
-	var trunk := _cyl(base + Vector3(0, h * 0.5, 0), 0.22, h, m_dark, true)
-	trunk.rotation.z = 0.04
-	var top := base + Vector3(0.25, h, 0)
-	var i := 0
-	while i < 9:
-		var a := TAU * float(i) / 9.0
+	var h := 7.0
+	var segs := 6
+	var lean := 0.10
+	for i in segs:
+		var t := float(i) / float(segs)
+		var r := 0.26 - 0.10 * t
+		var pos := base + Vector3(lean * float(i) * 0.55, h * (t + 0.5 / float(segs)), 0.0)
+		var seg := _cyl(pos, r, h / float(segs) + 0.05, m_dark, i == 0)
+		seg.rotation.z = -0.06
+	var top := base + Vector3(lean * float(segs) * 0.55, h, 0.0)
+	var crown := MeshInstance3D.new()
+	var cm := SphereMesh.new()
+	cm.radius = 0.34
+	cm.height = 0.5
+	crown.mesh = cm
+	crown.material_override = m_dark
+	crown.position = top + Vector3(0, 0.1, 0)
+	level.add_child(crown)
+	var i2 := 0
+	while i2 < 11:
+		var a := TAU * float(i2) / 11.0
 		var frond := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.22, 0.06, 2.6)
+		bm.size = Vector3(0.30, 0.05, 3.0)
 		frond.mesh = bm
 		frond.material_override = m_dark
-		frond.position = top + Vector3(cos(a) * 1.15, 0.15, sin(a) * 1.15)
+		frond.position = top + Vector3(cos(a) * 1.3, 0.25 - 0.12 * float(i2 % 3), sin(a) * 1.3)
 		frond.rotation.y = -a + PI * 0.5
-		frond.rotation.x = -0.32
+		frond.rotation.x = -0.42 - 0.10 * float(i2 % 3)
 		level.add_child(frond)
-		i += 1
+		i2 += 1
 
 func _build_map_data() -> void:
 	map_rects = [

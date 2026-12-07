@@ -52,7 +52,10 @@ func setup(w: Node3D) -> void:
 	cs.shape = caps
 	cs.position = Vector3(0, 0.9, 0)
 	add_child(cs)
-	model = load("res://assets/Soldier.glb").instantiate()
+	var mpath := OS.get_environment("MODEL")
+	if mpath == "":
+		mpath = "res://assets/Soldier.glb"
+	model = load(mpath).instantiate()
 	model.rotation.y = MODEL_YAW
 	add_child(model)
 	_fit_model()

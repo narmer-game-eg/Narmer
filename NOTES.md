@@ -55,5 +55,8 @@ Next, in order (his priority): 1) replace the modern soldier with an ancient-Egy
 2) animation weight and no foot sliding, 3) sky, haze and laid paving, 4) throne, fallen column, palms.
 Then: disguise button that swaps the outfit, street district with mudbrick houses and vendors, cinematic
 with Narmer and his father. Windows exe is the primary target now; Android only needs mid-range.
-Known weak spots: north end composition (throne reads as a gold box, statues are plain blocks), courtyard
-floor reads as cracked earth, palm silhouettes crude.
+Known weak spots: character is still a modern rig wearing Egyptian dress (nemes, collar, tunic, kilt, skin
+limbs, sandals, spear) because no free realistic Egyptian character exists; the paid option is the CGTrader
+"Ancient Egyptian Warrior Character Model Rigged and Animated" (Mixamo rig, LODs, PBR). Free alternatives
+found are blocky (brojekgames pharaoh, saved at assets/pharaoh.glb) and were rejected on style.
+Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plus a warm fill light.
