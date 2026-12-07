@@ -60,3 +60,12 @@ limbs, sandals, spear) because no free realistic Egyptian character exists; the 
 "Ancient Egyptian Warrior Character Model Rigged and Animated" (Mixamo rig, LODs, PBR). Free alternatives
 found are blocky (brojekgames pharaoh, saved at assets/pharaoh.glb) and were rejected on style.
 Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plus a warm fill light.
+
+## 2026-12-07 late: character + anim + env passes
+- tools/stride.gd measures the rig's real ground speed per clip (walk 1.58 m/s, run 4.10 m/s, 47%/23% contact).
+  player.gd scales each clip by actual_speed / clip_speed, so feet match the ground. Re-run it if the model changes:
+  `./Godot_v4.3-stable_linux.x86_64 --headless --path /downloads/narmer --script res://tools/stride.gd`
+- SLIP=1 in the env prints the planted-foot ground speed each time the player stops (debug only).
+- Costume is built in scripts/costume.gd on the Mixamo rig: flat warm skin over the placeholder mesh, striped nemes
+  (procedural stripe texture), gold brow band, lappets, usekh collar cone, kilt, gold belt, spear.
+- Face has small eye/brow meshes added blind (no close-up camera yet) - needs a close-up check.
