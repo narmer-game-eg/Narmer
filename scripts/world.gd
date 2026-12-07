@@ -399,16 +399,16 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 	if guard:
 		var hood := MeshInstance3D.new()
 		var hm := SphereMesh.new()
-		hm.radius = 0.132
-		hm.height = 0.264
+		hm.radius = 0.124
+		hm.height = 0.248
 		hm.radial_segments = 12
 		hm.rings = 7
 		hood.mesh = hm
 		hood.material_override = _npc_mat(Color(0.16, 0.20, 0.38), 0.8)
-		hood.position = Vector3(0, 1.57, 0.035)
-		hood.scale = Vector3(1.1, 1.05, 1.0)
+		hood.position = Vector3(0, 1.57, 0.045)
+		hood.scale = Vector3(1.05, 1.02, 1.0)
 		root.add_child(hood)
-		_npc_box(root, Vector3(0, 1.63, -0.10), Vector3(0.17, 0.025, 0.05), m_gold)
+		_npc_box(root, Vector3(0, 1.62, -0.085), Vector3(0.15, 0.022, 0.045), m_gold)
 		_npc_box(root, Vector3(0, 1.44, 0.13), Vector3(0.20, 0.22, 0.07), _npc_mat(Color(0.16, 0.20, 0.38), 0.8))
 	else:
 		if rnd.randf() > 0.22:

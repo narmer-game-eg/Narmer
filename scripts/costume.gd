@@ -119,6 +119,13 @@ static func _cyl(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: fl
 	parent.add_child(mi)
 	return mi
 
+static func _hide_meshes(n: Node) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).visible = false
+		return
+	for c in n.get_children():
+		_hide_meshes(c)
+
 static func _skin_all(n: Node, m: Material) -> void:
 	if n is MeshInstance3D:
 		(n as MeshInstance3D).material_override = m
@@ -132,9 +139,35 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	var blue := _mat(Color(0.10, 0.21, 0.38), 0.62, 0.0)
 	var red := _mat(Color(0.45, 0.11, 0.09), 0.75, 0.0)
 
-	# the placeholder mesh carries a soldier texture; a flat warm skin reads far better under Egyptian dress
+	# the placeholder mesh is a lumpy soldier body; hide it and build the figure from primitives
 	if body != null:
 		_skin_all(body, _mat(Color(0.47, 0.31, 0.21), 0.66, 0.0))
+		_hide_meshes(body)
+	var body_skin := _mat(Color(0.47, 0.31, 0.21), 0.70, 0.0)
+	var torso := Node3D.new()
+	if _attach(skel, "mixamorig_Spine", torso):
+		_cyl(torso, Vector3(0, 8.0, 0), 15.5, 15.0, 44.0, body_skin, 14)
+		_cyl(torso, Vector3(0, 28.0, 0), 13.0, 15.5, 8.0, body_skin, 14)
+	for side in [["mixamorig_LeftArm"], ["mixamorig_RightArm"]]:
+		var ua := Node3D.new()
+		if _attach(skel, side[0], ua):
+			var sp := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 6.4
+			sm.height = 12.8
+			sm.radial_segments = 10
+			sm.rings = 6
+			sp.mesh = sm
+			sp.material_override = body_skin
+			ua.add_child(sp)
+			_cyl(ua, Vector3(0, 13.0, 0), 5.6, 5.2, 28.0, body_skin, 10)
+	for side in [["mixamorig_LeftHand"], ["mixamorig_RightHand"]]:
+		var hd := Node3D.new()
+		if _attach(skel, side[0], hd):
+			_box(hd, Vector3(0, 5.0, 0), Vector3(8.0, 11.0, 5.0), body_skin)
+	var neck := Node3D.new()
+	if _attach(skel, "mixamorig_Neck", neck):
+		_cyl(neck, Vector3(0, 3.0, 0), 5.0, 5.6, 12.0, body_skin, 10)
 
 	var hips := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", hips):

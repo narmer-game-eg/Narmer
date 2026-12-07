@@ -86,3 +86,8 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
   Sphere UVs would not put the texture where expected; a quad card is fully controllable (u left-right, v top-bottom).
   Still to fix: card edges show as a flat panel, the card sits a little high so the mouth is occluded by the
   mesh chin, and the skull shell (radius 11.2) is a touch large.
+
+## Body rebuild (2026-12-08)
+- The player's placeholder mesh is hidden with `_hide_meshes()` (hides only MeshInstance3D nodes, never the model root, or the skeleton and every bone attachment disappears with it).
+- Torso, upper arms, hands and neck are primitives attached to Spine / Arm / Hand / Neck bones, same units as the rest of the costume (~1 unit = 1 cm in bone space).
+- Player and NPCs now share the same stylized low-poly language: skin cylinders, linen kilts, painted-face heads.
