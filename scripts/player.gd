@@ -56,6 +56,9 @@ func setup(w: Node3D) -> void:
 	model.rotation.y = MODEL_YAW
 	add_child(model)
 	_fit_model()
+	var skel: Skeleton3D = _find_skel(model)
+	if skel != null:
+		load("res://scripts/costume.gd").build(skel)
 	anim = _find_anim(model)
 	if anim:
 		for n in anim.get_animation_list():
@@ -89,6 +92,15 @@ func setup(w: Node3D) -> void:
 func _fit_model() -> void:
 	# The imported scene already carries the cm-to-m scale and the Z-up to Y-up rotation.
 	model.position = Vector3(0, 0, 0)
+
+func _find_skel(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n as Skeleton3D
+	for c in n.get_children():
+		var r := _find_skel(c)
+		if r != null:
+			return r
+	return null
 
 func _find_anim(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:

@@ -29,6 +29,10 @@ scripts/player.gd  CharacterBody3D: movement, parkour (vault/mantle via raycasts
 scripts/hud.gd     Arabic RTL HUD, health + disguise meters, touch joystick and buttons
 scripts/capture.gd screenshot and movie driver, active only when CAPTURE env var is set
 scripts/debug.gd   prints imported glb node tree (scene-tree script)
+scripts/bones.gd   prints skeleton bone names and materials
+scripts/costume.gd Egyptian dress built from meshes attached to bones (nemes, collar, tunic, kilt,
+                   belt, armbands, skin forearms/shins, sandals, spear). Units are centimetres because
+                   the imported rig lives in a cm space under a 0.01-scaled node. Y is up in bone space.
 
 ## Assets and their sources (all free, re-downloadable)
 assets/Soldier.glb           placeholder character, Mixamo rig, clips Idle/Walk/Run

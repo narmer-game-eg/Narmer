@@ -23,8 +23,8 @@ func _do_shots() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var shots := [
-		[Vector3(0, 1.4, 15.0), 0.0, -0.08, Vector2(0, 1), false],
-		[Vector3(-3.5, 1.4, 8.0), 0.35, -0.10, Vector2(0, 1), true],
+		[Vector3(0, 1.4, 15.0), 0.0, -0.02, Vector2(0, 0), false, 2.4],
+		[Vector3(0, 1.4, 15.0), 3.14159, -0.02, Vector2(0, 0), false, 2.4],
 	]
 	for s in shots:
 		p.global_position = s[0]
@@ -33,6 +33,8 @@ func _do_shots() -> void:
 		p.snap_camera()
 		p.s_dir = s[3]
 		p.s_sprint = s[4]
+		if s.size() > 5:
+			p.spring.spring_length = s[5]
 		for k in 26:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
