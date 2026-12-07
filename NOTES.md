@@ -81,3 +81,8 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
   (SphereMesh.is_hemisphere) rotated so the open cut faces the face.
 - The placeholder head is very low-poly and the face is nearly featureless; eyes placed by eye float in front
   of it. Measure the face surface first (raycast from the front at eye height) before placing features.
+- Face is now PAINTED, per main: a procedural 256x256 face texture (brows, eye whites, irises, pupils, mouth)
+  drawn in GDScript in costume.gd (_face_mat/_disc) and shown on a QuadMesh card in front of the skull.
+  Sphere UVs would not put the texture where expected; a quad card is fully controllable (u left-right, v top-bottom).
+  Still to fix: card edges show as a flat panel, the card sits a little high so the mouth is occluded by the
+  mesh chin, and the skull shell (radius 11.2) is a touch large.

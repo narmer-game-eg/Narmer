@@ -9,6 +9,37 @@ static func _mat(col: Color, rough: float, metal: float) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
+static func _disc(img: Image, cx: int, cy: int, rx: int, ry: int, col: Color) -> void:
+	for y in range(max(0, cy - ry), min(img.get_height(), cy + ry + 1)):
+		for x in range(max(0, cx - rx), min(img.get_width(), cx + rx + 1)):
+			var dx: float = float(x - cx) / float(max(rx, 1))
+			var dy: float = float(y - cy) / float(max(ry, 1))
+			if dx * dx + dy * dy <= 1.0:
+				img.set_pixel(x, y, col)
+
+static func _face_mat() -> StandardMaterial3D:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.47, 0.31, 0.21))
+	# cheeks and nose shading
+	_disc(img, 128, 150, 40, 46, Color(0.50, 0.34, 0.23))
+	_disc(img, 128, 132, 11, 26, Color(0.53, 0.36, 0.25))
+	# brows
+	for bx in [96, 160]:
+		_disc(img, bx, 100, 26, 7, Color(0.13, 0.09, 0.06))
+		_disc(img, bx, 97, 24, 5, Color(0.13, 0.09, 0.06))
+	# eye whites, iris, pupil
+	for bx in [96, 160]:
+		_disc(img, bx, 118, 20, 11, Color(0.90, 0.87, 0.81))
+		_disc(img, bx, 118, 10, 10, Color(0.30, 0.20, 0.13))
+		_disc(img, bx, 118, 5, 5, Color(0.05, 0.04, 0.03))
+	# mouth and lower lip
+	_disc(img, 128, 186, 26, 5, Color(0.30, 0.16, 0.13))
+	_disc(img, 128, 192, 22, 6, Color(0.55, 0.33, 0.26))
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.72
+	return m
+
 static func _stripe_mat(c1: Color, c2: Color, bands: int) -> StandardMaterial3D:
 	var img := Image.create(8, 64, false, Image.FORMAT_RGB8)
 	var rows: int = max(2, bands)
@@ -107,6 +138,25 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 
 	var head := Node3D.new()
 	if _attach(skel, "mixamorig_Head", head):
+		var skull := MeshInstance3D.new()
+		var hs := SphereMesh.new()
+		hs.radius = 11.2
+		hs.height = 23.4
+		hs.radial_segments = 28
+		hs.rings = 16
+		skull.mesh = hs
+		skull.material_override = _mat(Color(0.47, 0.31, 0.21), 0.66, 0.0)
+		skull.position = Vector3(0, 8.4, -0.6)
+		skull.scale = Vector3(0.98, 1.04, 1.0)
+		var face := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(16.0, 20.0)
+		face.mesh = qm
+		face.material_override = _face_mat()
+		face.position = Vector3(0, 7.4, -11.6)
+		face.rotation.y = PI
+		head.add_child(face)
+		head.add_child(skull)
 		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
 		var hood := MeshInstance3D.new()
 		var sm := SphereMesh.new()
