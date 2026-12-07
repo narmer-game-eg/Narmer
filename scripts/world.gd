@@ -324,12 +324,111 @@ func _build_parkour() -> void:
 	_box(Vector3(10.2, 0.45, 2.6), Vector3(0.9, 0.9, 0.9), m_dark)
 	_box(Vector3(-9.5, 0.5, 8.0), Vector3(1.0, 1.0, 1.0), m_dark)
 
+func _npc_mat(col: Color, rough: float = 0.85) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	return m
+
+func _npc_part(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: float, mat: Material, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r_top
+	cm.bottom_radius = r_bot
+	cm.height = h
+	cm.radial_segments = 10
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+func _npc_sphere(parent: Node3D, pos: Vector3, r: float, mat: Material, squash: float = 1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 12
+	sm.rings = 7
+	mi.mesh = sm
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = Vector3(1.0, squash, 1.0)
+	parent.add_child(mi)
+	return mi
+
+func _npc_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+# one low-poly Egyptian figure: skin, linen kilt, arms, head with painted face
+func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, head_mesh: Mesh, rnd: RandomNumberGenerator, guard: bool) -> void:
+	var leather := _npc_mat(Color(0.30, 0.21, 0.14), 0.9)
+	var hair := _npc_mat(Color(0.09, 0.07, 0.06), 0.95)
+	var tall: float = rnd.randf_range(0.95, 1.05)
+	for s in [-1.0, 1.0]:
+		_npc_part(root, Vector3(0.115 * s, 0.45, 0), 0.072, 0.098, 0.90, skin)
+		_npc_box(root, Vector3(0.115 * s, 0.045, -0.05), Vector3(0.13, 0.09, 0.26), leather)
+	_npc_part(root, Vector3(0, 0.88, 0), 0.19, 0.30, 0.46, cloth)
+	_npc_part(root, Vector3(0, 1.17, 0), 0.175, 0.205, 0.42, skin)
+	if guard:
+		_npc_box(root, Vector3(0, 1.24, -0.16), Vector3(0.09, 0.44, 0.06), leather)
+	for s in [-1.0, 1.0]:
+		_npc_sphere(root, Vector3(0.20 * s, 1.34, 0), 0.088, skin, 0.9)
+		var out: float = 0.10 + rnd.randf_range(0.0, 0.16)
+		var swing: float = rnd.randf_range(-0.30, 0.45)
+		_npc_part(root, Vector3(0.232 * s, 1.18, 0), 0.055, 0.062, 0.34, skin, Vector3(0, 0, out * s))
+		_npc_part(root, Vector3(0.255 * s, 0.88, -0.03), 0.046, 0.054, 0.30, skin, Vector3(swing, 0, 0.02 * s))
+		_npc_box(root, Vector3(0.262 * s, 0.71, -0.04), Vector3(0.075, 0.11, 0.07), skin)
+	_npc_part(root, Vector3(0, 1.40, 0), 0.052, 0.058, 0.10, skin)
+	var head := MeshInstance3D.new()
+	head.mesh = head_mesh
+	head.material_override = face
+	head.scale = Vector3(0.115, 0.125, 0.115)
+	head.position = Vector3(0, 1.55, 0)
+	head.rotation.y = rnd.randf_range(-0.25, 0.25)
+	root.add_child(head)
+	if guard:
+		var hood := MeshInstance3D.new()
+		var hm := SphereMesh.new()
+		hm.radius = 0.132
+		hm.height = 0.264
+		hm.radial_segments = 12
+		hm.rings = 7
+		hood.mesh = hm
+		hood.material_override = _npc_mat(Color(0.16, 0.20, 0.38), 0.8)
+		hood.position = Vector3(0, 1.57, 0.035)
+		hood.scale = Vector3(1.1, 1.05, 1.0)
+		root.add_child(hood)
+		_npc_box(root, Vector3(0, 1.63, -0.10), Vector3(0.17, 0.025, 0.05), m_gold)
+		_npc_box(root, Vector3(0, 1.44, 0.13), Vector3(0.20, 0.22, 0.07), _npc_mat(Color(0.16, 0.20, 0.38), 0.8))
+	else:
+		if rnd.randf() > 0.22:
+			_npc_sphere(root, Vector3(0, 1.575, 0.035), 0.122, hair, 0.95)
+	root.scale = Vector3(tall, tall, tall)
+
 func _build_npcs() -> void:
-	var tones := [Color(0.72, 0.62, 0.46), Color(0.66, 0.56, 0.42), Color(0.58, 0.50, 0.40), Color(0.74, 0.66, 0.52)]
-	var foe_tone := Color(0.40, 0.14, 0.12)
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.50, 0.34, 0.24)
-	skin.roughness = 0.8
+	var cs = load("res://scripts/costume.gd")
+	var head_mesh: Mesh = cs._head_sphere(1.0, 18, 12)
+	var face_src: StandardMaterial3D = cs._face_mat()
+	var faces := []
+	var skins := []
+	for tint in [Color(1.0, 1.0, 1.0), Color(0.92, 0.86, 0.80), Color(1.06, 1.02, 0.96)]:
+		var f := face_src.duplicate() as StandardMaterial3D
+		f.albedo_color = tint
+		faces.append(f)
+	for tone in [Color(0.52, 0.35, 0.24), Color(0.45, 0.30, 0.21), Color(0.60, 0.44, 0.31)]:
+		skins.append(_npc_mat(tone, 0.8))
+	var linen := [_npc_mat(Color(0.90, 0.87, 0.78), 0.9), _npc_mat(Color(0.83, 0.79, 0.68), 0.9), _npc_mat(Color(0.70, 0.68, 0.60), 0.9)]
+	var foe_cloth := _npc_mat(Color(0.44, 0.16, 0.13), 0.9)
 	var spots := [
 		[Vector3(-7.5, 0, 9.5), "civ"], [Vector3(8.0, 0, 10.5), "civ"],
 		[Vector3(-11.0, 0, 1.0), "civ"], [Vector3(11.5, 0, -7.0), "civ"],
@@ -341,24 +440,13 @@ func _build_npcs() -> void:
 		var kind: String = sp[1]
 		var n := Node3D.new()
 		n.position = pos
-		n.rotation.y = float(idx) * 1.1
-		var cloth := StandardMaterial3D.new()
-		cloth.albedo_color = foe_tone if kind == "foe" else tones[idx % tones.size()]
-		cloth.roughness = 0.9
-		_box(Vector3(-0.13, 0.42, 0), Vector3(0.17, 0.84, 0.20), cloth, false, n)
-		_box(Vector3(0.13, 0.42, 0), Vector3(0.17, 0.84, 0.20), cloth, false, n)
-		_box(Vector3(0, 0.78, 0), Vector3(0.52, 0.42, 0.32), cloth, false, n)
-		_box(Vector3(0, 1.18, 0), Vector3(0.44, 0.46, 0.26), cloth, false, n)
-		_box(Vector3(-0.28, 1.15, 0), Vector3(0.14, 0.50, 0.16), skin, false, n)
-		_box(Vector3(0.28, 1.15, 0), Vector3(0.14, 0.50, 0.16), skin, false, n)
-		var head := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.13
-		sm.height = 0.28
-		head.mesh = sm
-		head.material_override = skin
-		head.position = Vector3(0, 1.56, 0)
-		n.add_child(head)
+		n.rotation.y = atan2(pos.x, pos.z) + randf_range(-0.5, 0.5)
+		var rnd := RandomNumberGenerator.new()
+		rnd.seed = 7919 + idx * 131
+		var skin: Material = skins[idx % skins.size()]
+		var cloth: Material = foe_cloth if kind == "foe" else linen[idx % linen.size()]
+		var face: Material = faces[idx % faces.size()]
+		_humanoid(n, skin, cloth, face, head_mesh, rnd, kind == "foe")
 		level.add_child(n)
 		npcs.append({"node": n, "kind": kind})
 		idx += 1
