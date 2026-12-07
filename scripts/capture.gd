@@ -20,6 +20,9 @@ func _ready() -> void:
 	elif mode == "face":
 		set_process(false)
 		_do_face()
+	elif mode == "body":
+		set_process(false)
+		_do_body()
 	else:
 		t = 0.0
 
@@ -109,6 +112,42 @@ func _do_face() -> void:
 		i += 1
 		img.save_png("/downloads/shots/face%d.png" % i)
 		print("FACE ", i)
+	get_tree().quit()
+
+func _do_body() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 9)
+	p.cam_yaw = 0.0
+	p.cam_pitch = 0.0
+	p.snap_camera()
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 50:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var aim: Vector3 = p.global_position + Vector3(0, 0.95, 0)
+	var spots := [
+		Vector3(0.0, 1.15, -2.6),
+		Vector3(1.9, 1.25, -1.8),
+		Vector3(2.6, 1.15, 0.0),
+		Vector3(0.0, 1.15, 2.6),
+	]
+	var i := 0
+	for sp in spots:
+		cam.global_position = p.global_position + sp
+		cam.look_at(aim, Vector3.UP)
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		i += 1
+		img.save_png("/downloads/shots/body%d.png" % i)
+		print("BODY ", i)
 	get_tree().quit()
 
 func _process(delta: float) -> void:

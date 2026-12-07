@@ -146,8 +146,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	var body_skin := _mat(Color(0.47, 0.31, 0.21), 0.70, 0.0)
 	var torso := Node3D.new()
 	if _attach(skel, "mixamorig_Spine", torso):
-		_cyl(torso, Vector3(0, 8.0, 0), 15.5, 15.0, 44.0, body_skin, 14)
-		_cyl(torso, Vector3(0, 28.0, 0), 13.0, 15.5, 8.0, body_skin, 14)
+		# chest wide at the shoulders, narrowing to the waist, then the belly
+		_cyl(torso, Vector3(0, 19.0, 0), 16.5, 15.0, 24.0, body_skin, 14)
+		_cyl(torso, Vector3(0, 1.0, 0), 15.0, 15.2, 16.0, body_skin, 14)
+		_cyl(torso, Vector3(0, -9.0, 0), 15.2, 16.2, 8.0, body_skin, 14)
 	for side in [["mixamorig_LeftArm"], ["mixamorig_RightArm"]]:
 		var ua := Node3D.new()
 		if _attach(skel, side[0], ua):
@@ -160,14 +162,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 			sp.mesh = sm
 			sp.material_override = body_skin
 			ua.add_child(sp)
-			_cyl(ua, Vector3(0, 13.0, 0), 5.6, 5.2, 28.0, body_skin, 10)
+			_cyl(ua, Vector3(0, 14.0, 0), 5.8, 5.4, 33.0, body_skin, 10)
 	for side in [["mixamorig_LeftHand"], ["mixamorig_RightHand"]]:
 		var hd := Node3D.new()
 		if _attach(skel, side[0], hd):
 			_box(hd, Vector3(0, 5.0, 0), Vector3(8.0, 11.0, 5.0), body_skin)
 	var neck := Node3D.new()
 	if _attach(skel, "mixamorig_Neck", neck):
-		_cyl(neck, Vector3(0, 3.0, 0), 5.0, 5.6, 12.0, body_skin, 10)
+		_cyl(neck, Vector3(0, 5.0, 0), 5.2, 6.2, 17.0, body_skin, 10)
 
 	var hips := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", hips):
@@ -247,7 +249,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	for side in [["mixamorig_LeftForeArm"], ["mixamorig_RightForeArm"]]:
 		var fa2 := Node3D.new()
 		if _attach(skel, side[0], fa2):
-			_cyl(fa2, Vector3(0, 13.0, 0), 5.4, 4.6, 27.0, skin, 12)
+			_cyl(fa2, Vector3(0, 11.0, 0), 5.4, 4.6, 31.0, skin, 12)
 	for side in [["mixamorig_LeftLeg"], ["mixamorig_RightLeg"]]:
 		var sh := Node3D.new()
 		if _attach(skel, side[0], sh):
