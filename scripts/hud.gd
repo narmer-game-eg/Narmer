@@ -157,7 +157,7 @@ func _draw_minimap() -> void:
 		var hl := "الصحة %d" % int(health)
 		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var plate := Rect2(c + Vector2(-hw - tw - 26.0, r + 24.0), Vector2(hw + tw + 52.0, 28.0))
+		var plate := Rect2(c + Vector2(-hw - 14.0, r + 24.0), Vector2(hw + tw + 28.0, 28.0))
 		root.draw_rect(plate, Color(0.04, 0.03, 0.02, 0.55), true)
 		root.draw_string(font, c + Vector2(-hw - 8.0, r + 44.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
 		root.draw_string(font, c + Vector2(8.0, r + 44.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
