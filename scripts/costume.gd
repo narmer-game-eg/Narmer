@@ -119,6 +119,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		hood.position = Vector3(0, 8.0, -6.0)
 		hood.scale = Vector3(1.08, 1.0, 0.92)
 		head.add_child(hood)
+		_box(head, Vector3(0, 0.0, -9.5), Vector3(26.0, 22.0, 8.0), stripes)
 		_box(head, Vector3(0, 12.0, 3.5), Vector3(21.0, 3.2, 11.0), gold)
 		_box(head, Vector3(0, 14.0, 4.0), Vector3(3.0, 4.6, 4.0), gold)
 		for sd in [-1.0, 1.0]:
