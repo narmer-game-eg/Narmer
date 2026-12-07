@@ -71,18 +71,18 @@ func setup(w: Node3D) -> void:
 		anim.play("Idle", 0.0)
 		_cur_anim = "Idle"
 	pivot = Node3D.new()
-	pivot.position = Vector3(0, 1.55, 0)
+	pivot.position = Vector3(0, 1.62, 0)
 	add_child(pivot)
 	pitch_node = Node3D.new()
 	pivot.add_child(pitch_node)
 	spring = SpringArm3D.new()
-	spring.spring_length = 4.4
+	spring.spring_length = 3.9
 	spring.margin = 0.25
 	spring.collision_mask = 1
 	pitch_node.add_child(spring)
 	cam = Camera3D.new()
-	cam.position = Vector3(0, 0, 4.4)
-	cam.fov = 68.0
+	cam.position = Vector3(0.34, 0, 3.9)
+	cam.fov = 62.0
 	cam.near = 0.1
 	cam.far = 400.0
 	spring.add_child(cam)
@@ -295,12 +295,12 @@ func _tick_action(delta: float) -> void:
 		velocity = Vector3.ZERO
 
 func _update_camera(delta: float) -> void:
-	pivot.position = pivot.position.lerp(Vector3(0, 1.55, 0), clamp(10.0 * delta, 0.0, 1.0))
+	pivot.position = pivot.position.lerp(Vector3(0, 1.62, 0), clamp(10.0 * delta, 0.0, 1.0))
 	pivot.rotation.y = cam_yaw
 	pitch_node.rotation.x = cam_pitch
 
 func snap_camera() -> void:
-	pivot.position = Vector3(0, 1.55, 0)
+	pivot.position = Vector3(0, 1.62, 0)
 	pivot.rotation.y = cam_yaw
 	pitch_node.rotation.x = cam_pitch
 
@@ -317,7 +317,7 @@ func _update_anim(delta: float, speed: float) -> void:
 	elif speed > 0.3:
 		target = "Walk"
 	if target != _cur_anim:
-		anim.play(target, 0.16)
+		anim.play(target, 0.22)
 		_cur_anim = target
 	if target == "Walk":
 		anim.speed_scale = clamp(speed / WALK_SPEED, 0.75, 1.4)

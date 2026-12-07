@@ -127,6 +127,12 @@ func _draw_minimap() -> void:
 		var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
 		root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
 	var hr := r + 13.0
+	for t in range(0, 11):
+		var a2: float = PI * 1.5 - PI * (float(t) / 10.0)
+		root.draw_line(c + Vector2(cos(a2), sin(a2)) * (hr - 5.0), c + Vector2(cos(a2), sin(a2)) * (hr + 5.0), Color(0.06, 0.05, 0.04, 0.6), 1.5, true)
+	for t in range(0, 11):
+		var a3: float = PI * (float(t) / 10.0)
+		root.draw_line(c + Vector2(cos(a3), sin(a3)) * (hr - 5.0), c + Vector2(cos(a3), sin(a3)) * (hr + 5.0), Color(0.06, 0.05, 0.04, 0.6), 1.5, true)
 	root.draw_arc(c, hr, PI * 0.5, PI * 1.5, 40, Color(0.08, 0.06, 0.05, 0.55), 9.0, true)
 	var hf: float = clamp(health / 100.0, 0.0, 1.0)
 	root.draw_arc(c, hr, PI * 1.5 - PI * hf, PI * 1.5, 40, Color(0.78, 0.20, 0.16), 9.0, true)
@@ -148,8 +154,13 @@ func _draw_minimap() -> void:
 	root.draw_colored_polygon(PackedVector2Array([npos + Vector2(0, -12), npos + Vector2(-6, 0), npos + Vector2(6, 0)]), Color(0.92, 0.84, 0.62))
 	if font != null:
 		root.draw_string(font, c + Vector2(-r + 8.0, -r + 24.0), "ش", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.92, 0.84, 0.62))
-		root.draw_string(font, c + Vector2(-r - 6.0, r + 26.0), "الصحة %d" % int(health), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.85, 0.82))
-		root.draw_string(font, c + Vector2(16.0, r + 26.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol)
+		var hl := "الصحة %d" % int(health)
+		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var plate := Rect2(c + Vector2(-hw - tw - 26.0, r + 24.0), Vector2(hw + tw + 52.0, 28.0))
+		root.draw_rect(plate, Color(0.04, 0.03, 0.02, 0.55), true)
+		root.draw_string(font, c + Vector2(-hw - 8.0, r + 44.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
+		root.draw_string(font, c + Vector2(8.0, r + 44.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
 
 func _draw_map() -> void:
 	var s := _vp()

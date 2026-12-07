@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_walls()
 	_build_colonnade()
 	_build_frieze()
+	_build_detail()
 	_build_dais()
 	_build_parkour()
 	_build_props()
@@ -227,6 +228,28 @@ func _build_frieze() -> void:
 			_box(Vector3(cx, 4.3, z), Vector3(0.12, 2.4, 1.3), m_red if z < 0.0 else m_blue, false)
 			_box(Vector3(cx, 5.55, z), Vector3(0.16, 0.14, 1.4), m_gold, false)
 			z += 7.4
+
+func _build_detail() -> void:
+	var x := -COURT + 4.0
+	while x <= COURT - 4.0:
+		_box(Vector3(x, WALL_H * 0.5, COURT - 0.75), Vector3(1.1, WALL_H - 0.6, 0.35), m_wall, false)
+		_box(Vector3(x, WALL_H * 0.5, -COURT + 0.75), Vector3(1.1, WALL_H - 0.6, 0.35), m_wall, false)
+		x += 5.2
+	var z := -COURT + 4.0
+	while z <= COURT - 4.0:
+		_box(Vector3(-COURT + 0.75, WALL_H * 0.5, z), Vector3(0.35, WALL_H - 0.6, 1.1), m_wall, false)
+		_box(Vector3(COURT - 0.75, WALL_H * 0.5, z), Vector3(0.35, WALL_H - 0.6, 1.1), m_wall, false)
+		z += 5.2
+	_box(Vector3(0, WALL_H - 0.2, COURT - 0.9), Vector3(COURT * 2.0, 0.4, 0.55), m_wall, false)
+	_box(Vector3(0, WALL_H - 0.2, -COURT + 0.9), Vector3(COURT * 2.0, 0.4, 0.55), m_wall, false)
+	_box(Vector3(-COURT + 0.9, WALL_H - 0.2, 0), Vector3(0.55, 0.4, COURT * 2.0), m_wall, false)
+	_box(Vector3(COURT - 0.9, WALL_H - 0.2, 0), Vector3(0.55, 0.4, COURT * 2.0), m_wall, false)
+	for side in [-1.0, 1.0]:
+		var dx: float = side * (COURT - 0.9)
+		_box(Vector3(dx, 1.7, 6.0), Vector3(0.3, 3.4, 2.6), m_dark, false)
+		_box(Vector3(dx - side * 0.25, 3.55, 6.0), Vector3(0.5, 0.4, 3.2), m_granite, false)
+		_box(Vector3(dx - side * 0.25, 1.7, 7.45), Vector3(0.5, 3.4, 0.4), m_granite, false)
+		_box(Vector3(dx - side * 0.25, 1.7, 4.55), Vector3(0.5, 3.4, 0.4), m_granite, false)
 
 func _build_colonnade() -> void:
 	for side in [-1.0, 1.0]:
