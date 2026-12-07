@@ -60,7 +60,7 @@ func _std_mat(diff: Texture2D, nor: Texture2D, rough: Texture2D, scale: float, t
 
 func _make_materials() -> void:
 	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.30, Color(1.0, 0.93, 0.84))
-	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.30, Color(1.0, 0.88, 0.68))
+	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.62, Color(1.0, 0.91, 0.76))
 	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.55, Color(0.92, 0.90, 0.88))
 	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
 	m_dark = StandardMaterial3D.new()

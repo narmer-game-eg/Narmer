@@ -164,14 +164,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		if _attach(skel, side[0], ua):
 			var sp := MeshInstance3D.new()
 			var sm := SphereMesh.new()
-			sm.radius = 6.4
-			sm.height = 12.8
+			sm.radius = 7.6
+			sm.height = 15.2
 			sm.radial_segments = 10
 			sm.rings = 6
 			sp.mesh = sm
 			sp.material_override = body_skin
 			ua.add_child(sp)
-			_cyl(ua, Vector3(0, 14.0, 0), 5.8, 5.4, 33.0, body_skin, 10)
+			_cyl(ua, Vector3(0, 12.0, 0), 6.2, 5.4, 36.0, body_skin, 10)
 	for side in [["mixamorig_LeftHand"], ["mixamorig_RightHand"]]:
 		var hd := Node3D.new()
 		if _attach(skel, side[0], hd):
