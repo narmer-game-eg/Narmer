@@ -34,6 +34,8 @@ var s_dir := Vector2.ZERO
 var s_jump := false
 var s_sprint := false
 
+var _skel: Skeleton3D
+var _head_idx := -1
 var _cur_anim := ""
 var _was_floor := true
 var _prev_vy := 0.0
@@ -69,8 +71,11 @@ func setup(w: Node3D) -> void:
 	add_child(model)
 	_fit_model()
 	var skel: Skeleton3D = _find_skel(model)
+	_skel = skel
 	if skel != null:
+		_head_idx = skel.find_bone("mixamorig_Head")
 		load("res://scripts/costume.gd").build(skel, model)
+		process_priority = 100
 	anim = _find_anim(model)
 	if anim:
 		for n in anim.get_animation_list():
@@ -270,6 +275,12 @@ func _slip(delta: float) -> void:
 		_slip_acc = 0.0
 		_slip_n = 0
 	_slip_prev = wp
+
+func _process(_delta: float) -> void:
+	# the idle clip leaves the head pitched ~15 degrees down; level it so he looks where he is going
+	if _skel != null and _head_idx >= 0 and anim != null:
+		var q: Quaternion = _skel.get_bone_pose_rotation(_head_idx)
+		_skel.set_bone_pose_rotation(_head_idx, q * Quaternion(Vector3.RIGHT, -0.22))
 
 func _update_land(delta: float) -> void:
 	var yr: float = model.rotation.y - _yaw_prev

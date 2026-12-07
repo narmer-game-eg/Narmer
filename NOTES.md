@@ -69,3 +69,15 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
 - Costume is built in scripts/costume.gd on the Mixamo rig: flat warm skin over the placeholder mesh, striped nemes
   (procedural stripe texture), gold brow band, lappets, usekh collar cone, kilt, gold belt, spear.
 - Face has small eye/brow meshes added blind (no close-up camera yet) - needs a close-up check.
+
+## Head / face: what I learned (unfinished)
+- Head-bone space: +y is up, the FACE points to -z (so costume pieces in front of the face need negative z).
+- The idle clip pitches the head ~15 deg down. player.gd levels it in _process with
+  Quaternion(Vector3.RIGHT, -0.22) on mixamorig_Head, with process_priority = 100 so the AnimationPlayer
+  does not overwrite it. Probe: `env CAPTURE=head ... --headless` prints the head/neck axes.
+- Close-up capture: `env CAPTURE=face` writes /downloads/shots/face1..4.png (front, 3/4, other side, back).
+- A sphere hood does not read as cloth: it renders as a ball behind the skull. Next attempt should build the
+  nemes from flat panels (brow band + two side wings + back panel) hugging the skull, or a hemisphere
+  (SphereMesh.is_hemisphere) rotated so the open cut faces the face.
+- The placeholder head is very low-poly and the face is nearly featureless; eyes placed by eye float in front
+  of it. Measure the face surface first (raycast from the front at eye height) before placing features.

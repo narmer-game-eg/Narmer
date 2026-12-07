@@ -107,43 +107,21 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 
 	var head := Node3D.new()
 	if _attach(skel, "mixamorig_Head", head):
-		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 16)
+		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
 		var hood := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 13.0
-		sm.height = 26.0
+		sm.radius = 13.2
+		sm.height = 26.4
 		sm.radial_segments = 24
 		sm.rings = 12
 		hood.mesh = sm
 		hood.material_override = stripes
-		hood.position = Vector3(0, 8.0, -6.0)
-		hood.scale = Vector3(1.08, 1.0, 0.92)
+		hood.position = Vector3(0, 12.5, 6.0)
+		hood.scale = Vector3(1.14, 1.02, 1.0)
 		head.add_child(hood)
-		_box(head, Vector3(0, 0.0, -9.5), Vector3(26.0, 22.0, 8.0), stripes)
-		_box(head, Vector3(0, 12.0, 3.5), Vector3(21.0, 3.2, 11.0), gold)
-		_box(head, Vector3(0, 14.0, 4.0), Vector3(3.0, 4.6, 4.0), gold)
-		# face: eyes and brows, so the head is not a blank shape
-		var white := _mat(Color(0.93, 0.90, 0.84), 0.45, 0.0)
-		var dark := _mat(Color(0.10, 0.07, 0.05), 0.55, 0.0)
-		for sd in [-1.0, 1.0]:
-			var eye := MeshInstance3D.new()
-			var es := SphereMesh.new()
-			es.radius = 1.9
-			es.height = 3.4
-			es.radial_segments = 10
-			es.rings = 6
-			eye.mesh = es
-			eye.material_override = white
-			eye.position = Vector3(sd * 4.6, 7.6, 7.2)
-			eye.scale = Vector3(1.0, 0.75, 0.6)
-			head.add_child(eye)
-			_box(head, Vector3(sd * 4.6, 7.6, 8.3), Vector3(1.7, 1.7, 0.8), dark)
-			_box(head, Vector3(sd * 4.8, 9.9, 7.4), Vector3(5.2, 1.0, 1.2), dark)
-		for sd in [-1.0, 1.0]:
-			_box(head, Vector3(sd * 10.8, -13.0, 6.0), Vector3(7.0, 31.0, 5.5), stripes)
-			_box(head, Vector3(sd * 10.8, -28.0, 6.0), Vector3(6.2, 3.0, 5.0), gold)
-		_box(head, Vector3(0, 14.5, -1.0), Vector3(3.2, 5.0, 4.0), gold)
-
+		_box(head, Vector3(0, -1.0, 8.0), Vector3(24.0, 20.0, 7.0), stripes)
+		_box(head, Vector3(0, 10.8, -4.4), Vector3(21.0, 2.4, 5.0), gold)
+		_box(head, Vector3(0, 12.5, -2.6), Vector3(3.0, 4.6, 4.0), gold)
 	for side in [["mixamorig_LeftArm", -1.0], ["mixamorig_RightArm", 1.0]]:
 		var arm := Node3D.new()
 		if _attach(skel, side[0], arm):

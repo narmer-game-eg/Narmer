@@ -14,6 +14,12 @@ func _ready() -> void:
 	if mode == "shots":
 		set_process(false)
 		_do_shots()
+	elif mode == "head":
+		set_process(false)
+		_do_head()
+	elif mode == "face":
+		set_process(false)
+		_do_face()
 	else:
 		t = 0.0
 
@@ -44,6 +50,65 @@ func _do_shots() -> void:
 		idx += 1
 		img.save_png("/downloads/shots/shot%d.png" % idx)
 		print("SHOT ", idx)
+	get_tree().quit()
+
+func _do_head() -> void:
+	var p = world.player
+	p.scripted = true
+	for k in 40:
+		await get_tree().process_frame
+	var sk: Skeleton3D = p._find_skel(p.model)
+	var hi: int = sk.find_bone("mixamorig_Head")
+	var ni: int = sk.find_bone("mixamorig_Neck")
+	var gt: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
+	print("HEAD origin=", gt.origin, " up=", gt.basis.y.normalized(), " fwd=", (-gt.basis.z).normalized())
+	var gn: Transform3D = sk.global_transform * sk.get_bone_global_pose(ni)
+	print("NECK up=", gn.basis.y.normalized(), " fwd=", (-gn.basis.z).normalized())
+	print("MODEL yaw=", p.model.rotation.y)
+	var hb: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
+	var base: Quaternion = sk.get_bone_pose_rotation(hi)
+	for ax in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		for sign in [-1.0, 1.0]:
+			sk.set_bone_pose_rotation(hi, base * Quaternion(ax, 0.26 * sign))
+			var g2: Transform3D = sk.global_transform * sk.get_bone_global_pose(hi)
+			print("TRY axis=", ax, " sign=", sign, " up=", g2.basis.y.normalized())
+			sk.set_bone_pose_rotation(hi, base)
+	get_tree().quit()
+
+func _do_face() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 9)
+	p.cam_yaw = 0.0
+	p.cam_pitch = -0.05
+	p.snap_camera()
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 50:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var head: Vector3 = p.global_position + Vector3(0, 1.585, 0)
+	var spots := [
+		Vector3(0.16, 1.62, -0.95),
+		Vector3(0.62, 1.60, -0.55),
+		Vector3(-0.45, 1.64, -0.85),
+		Vector3(0.16, 1.62, 0.95),
+	]
+	var i := 0
+	for sp in spots:
+		cam.global_position = p.global_position + sp
+		cam.look_at(head, Vector3.UP)
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		i += 1
+		img.save_png("/downloads/shots/face%d.png" % i)
+		print("FACE ", i)
 	get_tree().quit()
 
 func _process(delta: float) -> void:
