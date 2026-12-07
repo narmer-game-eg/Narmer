@@ -164,18 +164,46 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		if _attach(skel, side[0], ua):
 			var sp := MeshInstance3D.new()
 			var sm := SphereMesh.new()
-			sm.radius = 7.6
-			sm.height = 15.2
+			sm.radius = 8.4
+			sm.height = 16.8
 			sm.radial_segments = 10
 			sm.rings = 6
 			sp.mesh = sm
 			sp.material_override = body_skin
 			ua.add_child(sp)
-			_cyl(ua, Vector3(0, 12.0, 0), 6.2, 5.4, 36.0, body_skin, 10)
+			_cyl(ua, Vector3(0, 12.0, 0), 6.2, 5.6, 26.0, body_skin, 10)
 	for side in [["mixamorig_LeftHand"], ["mixamorig_RightHand"]]:
 		var hd := Node3D.new()
 		if _attach(skel, side[0], hd):
 			_box(hd, Vector3(0, 5.0, 0), Vector3(8.0, 11.0, 5.0), body_skin)
+	# joint spheres at every pivot so the limbs stay continuous when they bend
+	for jb in [["mixamorig_LeftForeArm", 6.1], ["mixamorig_RightForeArm", 6.1],
+			["mixamorig_LeftLeg", 6.3], ["mixamorig_RightLeg", 6.3],
+			["mixamorig_LeftUpLeg", 7.6], ["mixamorig_RightUpLeg", 7.6],
+			["mixamorig_LeftHand", 4.9], ["mixamorig_RightHand", 4.9],
+			["mixamorig_LeftFoot", 5.3], ["mixamorig_RightFoot", 5.3]]:
+		var jn := Node3D.new()
+		if _attach(skel, jb[0], jn):
+			var jm := SphereMesh.new()
+			jm.radius = jb[1]
+			jm.height = float(jb[1]) * 2.0
+			jm.radial_segments = 12
+			jm.rings = 7
+			var js := MeshInstance3D.new()
+			js.mesh = jm
+			js.material_override = body_skin
+			jn.add_child(js)
+			# a short band across the elbow or knee hides the seam between the two segments
+			if jb[0].ends_with("ForeArm") or (jb[0].ends_with("Leg") and not jb[0].ends_with("UpLeg")):
+				var jc := CylinderMesh.new()
+				jc.top_radius = float(jb[1]) * 1.08
+				jc.bottom_radius = float(jb[1]) * 1.08
+				jc.height = float(jb[1]) * 2.0
+				jc.radial_segments = 12
+				var jb2 := MeshInstance3D.new()
+				jb2.mesh = jc
+				jb2.material_override = body_skin
+				jn.add_child(jb2)
 	var neck := Node3D.new()
 	if _attach(skel, "mixamorig_Neck", neck):
 		_cyl(neck, Vector3(0, 5.0, 0), 5.2, 6.2, 17.0, body_skin, 10)
@@ -289,7 +317,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	for side in [["mixamorig_LeftForeArm"], ["mixamorig_RightForeArm"]]:
 		var fa2 := Node3D.new()
 		if _attach(skel, side[0], fa2):
-			_cyl(fa2, Vector3(0, 11.0, 0), 5.4, 4.6, 31.0, skin, 12)
+			_cyl(fa2, Vector3(0, 11.0, 0), 5.9, 4.6, 24.0, skin, 12)
 	for side in [["mixamorig_LeftLeg"], ["mixamorig_RightLeg"]]:
 		var sh := Node3D.new()
 		if _attach(skel, side[0], sh):

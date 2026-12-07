@@ -424,6 +424,7 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 		var out: float = 0.10 + rnd.randf_range(0.0, 0.16)
 		var swing: float = rnd.randf_range(-0.30, 0.45)
 		_npc_part(root, Vector3(0.232 * s, 1.18, 0), 0.055, 0.062, 0.34, skin, Vector3(0, 0, out * s))
+		_npc_sphere(root, Vector3(0.255 * s, 1.02, -0.03), 0.062, skin, 1.0)
 		_npc_part(root, Vector3(0.255 * s, 0.88, -0.03), 0.046, 0.054, 0.30, skin, Vector3(swing, 0, 0.02 * s))
 		_npc_box(root, Vector3(0.262 * s, 0.71, -0.04), Vector3(0.075, 0.11, 0.07), skin)
 	_npc_part(root, Vector3(0, 1.40, 0), 0.052, 0.058, 0.10, skin)

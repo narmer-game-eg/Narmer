@@ -120,7 +120,7 @@ func _do_face() -> void:
 func _do_body() -> void:
 	var p = world.player
 	p.scripted = true
-	p.global_position = Vector3(0, 0, 9)
+	p.global_position = Vector3(0, 0, 13)
 	p.cam_yaw = 0.0
 	p.cam_pitch = 0.0
 	p.snap_camera()
