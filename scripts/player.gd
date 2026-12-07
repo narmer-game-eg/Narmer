@@ -1,0 +1,312 @@
+extends CharacterBody3D
+
+const WALK_SPEED := 2.9
+const RUN_SPEED := 5.7
+const ACCEL := 18.0
+const AIR_ACCEL := 7.5
+const DECEL := 26.0
+const JUMP_V := 8.2
+const GRAVITY := 22.0
+const COYOTE := 0.12
+const JUMP_BUFFER := 0.14
+const MODEL_YAW := 3.14159265
+
+enum St { FREE, MANTLE, VAULT }
+
+var state: int = St.FREE
+var world: Node3D
+var hud: CanvasLayer
+var model: Node3D
+var anim: AnimationPlayer
+
+var cam_yaw := 0.0
+var cam_pitch := -0.14
+var pivot: Node3D
+var pitch_node: Node3D
+var spring: SpringArm3D
+var cam: Camera3D
+
+var scripted := false
+var s_dir := Vector2.ZERO
+var s_jump := false
+var s_sprint := false
+
+var _cur_anim := ""
+var _coyote := 0.0
+var _buffer := 0.0
+var _st_t := 0.0
+var _st_dur := 0.5
+var _st_from := Vector3.ZERO
+var _st_to := Vector3.ZERO
+var _jump_latch := false
+
+func setup(w: Node3D) -> void:
+	world = w
+	collision_layer = 2
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(52.0)
+	var cs := CollisionShape3D.new()
+	var caps := CapsuleShape3D.new()
+	caps.radius = 0.36
+	caps.height = 1.75
+	cs.shape = caps
+	cs.position = Vector3(0, 0.9, 0)
+	add_child(cs)
+	model = load("res://assets/Soldier.glb").instantiate()
+	model.rotation.y = MODEL_YAW
+	add_child(model)
+	_fit_model()
+	anim = _find_anim(model)
+	if anim:
+		for n in anim.get_animation_list():
+			if n == "TPose":
+				continue
+			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		anim.play("Idle", 0.0)
+		_cur_anim = "Idle"
+	pivot = Node3D.new()
+	pivot.position = Vector3(0, 1.55, 0)
+	add_child(pivot)
+	pitch_node = Node3D.new()
+	pivot.add_child(pitch_node)
+	spring = SpringArm3D.new()
+	spring.spring_length = 4.4
+	spring.margin = 0.25
+	spring.collision_mask = 1
+	pitch_node.add_child(spring)
+	cam = Camera3D.new()
+	cam.position = Vector3(0, 0, 4.4)
+	cam.fov = 68.0
+	cam.near = 0.1
+	cam.far = 400.0
+	spring.add_child(cam)
+	cam.current = true
+	if DisplayServer.is_touchscreen_available():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _fit_model() -> void:
+	# The imported scene already carries the cm-to-m scale and the Z-up to Y-up rotation.
+	model.position = Vector3(0, 0, 0)
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n as AnimationPlayer
+	for c in n.get_children():
+		var r := _find_anim(c)
+		if r != null:
+			return r
+	return null
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		cam_yaw -= event.relative.x * 0.0033
+		cam_pitch = clamp(cam_pitch - event.relative.y * 0.0033, -1.1, 0.5)
+	elif event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _tick_look() -> void:
+	if hud != null and hud.has_method("consume_look"):
+		var d: Vector2 = hud.consume_look()
+		cam_yaw -= d.x * 0.006
+		cam_pitch = clamp(cam_pitch - d.y * 0.006, -1.1, 0.5)
+
+func _input_dir() -> Vector2:
+	if scripted:
+		return s_dir
+	var v := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		v.y += 1.0
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		v.y -= 1.0
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		v.x -= 1.0
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		v.x += 1.0
+	if hud != null and hud.has_method("get_joy"):
+		var j: Vector2 = hud.get_joy()
+		if j.length() > 0.12:
+			v = j
+	if v.length() > 1.0:
+		v = v.normalized()
+	return v
+
+func _sprint() -> bool:
+	if scripted:
+		return s_sprint
+	if Input.is_physical_key_pressed(KEY_SHIFT):
+		return true
+	if hud != null and hud.has_method("is_sprinting"):
+		return hud.is_sprinting()
+	return false
+
+func _jump_now() -> bool:
+	if scripted:
+		var j := s_jump and not _jump_latch
+		_jump_latch = s_jump
+		return j
+	if Input.is_physical_key_pressed(KEY_SPACE):
+		return true
+	if hud != null and hud.has_method("consume_jump"):
+		return hud.consume_jump()
+	return false
+
+func _dir_from_input(v: Vector2) -> Vector3:
+	if v.length() < 0.05:
+		return Vector3.ZERO
+	var f := -pitch_node.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized()
+	var r := pitch_node.global_transform.basis.x
+	r.y = 0.0
+	r = r.normalized()
+	return (f * v.y + r * v.x).normalized()
+
+func _physics_process(delta: float) -> void:
+	_tick_look()
+	if state != St.FREE:
+		_tick_action(delta)
+		_update_camera(delta)
+		_update_anim(delta, 0.0)
+		return
+	var input_dir := _input_dir()
+	var dir := _dir_from_input(input_dir)
+	var sprint := _sprint()
+	var target_speed := RUN_SPEED if sprint else WALK_SPEED
+	var horiz := Vector3(velocity.x, 0.0, velocity.z)
+	if dir.length() < 0.05:
+		horiz = horiz.move_toward(Vector3.ZERO, DECEL * delta)
+	else:
+		horiz = horiz.move_toward(dir * target_speed, (ACCEL if is_on_floor() else AIR_ACCEL) * delta)
+	velocity.x = horiz.x
+	velocity.z = horiz.z
+	if is_on_floor():
+		_coyote = COYOTE
+	else:
+		_coyote -= delta
+		velocity.y -= GRAVITY * delta
+	if _jump_now():
+		_buffer = JUMP_BUFFER
+	else:
+		_buffer -= delta
+	if _buffer > 0.0 and _coyote > 0.0:
+		velocity.y = JUMP_V
+		_buffer = 0.0
+		_coyote = 0.0
+	if is_on_floor() and horiz.length() > 3.4 and dir.length() > 0.5:
+		if _try_vault(dir):
+			return
+	if not is_on_floor() and dir.length() > 0.2 and velocity.y < 5.0:
+		if _try_mantle(dir):
+			return
+	move_and_slide()
+	if dir.length() > 0.05:
+		var target_yaw := atan2(dir.x, dir.z) + MODEL_YAW
+		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clamp(14.0 * delta, 0.0, 1.0))
+	_update_camera(delta)
+	_update_anim(delta, horiz.length())
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+func _ledge_top(p: Vector3) -> float:
+	var down := _ray(p + Vector3.UP * 3.2, p + Vector3.DOWN * 0.25)
+	if down.is_empty():
+		return -999.0
+	return (down.position as Vector3).y
+
+func _try_vault(dir: Vector3) -> bool:
+	var feet := global_position
+	var from := feet + Vector3.UP * 0.85
+	var hit := _ray(from, from + dir * 1.15)
+	if hit.is_empty():
+		return false
+	var p: Vector3 = hit.position
+	var top := _ledge_top(p)
+	var dh := top - feet.y
+	if dh < 0.35 or dh > 1.55:
+		return false
+	if not _ray(p + Vector3.UP * 0.05 + dir * 0.1, p + Vector3.UP * 1.9).is_empty():
+		return false
+	state = St.VAULT
+	_st_t = 0.0
+	_st_dur = 0.45
+	_st_from = feet
+	_st_to = Vector3(p.x, top + 0.06, p.z) + dir * 1.15
+	velocity = Vector3.ZERO
+	return true
+
+func _try_mantle(dir: Vector3) -> bool:
+	var feet := global_position
+	var from := feet + Vector3.UP * 1.15
+	var hit := _ray(from, from + dir * 0.85)
+	if hit.is_empty():
+		return false
+	var p: Vector3 = hit.position
+	var top := _ledge_top(p)
+	var dh := top - feet.y
+	if dh < 1.35 or dh > 2.95:
+		return false
+	if not _ray(p + Vector3.UP * 0.05 + dir * 0.15, p + Vector3.UP * 2.0).is_empty():
+		return false
+	state = St.MANTLE
+	_st_t = 0.0
+	_st_dur = 0.85
+	_st_from = feet
+	_st_to = Vector3(p.x, top + 0.06, p.z) + dir * 0.55
+	velocity = Vector3.ZERO
+	return true
+
+func _tick_action(delta: float) -> void:
+	_st_t += delta
+	var t: float = clamp(_st_t / _st_dur, 0.0, 1.0)
+	var pos := _st_from
+	if state == St.VAULT:
+		pos = _st_from.lerp(_st_to, t)
+		pos.y += sin(t * PI) * 0.30
+	else:
+		var rise: float = clamp(t / 0.62, 0.0, 1.0)
+		pos.y = lerp(_st_from.y, _st_to.y, rise)
+		var fwd: float = clamp((t - 0.55) / 0.45, 0.0, 1.0)
+		pos.x = lerp(_st_from.x, _st_to.x, fwd)
+		pos.z = lerp(_st_from.z, _st_to.z, fwd)
+	global_position = pos
+	velocity = Vector3.ZERO
+	if t >= 1.0:
+		state = St.FREE
+		velocity = Vector3.ZERO
+
+func _update_camera(delta: float) -> void:
+	pivot.position = pivot.position.lerp(Vector3(0, 1.55, 0), clamp(10.0 * delta, 0.0, 1.0))
+	pivot.rotation.y = cam_yaw
+	pitch_node.rotation.x = cam_pitch
+
+func snap_camera() -> void:
+	pivot.position = Vector3(0, 1.55, 0)
+	pivot.rotation.y = cam_yaw
+	pitch_node.rotation.x = cam_pitch
+
+func _update_anim(delta: float, speed: float) -> void:
+	if anim == null:
+		return
+	var target := "Idle"
+	if state != St.FREE:
+		target = "Run"
+	elif not is_on_floor():
+		target = "Run"
+	elif speed > RUN_SPEED * 0.55:
+		target = "Run"
+	elif speed > 0.3:
+		target = "Walk"
+	if target != _cur_anim:
+		anim.play(target, 0.16)
+		_cur_anim = target
+	if target == "Walk":
+		anim.speed_scale = clamp(speed / WALK_SPEED, 0.75, 1.4)
+	elif target == "Run":
+		anim.speed_scale = clamp(speed / RUN_SPEED, 0.85, 1.25) if is_on_floor() else 0.75
+	else:
+		anim.speed_scale = 1.0

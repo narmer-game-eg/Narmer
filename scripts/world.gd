@@ -1,0 +1,380 @@
+extends Node3D
+
+const COURT := 22.0
+const WALL_H := 7.0
+
+var level: Node3D
+var player: CharacterBody3D
+var hud: CanvasLayer
+var sun: DirectionalLight3D
+
+var m_wall: StandardMaterial3D
+var m_floor: StandardMaterial3D
+var m_sand: StandardMaterial3D
+var m_granite: StandardMaterial3D
+var m_dark: StandardMaterial3D
+var m_gold: StandardMaterial3D
+var m_fire: StandardMaterial3D
+var npcs: Array = []
+var map_rects: Array = []
+var map_cols: Array = []
+var m_blue: StandardMaterial3D
+var m_red: StandardMaterial3D
+
+func _ready() -> void:
+	_setup_env()
+	level = Node3D.new()
+	level.name = "Level"
+	add_child(level)
+	_make_materials()
+	_build_ground()
+	_build_walls()
+	_build_colonnade()
+	_build_frieze()
+	_build_dais()
+	_build_parkour()
+	_build_props()
+	_build_npcs()
+	_build_map_data()
+	_spawn_player()
+	_setup_hud()
+	var cap := Node.new()
+	cap.set_script(load("res://scripts/capture.gd"))
+	cap.name = "Capture"
+	add_child(cap)
+
+func _tex(n: String) -> Texture2D:
+	return load("res://assets/textures/%s.jpg" % n)
+
+func _std_mat(diff: Texture2D, nor: Texture2D, rough: Texture2D, scale: float, tint: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = diff
+	m.albedo_color = tint
+	m.normal_enabled = true
+	m.normal_texture = nor
+	m.roughness_texture = rough
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(scale, scale, scale)
+	return m
+
+func _make_materials() -> void:
+	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.30, Color(1.0, 0.93, 0.84))
+	m_floor = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.34, Color(0.96, 0.88, 0.74))
+	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.55, Color(0.92, 0.90, 0.88))
+	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
+	m_dark = StandardMaterial3D.new()
+	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
+	m_dark.roughness = 0.75
+	m_gold = StandardMaterial3D.new()
+	m_gold.albedo_color = Color(0.78, 0.62, 0.28)
+	m_gold.metallic = 0.85
+	m_gold.roughness = 0.32
+	m_blue = StandardMaterial3D.new()
+	m_blue.albedo_color = Color(0.09, 0.20, 0.36)
+	m_blue.roughness = 0.65
+	m_red = StandardMaterial3D.new()
+	m_red.albedo_color = Color(0.42, 0.10, 0.09)
+	m_red.roughness = 0.85
+	m_fire = StandardMaterial3D.new()
+	m_fire.albedo_color = Color(1.0, 0.55, 0.15)
+	m_fire.emission_enabled = true
+	m_fire.emission = Color(1.0, 0.45, 0.10)
+	m_fire.emission_energy_multiplier = 3.0
+
+func _setup_env() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.22, 0.42, 0.72)
+	sky_mat.sky_horizon_color = Color(0.93, 0.82, 0.66)
+	sky_mat.ground_bottom_color = Color(0.42, 0.34, 0.24)
+	sky_mat.ground_horizon_color = Color(0.93, 0.82, 0.66)
+	sky_mat.sun_angle_max = 14.0
+	sky_mat.sun_curve = 0.12
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.5
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.95
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.92, 0.82, 0.68)
+	env.fog_density = 0.0035
+	env.fog_sun_scatter = 0.2
+	env.fog_aerial_perspective = 0.4
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-34.0, 132.0, 0.0)
+	sun.light_color = Color(1.0, 0.90, 0.74)
+	sun.light_energy = 2.0
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 80.0
+	sun.shadow_bias = 0.06
+	sun.shadow_blur = 1.2
+	add_child(sun)
+
+func _box(pos: Vector3, size: Vector3, mat: Material, solid: bool = true, parent: Node3D = null, rot_y: float = 0.0) -> MeshInstance3D:
+	var host: Node3D = parent if parent != null else level
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation.y = rot_y
+	host.add_child(mi)
+	if solid:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		body.add_child(cs)
+		body.position = pos
+		body.rotation.y = rot_y
+		host.add_child(body)
+	return mi
+
+func _cyl(pos: Vector3, r: float, h: float, mat: Material, solid: bool = true, parent: Node3D = null) -> MeshInstance3D:
+	var host: Node3D = parent if parent != null else level
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r * 1.06
+	cm.height = h
+	cm.radial_segments = 20
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	host.add_child(mi)
+	if solid:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = r
+		shape.height = h
+		cs.shape = shape
+		body.add_child(cs)
+		body.position = pos
+		host.add_child(body)
+	return mi
+
+func _build_ground() -> void:
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(400, 400)
+	ground.mesh = pm
+	ground.material_override = m_sand
+	ground.position = Vector3(0, -0.05, 0)
+	level.add_child(ground)
+	_box(Vector3(0, 0.0, 0), Vector3(COURT * 2.0, 0.12, COURT * 2.0), m_floor, true)
+
+func _build_walls() -> void:
+	var t := 1.3
+	_box(Vector3(0, WALL_H * 0.5, COURT), Vector3(COURT * 2.0 + t, WALL_H, t), m_wall)
+	_box(Vector3(-COURT, WALL_H * 0.5, 0), Vector3(t, WALL_H, COURT * 2.0 + t), m_wall)
+	_box(Vector3(COURT, WALL_H * 0.5, 0), Vector3(t, WALL_H, COURT * 2.0 + t), m_wall)
+	_box(Vector3(-16.5, WALL_H * 0.5, -COURT), Vector3(11.0, WALL_H, t), m_wall)
+	_box(Vector3(16.5, WALL_H * 0.5, -COURT), Vector3(11.0, WALL_H, t), m_wall)
+	# gate pylons
+	_box(Vector3(-7.6, 5.0, -COURT - 0.6), Vector3(7.0, 10.0, 3.4), m_wall)
+	_box(Vector3(7.6, 5.0, -COURT - 0.6), Vector3(7.0, 10.0, 3.4), m_wall)
+	_box(Vector3(0, 7.2, -COURT - 0.6), Vector3(8.2, 2.4, 3.4), m_wall)
+	# gate gold band
+	_box(Vector3(0, 8.5, -COURT - 0.6), Vector3(8.4, 0.18, 3.5), m_gold, false)
+	# crenellations
+	var x := -COURT
+	while x <= COURT:
+		_box(Vector3(x, WALL_H + 0.45, COURT), Vector3(1.0, 0.9, t + 0.15), m_wall, false)
+		_box(Vector3(x, WALL_H + 0.45, -COURT), Vector3(1.0, 0.9, t + 0.15), m_wall, false)
+		x += 2.6
+	var z := -COURT + 3.0
+	while z <= COURT - 3.0:
+		_box(Vector3(-COURT, WALL_H + 0.45, z), Vector3(t + 0.15, 0.9, 1.0), m_wall, false)
+		_box(Vector3(COURT, WALL_H + 0.45, z), Vector3(t + 0.15, 0.9, 1.0), m_wall, false)
+		z += 2.6
+
+func _build_frieze() -> void:
+	var y := WALL_H - 1.15
+	_box(Vector3(0, y, COURT - 0.72), Vector3(COURT * 2.0, 0.95, 0.16), m_blue, false)
+	_box(Vector3(-COURT + 0.72, y, 0), Vector3(0.16, 0.95, COURT * 2.0), m_blue, false)
+	_box(Vector3(COURT - 0.72, y, 0), Vector3(0.16, 0.95, COURT * 2.0), m_blue, false)
+	_box(Vector3(0, y + 0.55, COURT - 0.74), Vector3(COURT * 2.0, 0.14, 0.2), m_gold, false)
+	_box(Vector3(0, y - 0.55, COURT - 0.74), Vector3(COURT * 2.0, 0.14, 0.2), m_gold, false)
+	for side in [-1.0, 1.0]:
+		var px: float = side * 7.6
+		_box(Vector3(px, 5.4, -COURT - 2.32), Vector3(6.2, 1.5, 0.16), m_blue, false)
+		_box(Vector3(px, 6.25, -COURT - 2.34), Vector3(6.4, 0.16, 0.2), m_gold, false)
+		_box(Vector3(px, 4.55, -COURT - 2.34), Vector3(6.4, 0.16, 0.2), m_gold, false)
+	# banners hanging from the colonnade architrave
+	for side in [-1.0, 1.0]:
+		var cx: float = side * 16.9
+		var z := -11.0
+		while z <= 11.0:
+			_box(Vector3(cx, 4.3, z), Vector3(0.12, 2.4, 1.3), m_red if z < 0.0 else m_blue, false)
+			_box(Vector3(cx, 5.55, z), Vector3(0.16, 0.14, 1.4), m_gold, false)
+			z += 7.4
+
+func _build_colonnade() -> void:
+	for side in [-1.0, 1.0]:
+		var cx: float = side * 17.0
+		var z := -14.0
+		while z <= 14.0:
+			_box(Vector3(cx, 0.22, z), Vector3(1.4, 0.44, 1.4), m_granite)
+			_cyl(Vector3(cx, 2.75, z), 0.46, 4.7, m_granite)
+			_box(Vector3(cx, 5.3, z), Vector3(1.2, 0.55, 1.2), m_granite)
+			z += 5.6
+		_box(Vector3(cx, 5.95, 0), Vector3(1.1, 0.8, 31.0), m_granite)
+
+func _build_dais() -> void:
+	_box(Vector3(0, 0.7, -18.0), Vector3(19.0, 1.4, 8.0), m_floor)
+	# steps
+	var i := 0
+	while i < 3:
+		var h: float = 1.4 - float(i) * 0.42
+		_box(Vector3(0, h * 0.5, -13.6 + float(i) * 0.55), Vector3(9.0, h, 0.55), m_granite)
+		i += 1
+	# throne platform
+	_box(Vector3(0, 2.2, -20.0), Vector3(4.2, 1.6, 3.0), m_granite)
+	_box(Vector3(0, 3.35, -20.0), Vector3(2.2, 0.7, 1.6), m_gold)
+	# two statues flanking
+	for side in [-1.0, 1.0]:
+		var sx: float = side * 5.2
+		_box(Vector3(sx, 1.55, -19.5), Vector3(1.6, 0.5, 1.6), m_granite)
+		_box(Vector3(sx, 3.2, -19.5), Vector3(1.1, 3.0, 0.9), m_granite)
+		_box(Vector3(sx, 4.9, -19.5), Vector3(0.85, 0.8, 0.85), m_granite)
+
+func _build_parkour() -> void:
+	# fallen column drum to vault over
+	var drum := _cyl(Vector3(0, 0.72, 6.5), 0.72, 6.4, m_granite)
+	drum.rotation.z = PI * 0.5
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(6.4, 1.44, 1.44)
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = Vector3(0, 0.72, 6.5)
+	level.add_child(body)
+	# terrace to mantle onto
+	_box(Vector3(0, 0.95, -3.0), Vector3(5.4, 1.9, 3.2), m_wall)
+	_box(Vector3(0, 1.94, -3.0), Vector3(5.6, 0.14, 3.4), m_granite, false)
+	_box(Vector3(-3.2, 0.32, -3.0), Vector3(1.1, 0.64, 3.2), m_granite)
+	# crates and blocks
+	_box(Vector3(9.0, 0.6, 2.0), Vector3(1.2, 1.2, 1.2), m_dark)
+	_box(Vector3(10.2, 0.45, 2.6), Vector3(0.9, 0.9, 0.9), m_dark)
+	_box(Vector3(-9.5, 0.5, 8.0), Vector3(1.0, 1.0, 1.0), m_dark)
+
+func _build_npcs() -> void:
+	var civ := StandardMaterial3D.new()
+	civ.albedo_color = Color(0.62, 0.52, 0.38)
+	var foe := StandardMaterial3D.new()
+	foe.albedo_color = Color(0.45, 0.12, 0.12)
+	var spots := [
+		[Vector3(-7.5, 0, 9.5), "civ"], [Vector3(8.0, 0, 10.5), "civ"],
+		[Vector3(-11.0, 0, 1.0), "civ"], [Vector3(11.5, 0, -7.0), "civ"],
+		[Vector3(-3.0, 0, 13.5), "foe"], [Vector3(6.0, 0, -9.0), "foe"],
+	]
+	for sp in spots:
+		var pos: Vector3 = sp[0]
+		var kind: String = sp[1]
+		var n := Node3D.new()
+		n.position = pos
+		var body := MeshInstance3D.new()
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.32
+		cm.height = 1.7
+		body.mesh = cm
+		body.material_override = civ if kind == "civ" else foe
+		body.position = Vector3(0, 0.85, 0)
+		n.add_child(body)
+		var head := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.2
+		sm.height = 0.4
+		head.mesh = sm
+		head.material_override = m_dark
+		head.position = Vector3(0, 1.85, 0)
+		n.add_child(head)
+		level.add_child(n)
+		npcs.append({"node": n, "kind": kind})
+
+func _build_props() -> void:
+	for pos in [Vector3(-8.0, 0.0, -11.0), Vector3(8.0, 0.0, -11.0), Vector3(-14.0, 0.0, 12.0), Vector3(14.0, 0.0, 12.0)]:
+		_cyl(pos + Vector3(0, 0.55, 0), 0.42, 1.1, m_dark)
+		_box(pos + Vector3(0, 1.55, 0), Vector3(0.75, 0.9, 0.75), m_gold, false)
+	# braziers
+	for pos in [Vector3(-6.5, 1.4, -14.6), Vector3(6.5, 1.4, -14.6)]:
+		_cyl(pos + Vector3(0, 0.35, 0), 0.30, 0.7, m_dark)
+		var f := _cyl(pos + Vector3(0, 0.95, 0), 0.26, 0.55, m_fire, false)
+		var l := OmniLight3D.new()
+		l.position = pos + Vector3(0, 1.1, 0)
+		l.light_color = Color(1.0, 0.62, 0.28)
+		l.light_energy = 2.2
+		l.omni_range = 9.0
+		l.shadow_enabled = false
+		level.add_child(l)
+	# palms outside the walls
+	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
+		_palm(pos)
+
+func _palm(base: Vector3) -> void:
+	var h := 6.5
+	var trunk := _cyl(base + Vector3(0, h * 0.5, 0), 0.22, h, m_dark, true)
+	trunk.rotation.z = 0.04
+	var top := base + Vector3(0.25, h, 0)
+	var i := 0
+	while i < 9:
+		var a := TAU * float(i) / 9.0
+		var frond := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.22, 0.06, 2.6)
+		frond.mesh = bm
+		frond.material_override = m_dark
+		frond.position = top + Vector3(cos(a) * 1.15, 0.15, sin(a) * 1.15)
+		frond.rotation.y = -a + PI * 0.5
+		frond.rotation.x = -0.32
+		level.add_child(frond)
+		i += 1
+
+func _build_map_data() -> void:
+	map_rects = [
+		Rect2(-23.3, -23.3, 46.6, 46.6),
+		Rect2(-11.1, -24.0, 7.0, 3.4),
+		Rect2(4.1, -24.0, 7.0, 3.4),
+		Rect2(-9.5, -22.0, 19.0, 8.0),
+		Rect2(-2.1, -20.8, 4.2, 3.0),
+		Rect2(-2.7, -4.6, 5.4, 3.2),
+		Rect2(-3.2, 5.8, 6.4, 1.4),
+		Rect2(8.4, 1.4, 1.2, 1.2),
+		Rect2(9.75, 2.15, 0.9, 0.9),
+		Rect2(-10.0, 7.5, 1.0, 1.0),
+	]
+	map_cols = []
+	for side in [-1.0, 1.0]:
+		var z := -14.0
+		while z <= 14.0:
+			map_cols.append(Vector3(side * 17.0, 0.0, z))
+			z += 5.6
+
+func _spawn_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(load("res://scripts/player.gd"))
+	player.position = Vector3(0, 1.4, 17.0)
+	add_child(player)
+	player.setup(self)
+
+func _setup_hud() -> void:
+	hud = CanvasLayer.new()
+	hud.name = "HUD"
+	hud.set_script(load("res://scripts/hud.gd"))
+	add_child(hud)
+	player.hud = hud
+	hud.world = self

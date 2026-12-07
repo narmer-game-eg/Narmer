@@ -1,0 +1,55 @@
+# Narmer chapter 1 - Godot 4.3 project
+
+Working dir: /downloads/narmer   Engine: /downloads/gt/Godot_v4.3-stable_linux.x86_64
+Export templates installed at ~/.local/share/godot/export_templates/4.3.stable
+Android: JDK /downloads/gt/jdk, SDK /downloads/gt/android-sdk, debug keystore /downloads/gt/debug.keystore
+Editor settings with those paths: ~/.config/godot/editor_settings-4.3.tres
+
+## Commands (run in workspace box)
+Import after adding assets:
+  cd /downloads/gt && ./Godot_v4.3-stable_linux.x86_64 --headless --path /downloads/narmer --import
+
+Screenshots (writes /downloads/shots/shotN.png, edit shot list in scripts/capture.gd):
+  xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 CAPTURE=shots \
+    ./Godot_v4.3-stable_linux.x86_64 --path /downloads/narmer --rendering-driver opengl3 --resolution 1280x720
+
+Movie (CAPTURE=movie, timeline in scripts/capture.gd; then ffmpeg avi -> mp4):
+  ... env CAPTURE=movie ... --write-movie /downloads/shots/gameplay.avi --fixed-fps 24
+
+Exports:
+  --headless --path /downloads/narmer --export-release "Windows Desktop" /downloads/out/Narmer_Chapter1.exe
+  --headless --path /downloads/narmer --export-debug "Android" /downloads/out/Narmer_Chapter1.apk
+Android needs project setting rendering/textures/vram_compression/import_etc2_astc=true or the export is
+refused with an empty error message. That cost 20 minutes once; do not remove it.
+
+## Structure
+project.godot, main.tscn (Node3D + scripts/world.gd)
+scripts/world.gd   builds environment, materials, level geometry, player, HUD, capture hook
+scripts/player.gd  CharacterBody3D: movement, parkour (vault/mantle via raycasts), camera, animation
+scripts/hud.gd     Arabic RTL HUD, health + disguise meters, touch joystick and buttons
+scripts/capture.gd screenshot and movie driver, active only when CAPTURE env var is set
+scripts/debug.gd   prints imported glb node tree (scene-tree script)
+
+## Assets and their sources (all free, re-downloadable)
+assets/Soldier.glb           placeholder character, Mixamo rig, clips Idle/Walk/Run
+                             raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb
+assets/textures/*.jpg        Poly Haven CC0 1k jpg, slugs: clay_block_wall, granite_tile, coast_sand_01
+                             pattern: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/<slug>/<slug>_<diff|nor_gl|rough|ao>_1k.jpg
+assets/Amiri-Regular.ttf     google/fonts ofl/amiri, needed because the default font has no Arabic glyphs
+
+## Gotchas
+- Soldier.glb import: root child "Character" already carries scale 0.01 and rotation -90 X. Do not re-fit the
+  model; scaling it again makes a 0.2 m character lying on the floor.
+- The character faces +Z, so MODEL_YAW = PI in player.gd.
+- Headless dummy renderer spams "mesh_get_surface_count" errors; harmless, ignore.
+
+## State at end of this run
+Working: courtyard, character with blended locomotion, spring-arm camera, vault and mantle, sun shadows,
+materials, Arabic HUD with health and disguise meters, map screen (M key, or MAP=1 env to open at start)
+with player/civilian/enemy markers over six real NPC figures, APK and exe export clean.
+Next, in order (his priority): 1) replace the modern soldier with an ancient-Egyptian rigged character,
+2) animation weight and no foot sliding, 3) sky, haze and laid paving, 4) throne, fallen column, palms.
+Then: disguise button that swaps the outfit, street district with mudbrick houses and vendors, cinematic
+with Narmer and his father. Windows exe is the primary target now; Android only needs mid-range.
+Known weak spots: north end composition (throne reads as a gold box, statues are plain blocks), courtyard
+floor reads as cracked earth, palm silhouettes crude.
