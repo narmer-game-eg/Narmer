@@ -1,7 +1,10 @@
 extends CharacterBody3D
 
-const WALK_SPEED := 2.9
-const RUN_SPEED := 5.7
+const WALK_SPEED := 2.2
+const RUN_SPEED := 4.9
+# ground speed baked into the Mixamo clips, measured from the rig (tools/stride.gd)
+const CLIP_WALK_SPEED := 1.60
+const CLIP_RUN_SPEED := 4.05
 const ACCEL := 18.0
 const AIR_ACCEL := 7.5
 const DECEL := 26.0
@@ -32,6 +35,12 @@ var s_jump := false
 var s_sprint := false
 
 var _cur_anim := ""
+var _was_floor := true
+var _prev_vy := 0.0
+var _land_t := 0.0
+var _land_power := 0.0
+var _yaw_prev := 0.0
+var _turn_rate := 0.0
 var _coyote := 0.0
 var _buffer := 0.0
 var _st_t := 0.0
@@ -215,12 +224,67 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor() and dir.length() > 0.2 and velocity.y < 5.0:
 		if _try_mantle(dir):
 			return
+	_prev_vy = velocity.y
 	move_and_slide()
+	if is_on_floor() and not _was_floor and _prev_vy < -3.0:
+		_land_t = 0.26
+		_land_power = clamp((-_prev_vy - 3.0) / 7.0, 0.0, 1.0)
+	_was_floor = is_on_floor()
 	if dir.length() > 0.05:
 		var target_yaw := atan2(dir.x, dir.z) + MODEL_YAW
 		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clamp(14.0 * delta, 0.0, 1.0))
 	_update_camera(delta)
 	_update_anim(delta, horiz.length())
+
+var _slip_foot := -1
+var _slip_prev := Vector3.ZERO
+var _slip_min_y := 1e9
+var _slip_frames := 0
+var _slip_acc := 0.0
+var _slip_n := 0
+
+func _slip(delta: float) -> void:
+	if _slip_foot < 0:
+		var sk := _find_skel(model)
+		if sk == null:
+			return
+		for i in sk.get_bone_count():
+			if sk.get_bone_name(i).to_lower().ends_with("leftfoot"):
+				_slip_foot = i
+				break
+		return
+	var sk2 := _find_skel(model)
+	var t: Transform3D = sk2.get_bone_global_pose(_slip_foot)
+	var wp: Vector3 = sk2.global_transform * t.origin
+	_slip_min_y = minf(_slip_min_y, wp.y)
+	_slip_frames += 1
+	if _slip_frames > 90:
+		_slip_min_y += 0.5
+		_slip_frames = 0
+	var contact: bool = wp.y < _slip_min_y + 0.04 and is_on_floor() and velocity.length() > 1.0
+	if contact:
+		_slip_acc += Vector2(wp.x - _slip_prev.x, wp.z - _slip_prev.z).length() / maxf(delta, 0.0001)
+		_slip_n += 1
+	elif _slip_n > 4:
+		print("SLIP contact_foot_speed=", snappedf(_slip_acc / float(_slip_n), 0.01), " player_speed=", snappedf(velocity.length(), 0.01), " clip=", _cur_anim, " scale=", snappedf(anim.speed_scale, 0.01))
+		_slip_acc = 0.0
+		_slip_n = 0
+	_slip_prev = wp
+
+func _update_land(delta: float) -> void:
+	var yr: float = model.rotation.y - _yaw_prev
+	if yr > PI:
+		yr -= TAU
+	elif yr < -PI:
+		yr += TAU
+	_yaw_prev = model.rotation.y
+	_turn_rate = lerpf(_turn_rate, absf(yr) / maxf(delta, 0.0001), 0.25)
+	_land_t = maxf(_land_t - delta, 0.0)
+	var dip := 0.0
+	if _land_t > 0.0:
+		dip = -0.20 * _land_power * sin(PI * (1.0 - _land_t / 0.26))
+	model.position.y = dip
+	pivot.position.y = 1.62 + dip * 0.45
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
@@ -319,9 +383,14 @@ func _update_anim(delta: float, speed: float) -> void:
 	if target != _cur_anim:
 		anim.play(target, 0.22)
 		_cur_anim = target
+	# exact ratio of ground speed to the clip's own ground speed: no foot sliding
 	if target == "Walk":
-		anim.speed_scale = clamp(speed / WALK_SPEED, 0.75, 1.4)
+		anim.speed_scale = clamp(speed / CLIP_WALK_SPEED, 0.55, 1.7)
 	elif target == "Run":
-		anim.speed_scale = clamp(speed / RUN_SPEED, 0.85, 1.25) if is_on_floor() else 0.75
+		anim.speed_scale = clamp(speed / CLIP_RUN_SPEED, 0.55, 1.7) if is_on_floor() else 0.7
 	else:
-		anim.speed_scale = 1.0
+		# a pivot step when turning in place, otherwise settle to idle
+		anim.speed_scale = clamp(1.0 + absf(_turn_rate) * 0.10, 1.0, 1.8)
+	_update_land(delta)
+	if OS.get_environment("SLIP") == "1":
+		_slip(delta)
