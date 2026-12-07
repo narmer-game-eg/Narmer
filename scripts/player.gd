@@ -70,7 +70,7 @@ func setup(w: Node3D) -> void:
 	_fit_model()
 	var skel: Skeleton3D = _find_skel(model)
 	if skel != null:
-		load("res://scripts/costume.gd").build(skel)
+		load("res://scripts/costume.gd").build(skel, model)
 	anim = _find_anim(model)
 	if anim:
 		for n in anim.get_animation_list():

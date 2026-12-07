@@ -9,6 +9,20 @@ static func _mat(col: Color, rough: float, metal: float) -> StandardMaterial3D:
 	m.metallic = metal
 	return m
 
+static func _stripe_mat(c1: Color, c2: Color, bands: int) -> StandardMaterial3D:
+	var img := Image.create(8, 64, false, Image.FORMAT_RGB8)
+	var rows: int = max(2, bands)
+	for y in 64:
+		var t: int = int(float(y) / 64.0 * float(rows))
+		var col: Color = c1 if t % 2 == 0 else c2
+		for x in 8:
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.72
+	return m
+
 static func _attach(skel: Skeleton3D, bone: String, n: Node3D) -> bool:
 	var idx := skel.find_bone(bone)
 	if idx < 0:
@@ -42,12 +56,22 @@ static func _cyl(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: fl
 	parent.add_child(mi)
 	return mi
 
-static func build(skel: Skeleton3D) -> void:
+static func _skin_all(n: Node, m: Material) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).material_override = m
+	for c in n.get_children():
+		_skin_all(c, m)
+
+static func build(skel: Skeleton3D, body: Node = null) -> void:
 	var linen := _mat(Color(0.90, 0.87, 0.78), 0.92, 0.0)
 	var linen_dark := _mat(Color(0.80, 0.76, 0.66), 0.92, 0.0)
 	var gold := _mat(Color(0.80, 0.62, 0.26), 0.34, 0.75)
 	var blue := _mat(Color(0.10, 0.21, 0.38), 0.62, 0.0)
 	var red := _mat(Color(0.45, 0.11, 0.09), 0.75, 0.0)
+
+	# the placeholder mesh carries a soldier texture; a flat warm skin reads far better under Egyptian dress
+	if body != null:
+		_skin_all(body, _mat(Color(0.47, 0.31, 0.21), 0.66, 0.0))
 
 	var hips := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", hips):
@@ -58,40 +82,49 @@ static func build(skel: Skeleton3D) -> void:
 
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
-		_cyl(chest, Vector3(0, -4, 0), 21.5, 19.5, 26.0, linen, 20)
 		var collar := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 11.0
-		tm.outer_radius = 23.0
-		tm.rings = 24
-		tm.ring_segments = 12
-		collar.mesh = tm
+		var cm2 := CylinderMesh.new()
+		cm2.top_radius = 8.5
+		cm2.bottom_radius = 21.0
+		cm2.height = 9.0
+		cm2.radial_segments = 24
+		collar.mesh = cm2
 		collar.material_override = gold
-		collar.position = Vector3(0, 5.0, 0)
-		collar.scale = Vector3(1.0, 1.0, 1.0)
+		collar.position = Vector3(0, 6.5, 1.5)
+		collar.scale = Vector3(1.0, 1.0, 0.9)
 		chest.add_child(collar)
 		var band := MeshInstance3D.new()
-		var tm2 := TorusMesh.new()
-		tm2.inner_radius = 15.0
-		tm2.outer_radius = 19.5
-		tm2.rings = 24
-		tm2.ring_segments = 10
-		band.mesh = tm2
+		var cm3 := CylinderMesh.new()
+		cm3.top_radius = 13.5
+		cm3.bottom_radius = 19.0
+		cm3.height = 5.0
+		cm3.radial_segments = 24
+		band.mesh = cm3
 		band.material_override = blue
-		band.position = Vector3(0, 5.2, 0)
-		band.scale = Vector3(1.0, 1.0, 1.0)
+		band.position = Vector3(0, 4.0, 1.0)
+		band.scale = Vector3(1.0, 1.0, 0.9)
 		chest.add_child(band)
 
 	var head := Node3D.new()
 	if _attach(skel, "mixamorig_Head", head):
-		_box(head, Vector3(0, 9.0, -2.0), Vector3(31.0, 22.0, 32.0), blue)
-		for i in range(-2, 3):
-			_box(head, Vector3(0, 9.0 + float(i) * 4.2, -2.0), Vector3(31.4, 1.8, 32.4), gold)
-		_box(head, Vector3(-14.5, -10.0, 9.0), Vector3(8.0, 34.0, 5.0), blue)
-		_box(head, Vector3(14.5, -10.0, 9.0), Vector3(8.0, 34.0, 5.0), blue)
-		_box(head, Vector3(-14.5, -10.0, 11.7), Vector3(6.4, 34.0, 1.0), gold)
-		_box(head, Vector3(14.5, -10.0, 11.7), Vector3(6.4, 34.0, 1.0), gold)
-		_box(head, Vector3(0, 21.0, 0.0), Vector3(8.0, 5.0, 10.0), gold)
+		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 16)
+		var hood := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 13.0
+		sm.height = 26.0
+		sm.radial_segments = 24
+		sm.rings = 12
+		hood.mesh = sm
+		hood.material_override = stripes
+		hood.position = Vector3(0, 8.0, -6.0)
+		hood.scale = Vector3(1.08, 1.0, 0.92)
+		head.add_child(hood)
+		_box(head, Vector3(0, 12.0, 3.5), Vector3(21.0, 3.2, 11.0), gold)
+		_box(head, Vector3(0, 14.0, 4.0), Vector3(3.0, 4.6, 4.0), gold)
+		for sd in [-1.0, 1.0]:
+			_box(head, Vector3(sd * 10.8, -13.0, 6.0), Vector3(7.0, 31.0, 5.5), stripes)
+			_box(head, Vector3(sd * 10.8, -28.0, 6.0), Vector3(6.2, 3.0, 5.0), gold)
+		_box(head, Vector3(0, 14.5, -1.0), Vector3(3.2, 5.0, 4.0), gold)
 
 	for side in [["mixamorig_LeftArm", -1.0], ["mixamorig_RightArm", 1.0]]:
 		var arm := Node3D.new()
