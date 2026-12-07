@@ -302,11 +302,35 @@ func _build_dais() -> void:
 		_box(Vector3(sx, 2.95, -18.95), Vector3(0.5, 0.9, 0.3), m_granite, false)
 
 func _build_parkour() -> void:
-	# fallen column drum to vault over
-	var drum := _cyl(Vector3(0, 0.72, 6.5), 0.72, 6.4, m_floor)
-	drum.rotation.z = PI * 0.5
-	_box(Vector3(-3.3, 0.72, 6.5), Vector3(0.5, 1.1, 1.1), m_floor, false)
-	_box(Vector3(3.3, 0.72, 6.5), Vector3(0.45, 1.2, 1.0), m_floor, false)
+	# fallen column: a fluted sandstone shaft lying across the courtyard, vault obstacle
+	var sandstone := _npc_mat(Color(0.74, 0.68, 0.55), 0.94)
+	var sandstone_dark := _npc_mat(Color(0.60, 0.55, 0.44), 0.95)
+	var shaft := Node3D.new()
+	shaft.position = Vector3(0, 0.66, 6.5)
+	level.add_child(shaft)
+	var core := _cyl(Vector3.ZERO, 0.56, 6.1, sandstone_dark, false, shaft)
+	core.rotation.z = PI * 0.5
+	for i in 14:
+		var a: float = TAU * float(i) / 14.0
+		var fl := _cyl(Vector3(0, cos(a) * 0.55, sin(a) * 0.55), 0.075, 6.05, sandstone, false, shaft)
+		fl.rotation.z = PI * 0.5
+	for sx in [-1.0, 1.0]:
+		var cap := _cyl(Vector3(3.05 * sx, 0, 0), 0.64, 0.20, sandstone, false, shaft)
+		cap.rotation.z = PI * 0.5
+	var chunk := _box(Vector3(3.42, -0.20, 0.10), Vector3(0.55, 0.72, 0.95), sandstone, false, shaft)
+	chunk.rotation.z = 0.26
+	# sand drifted against the shaft
+	var drift := MeshInstance3D.new()
+	var dm := SphereMesh.new()
+	dm.radius = 1.0
+	dm.height = 2.0
+	dm.radial_segments = 16
+	dm.rings = 8
+	drift.mesh = dm
+	drift.material_override = _npc_mat(Color(0.80, 0.72, 0.55), 0.98)
+	drift.position = Vector3(0.4, 0.02, 7.30)
+	drift.scale = Vector3(3.0, 0.10, 0.9)
+	level.add_child(drift)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
