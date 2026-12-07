@@ -281,6 +281,8 @@ func _process(_delta: float) -> void:
 	if _skel != null and _head_idx >= 0 and anim != null:
 		var q: Quaternion = _skel.get_bone_pose_rotation(_head_idx)
 		_skel.set_bone_pose_rotation(_head_idx, q * Quaternion(Vector3.RIGHT, -0.22))
+		# hide the placeholder mesh head; the painted head is built on the same bone
+		_skel.set_bone_pose_scale(_head_idx, Vector3(0.04, 0.04, 0.04))
 
 func _update_land(delta: float) -> void:
 	var yr: float = model.rotation.y - _yaw_prev

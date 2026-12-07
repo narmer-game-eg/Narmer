@@ -17,24 +17,56 @@ static func _disc(img: Image, cx: int, cy: int, rx: int, ry: int, col: Color) ->
 			if dx * dx + dy * dy <= 1.0:
 				img.set_pixel(x, y, col)
 
+static func _head_sphere(radius: float, segs: int, rings: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings:
+		var v0: float = float(i) / float(rings)
+		var v1: float = float(i + 1) / float(rings)
+		var t0: float = v0 * PI
+		var t1: float = v1 * PI
+		for j in segs:
+			var u0: float = float(j) / float(segs)
+			var u1: float = float(j + 1) / float(segs)
+			var p00 := _sp(t0, u0, radius)
+			var p01 := _sp(t0, u1, radius)
+			var p10 := _sp(t1, u0, radius)
+			var p11 := _sp(t1, u1, radius)
+			var uv00 := Vector2(u0, v0)
+			var uv01 := Vector2(u1, v0)
+			var uv10 := Vector2(u0, v1)
+			var uv11 := Vector2(u1, v1)
+			_tri(st, p00, uv00, p10, uv10, p01, uv01)
+			_tri(st, p01, uv01, p10, uv10, p11, uv11)
+	st.generate_normals()
+	return st.commit()
+
+static func _sp(theta: float, u: float, r: float) -> Vector3:
+	var phi: float = (u - 0.5) * TAU
+	return Vector3(sin(theta) * sin(phi) * r, cos(theta) * r, -sin(theta) * cos(phi) * r)
+
+static func _tri(st: SurfaceTool, a: Vector3, ua: Vector2, b: Vector3, ub: Vector2, c: Vector3, uc: Vector2) -> void:
+	st.set_uv(ua)
+	st.add_vertex(a)
+	st.set_uv(ub)
+	st.add_vertex(b)
+	st.set_uv(uc)
+	st.add_vertex(c)
+
 static func _face_mat() -> StandardMaterial3D:
-	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var img := Image.create(512, 256, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.47, 0.31, 0.21))
-	# cheeks and nose shading
-	_disc(img, 128, 150, 40, 46, Color(0.50, 0.34, 0.23))
-	_disc(img, 128, 132, 11, 26, Color(0.53, 0.36, 0.25))
-	# brows
-	for bx in [96, 160]:
-		_disc(img, bx, 100, 26, 7, Color(0.13, 0.09, 0.06))
-		_disc(img, bx, 97, 24, 5, Color(0.13, 0.09, 0.06))
-	# eye whites, iris, pupil
-	for bx in [96, 160]:
-		_disc(img, bx, 118, 20, 11, Color(0.90, 0.87, 0.81))
-		_disc(img, bx, 118, 10, 10, Color(0.30, 0.20, 0.13))
-		_disc(img, bx, 118, 5, 5, Color(0.05, 0.04, 0.03))
-	# mouth and lower lip
-	_disc(img, 128, 186, 26, 5, Color(0.30, 0.16, 0.13))
-	_disc(img, 128, 192, 22, 6, Color(0.55, 0.33, 0.26))
+	# u = 0.5 is the front of the head, v = 0 the crown
+	var cx := 256
+	_disc(img, cx, 122, 66, 60, Color(0.52, 0.35, 0.24))
+	_disc(img, cx, 112, 14, 26, Color(0.55, 0.37, 0.26))
+	for off in [-32, 32]:
+		_disc(img, cx + off, 98, 24, 8, Color(0.13, 0.09, 0.06))
+		_disc(img, cx + off, 114, 21, 11, Color(0.90, 0.87, 0.81))
+		_disc(img, cx + off, 114, 10, 10, Color(0.30, 0.20, 0.13))
+		_disc(img, cx + off, 114, 5, 5, Color(0.05, 0.04, 0.03))
+	_disc(img, cx, 140, 27, 5, Color(0.26, 0.13, 0.11))
+	_disc(img, cx, 146, 20, 6, Color(0.58, 0.35, 0.28))
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = ImageTexture.create_from_image(img)
 	m.roughness = 0.72
@@ -137,40 +169,32 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		chest.add_child(band)
 
 	var head := Node3D.new()
+	# shrink the placeholder mesh head to nothing and build the head from the painted sphere
+	var hidx: int = skel.find_bone("mixamorig_Head")
+	if hidx >= 0:
+		skel.set_bone_pose_scale(hidx, Vector3(0.04, 0.04, 0.04))
 	if _attach(skel, "mixamorig_Head", head):
+		head.scale = Vector3(25.0, 25.0, 25.0)
 		var skull := MeshInstance3D.new()
-		var hs := SphereMesh.new()
-		hs.radius = 11.2
-		hs.height = 23.4
-		hs.radial_segments = 28
-		hs.rings = 16
-		skull.mesh = hs
-		skull.material_override = _mat(Color(0.47, 0.31, 0.21), 0.66, 0.0)
-		skull.position = Vector3(0, 8.4, -0.6)
-		skull.scale = Vector3(0.98, 1.04, 1.0)
-		var face := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(16.0, 20.0)
-		face.mesh = qm
-		face.material_override = _face_mat()
-		face.position = Vector3(0, 7.4, -11.6)
-		face.rotation.y = PI
-		head.add_child(face)
+		skull.mesh = _head_sphere(11.8, 28, 18)
+		skull.material_override = _face_mat()
+		skull.position = Vector3(0, 7.8, -2.2)
+		skull.scale = Vector3(0.94, 1.0, 1.0)
 		head.add_child(skull)
 		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
 		var hood := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 13.2
-		sm.height = 26.4
+		sm.radius = 12.9
+		sm.height = 25.8
 		sm.radial_segments = 24
 		sm.rings = 12
 		hood.mesh = sm
 		hood.material_override = stripes
-		hood.position = Vector3(0, 12.5, 6.0)
-		hood.scale = Vector3(1.14, 1.02, 1.0)
+		hood.position = Vector3(0, 9.2, 1.6)
+		hood.scale = Vector3(1.16, 1.10, 1.0)
 		head.add_child(hood)
-		_box(head, Vector3(0, -1.0, 8.0), Vector3(24.0, 20.0, 7.0), stripes)
-		_box(head, Vector3(0, 10.8, -4.4), Vector3(21.0, 2.4, 5.0), gold)
+		_box(head, Vector3(0, -3.0, 6.0), Vector3(22.0, 22.0, 8.0), stripes)
+		_box(head, Vector3(0, 13.2, -8.0), Vector3(15.0, 2.4, 5.0), gold)
 		_box(head, Vector3(0, 12.5, -2.6), Vector3(3.0, 4.6, 4.0), gold)
 	for side in [["mixamorig_LeftArm", -1.0], ["mixamorig_RightArm", 1.0]]:
 		var arm := Node3D.new()
