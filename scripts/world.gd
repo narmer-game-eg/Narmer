@@ -290,14 +290,28 @@ func _build_dais() -> void:
 		_box(Vector3(side * 1.35, 3.1, -20.0), Vector3(0.26, 0.75, 2.0), m_gold)
 		_box(Vector3(side * 1.35, 3.55, -20.75), Vector3(0.34, 0.2, 0.34), m_gold, false)
 	_box(Vector3(0, 4.75, -20.75), Vector3(3.1, 0.22, 0.5), m_blue, false)
-	# two statues flanking
+	# carved relief bands across the back panel, a cornice and a footstool
+	for k in 3:
+		_box(Vector3(0, 3.05 + float(k) * 0.45, -20.47), Vector3(2.1, 0.055, 0.06), m_gold, false)
+	_box(Vector3(0, 5.05, -20.75), Vector3(3.5, 0.34, 0.86), m_gold, false)
+	_box(Vector3(0, 1.62, -18.75), Vector3(1.5, 0.24, 0.62), m_gold)
+	# two stone guardian statues flanking the throne, built like the figures but in stone
+	var cs = load("res://scripts/costume.gd")
+	var statue_head: Mesh = cs._head_sphere(1.0, 18, 12)
+	var stone := _npc_mat(Color(0.80, 0.76, 0.66), 0.88)
+	var stone_dark := _npc_mat(Color(0.69, 0.65, 0.56), 0.92)
 	for side in [-1.0, 1.0]:
 		var sx: float = side * 5.4
-		_box(Vector3(sx, 1.7, -19.5), Vector3(2.0, 0.6, 2.0), m_granite)
-		_box(Vector3(sx, 2.35, -19.5), Vector3(1.6, 0.7, 1.6), m_granite)
-		_box(Vector3(sx, 3.7, -19.5), Vector3(1.15, 2.0, 0.85), m_granite)
-		_box(Vector3(sx, 4.95, -19.5), Vector3(0.78, 0.55, 0.72), m_granite, false)
-		_box(Vector3(sx, 5.25, -19.6), Vector3(1.0, 0.62, 1.0), m_blue, false)
+		_box(Vector3(sx, 1.75, -19.5), Vector3(2.2, 0.7, 2.2), m_granite)
+		_box(Vector3(sx, 2.15, -19.5), Vector3(2.6, 0.14, 2.6), m_granite, false)
+		var plinth := Node3D.new()
+		plinth.position = Vector3(sx, 2.22, -19.5)
+		plinth.rotation.y = PI
+		plinth.scale = Vector3(1.32, 1.32, 1.32)
+		level.add_child(plinth)
+		var srnd := RandomNumberGenerator.new()
+		srnd.seed = 4241 if side < 0.0 else 9001
+		_humanoid(plinth, stone, stone_dark, stone, statue_head, srnd, true, true)
 		_box(Vector3(sx, 5.25, -19.62), Vector3(1.04, 0.14, 1.04), m_gold, false)
 		_box(Vector3(sx, 2.95, -18.95), Vector3(0.5, 0.9, 0.3), m_granite, false)
 
@@ -394,7 +408,7 @@ func _npc_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> Mes
 	return mi
 
 # one low-poly Egyptian figure: skin, linen kilt, arms, head with painted face
-func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, head_mesh: Mesh, rnd: RandomNumberGenerator, guard: bool) -> void:
+func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, head_mesh: Mesh, rnd: RandomNumberGenerator, guard: bool, stone: bool = false) -> void:
 	var leather := _npc_mat(Color(0.30, 0.21, 0.14), 0.9)
 	var hair := _npc_mat(Color(0.09, 0.07, 0.06), 0.95)
 	var tall: float = rnd.randf_range(0.95, 1.05)
@@ -428,12 +442,14 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 		hm.radial_segments = 12
 		hm.rings = 7
 		hood.mesh = hm
-		hood.material_override = _npc_mat(Color(0.16, 0.20, 0.38), 0.8)
+		hood.material_override = _npc_mat(Color(0.74, 0.70, 0.60), 0.9) if stone else _npc_mat(Color(0.16, 0.20, 0.38), 0.8)
 		hood.position = Vector3(0, 1.57, 0.045)
 		hood.scale = Vector3(1.05, 1.02, 1.0)
 		root.add_child(hood)
-		_npc_box(root, Vector3(0, 1.62, -0.085), Vector3(0.15, 0.022, 0.045), m_gold)
-		_npc_box(root, Vector3(0, 1.44, 0.13), Vector3(0.20, 0.22, 0.07), _npc_mat(Color(0.16, 0.20, 0.38), 0.8))
+		if not stone:
+			_npc_box(root, Vector3(0, 1.62, -0.085), Vector3(0.15, 0.022, 0.045), m_gold)
+		if not stone:
+			_npc_box(root, Vector3(0, 1.44, 0.13), Vector3(0.20, 0.22, 0.07), _npc_mat(Color(0.16, 0.20, 0.38), 0.8))
 	else:
 		if rnd.randf() > 0.22:
 			_npc_sphere(root, Vector3(0, 1.575, 0.035), 0.122, hair, 0.95)

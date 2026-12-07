@@ -23,6 +23,9 @@ func _ready() -> void:
 	elif mode == "body":
 		set_process(false)
 		_do_body()
+	elif mode == "throne":
+		set_process(false)
+		_do_throne()
 	else:
 		t = 0.0
 
@@ -148,6 +151,38 @@ func _do_body() -> void:
 		i += 1
 		img.save_png("/downloads/shots/body%d.png" % i)
 		print("BODY ", i)
+	get_tree().quit()
+
+func _do_throne() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 2)
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 30:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 38.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var aim := Vector3(0, 3.0, -19.5)
+	var spots := [
+		Vector3(0.0, 2.6, -13.0),
+		Vector3(4.6, 2.8, -13.6),
+		Vector3(-1.6, 4.6, -14.6),
+	]
+	var i := 0
+	for sp in spots:
+		cam.global_position = sp
+		cam.look_at(aim, Vector3.UP)
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		i += 1
+		img.save_png("/downloads/shots/throne%d.png" % i)
+		print("THRONE ", i)
 	get_tree().quit()
 
 func _process(delta: float) -> void:
