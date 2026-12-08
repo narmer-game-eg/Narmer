@@ -188,12 +188,13 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		if _attach(skel, side[0], ua):
 			var sp := MeshInstance3D.new()
 			var sm := SphereMesh.new()
-			sm.radius = 8.4
-			sm.height = 16.8
-			sm.radial_segments = 10
-			sm.rings = 6
+			sm.radius = 6.8
+			sm.height = 13.6
+			sm.radial_segments = 12
+			sm.rings = 7
 			sp.mesh = sm
 			sp.material_override = body_skin
+			sp.position = Vector3(0, 2.4, 0)
 			ua.add_child(sp)
 			_cyl(ua, Vector3(0, 12.0, 0), 6.2, 5.6, 26.0, body_skin, 10)
 	# hands: palm, four fingers and a thumb, so they read as hands rather than stubs
@@ -337,7 +338,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# the nemes is cloth, not a helmet: a striped cap over the skull, a gold brow band,
 		# two lappets falling beside the face, and a queue down the back of the neck
 		var nemes_cap := MeshInstance3D.new()
-		nemes_cap.mesh = _head_cap(12.7, 28, 8, 1.24)
+		nemes_cap.mesh = _head_cap(13.4, 28, 8, 1.02)
 		nemes_cap.material_override = stripes_cap
 		nemes_cap.position = Vector3(0, 7.8, -2.2)
 		nemes_cap.scale = Vector3(1.0, 1.02, 1.02)
@@ -349,8 +350,13 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		for sx in [-1.0, 1.0]:
 			var lap := _box(crown, Vector3(sx * 9.2, 3.4, -7.2), Vector3(3.4, 14.0, 7.6), stripes)
 			lap.rotation.z = sx * 0.08
-		_box(crown, Vector3(0, 11.5, -12.3), Vector3(21.5, 2.4, 2.6), gold)
-		_box(crown, Vector3(0, 13.5, -12.9), Vector3(2.4, 4.0, 2.6), gold)
+		# the band follows the curve of the brow instead of cutting across it as one flat bar
+		_box(crown, Vector3(0, 14.4, -12.6), Vector3(11.0, 1.8, 2.6), gold)
+		for sx in [-1.0, 1.0]:
+			var wing := _box(crown, Vector3(sx * 6.9, 14.4, -10.9), Vector3(6.0, 1.8, 2.4), gold)
+			wing.rotation.y = -sx * 0.62
+		_box(crown, Vector3(0, 16.3, -13.2), Vector3(2.2, 3.2, 2.2), gold)
+		_box(crown, Vector3(0, 17.8, -13.4), Vector3(2.2, 1.2, 2.2), gold)
 		# commoner head cloth: a plain cap pulled over the skull
 		var cap := Node3D.new()
 		head.add_child(cap)
