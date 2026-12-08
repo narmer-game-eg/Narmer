@@ -64,6 +64,9 @@ func _ready() -> void:
 	elif mode == "bed":
 		set_process(false)
 		_do_bed()
+	elif mode == "bedroom":
+		set_process(false)
+		_do_bedroom()
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
@@ -865,14 +868,15 @@ func _do_bare() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/father/mh_head_vc.obj")
 	var skin := StandardMaterial3D.new()
-	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_use_as_albedo = false
+	skin.albedo_color = Color(0.62, 0.45, 0.33)
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.78
 	mi.material_override = skin
 	world.add_child(mi)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.78, 0.58)
-	lamp.light_energy = 1.5
+	lamp.light_energy = 1.05
 	lamp.omni_range = 1.6
 	world.add_child(lamp)
 	lamp.global_position = Vector3(0.42, 0.95, 0.72)
@@ -916,7 +920,8 @@ func _do_nemes() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/father/mh_head.obj")
 	var skin := StandardMaterial3D.new()
-	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_use_as_albedo = false
+	skin.albedo_color = Color(0.62, 0.45, 0.33)
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	mi.material_override = skin
@@ -962,6 +967,8 @@ func _do_nemes() -> void:
 	lamp.light_energy = 1.1
 	lamp.omni_range = 1.9
 	lamp.shadow_enabled = true
+	lamp.set("shadow_blur", 2.0)
+	lamp.light_specular = 0.15
 	world.add_child(lamp)
 	lamp.global_position = hp + Vector3(-0.46, -0.22, 0.30)
 	var cam := Camera3D.new()
@@ -1033,27 +1040,43 @@ func _do_bed() -> void:
 	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(-2.9, 1.7, 0))
 	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(2.9, 1.7, 0))
 	# the bed: legs, rails, a headboard, the mattress and a pillow
-	var bz := -0.53
-	for sx in [-0.46, 0.46]:
-		for sz in [bz - 0.66, bz + 0.66]:
-			_boxmesh(Vector3(0.09, 0.34, 0.09), wood, Vector3(sx, 0.17, sz))
-	_boxmesh(Vector3(1.02, 0.12, 1.46), wood, Vector3(0, 0.36, bz))
-	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(-0.50, 0.44, bz))
-	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0.50, 0.44, bz))
-	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz - 0.70))
-	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz + 0.70))
-	_boxmesh(Vector3(1.10, 0.62, 0.10), wood, Vector3(0, 0.72, bz - 0.76))
-	_boxmesh(Vector3(1.02, 0.14, 1.42), Color(0.24, 0.23, 0.20), Vector3(0, 0.43, bz))
-	_boxmesh(Vector3(0.42, 0.11, 0.30), Color(0.20, 0.19, 0.17), Vector3(0, 0.545, -1.02))
+	# the bed is long enough for him: mattress inside a rail frame on legs, so the
+	# mattress top is the lowest thing the sheet touches and he lies in it
+	var bz := -0.24
+	for sx in [-0.55, 0.55]:
+		for sz in [bz - 0.98, bz + 0.98]:
+			_boxmesh(Vector3(0.08, 0.42, 0.08), wood, Vector3(sx, 0.21, sz))
+	_boxmesh(Vector3(0.07, 0.10, 2.10), wood, Vector3(-0.58, 0.47, bz))
+	_boxmesh(Vector3(0.07, 0.10, 2.10), wood, Vector3(0.58, 0.47, bz))
+	_boxmesh(Vector3(1.22, 0.10, 0.07), wood, Vector3(0, 0.47, bz - 1.04))
+	_boxmesh(Vector3(1.22, 0.10, 0.07), wood, Vector3(0, 0.47, bz + 1.04))
+	_boxmesh(Vector3(1.24, 0.66, 0.08), wood, Vector3(0, 0.78, bz - 1.10))
+	_boxmesh(Vector3(1.10, 0.18, 2.00), Color(0.24, 0.23, 0.20), Vector3(0, 0.41, bz))
+	# a rolled bolster under his head rather than a box sitting proud of the mattress
+	var pil := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.height = 0.46
+	cyl.top_radius = 0.048
+	cyl.bottom_radius = 0.048
+	cyl.radial_segments = 20
+	pil.mesh = cyl
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.22, 0.21, 0.19)
+	pmat.roughness = 0.95
+	pil.material_override = pmat
+	pil.rotation_degrees = Vector3(0, 0, 90)
+	pil.position = Vector3(0, 0.520, -0.94)
+	world.add_child(pil)
 	# the body, the headcloth and the beard share one lying transform
-	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.635, -0.10))
+	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.605, -0.10))
 	var skin := StandardMaterial3D.new()
-	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_use_as_albedo = false
+	skin.albedo_color = Color(0.62, 0.45, 0.33)
 	skin.roughness = 0.78
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	var body := MeshInstance3D.new()
-	body.mesh = load("res://assets/father/mh_torso_vc.obj")
+	body.mesh = load("res://assets/father/mh_torso_cut.obj")
 	body.material_override = skin
 	body.transform = lie
 	body.visible = OS.get_environment("NOBODY") == ""
@@ -1094,10 +1117,12 @@ func _do_bed() -> void:
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.70, 0.42)
-	lamp.light_energy = 1.5
-	lamp.omni_range = 4.0
-	lamp.omni_attenuation = 1.1
+	lamp.light_energy = 1.05
+	lamp.omni_range = 4.6
+	lamp.omni_attenuation = 0.95
 	lamp.shadow_enabled = true
+	lamp.set("shadow_blur", 2.0)
+	lamp.light_specular = 0.15
 	world.add_child(lamp)
 	lamp.global_position = Vector3(0.55, 1.18, -0.55)
 	var fill := OmniLight3D.new()
@@ -1171,6 +1196,41 @@ func _do_bed() -> void:
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
 		print("BED ", shot[0])
 	get_tree().quit()
+func _do_bedroom() -> void:
+	# the chamber as the player meets it: walk in from the court, one lamp, night
+	for k in 30:
+		await get_tree().process_frame
+	if world.sun != null:
+		world.sun.light_energy = 0.0
+	var env: Environment = get_viewport().world_3d.environment
+	if env != null:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.010, 0.009, 0.008)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.16, 0.15, 0.15)
+		env.ambient_light_energy = 0.02
+	if world.player != null:
+		world.player.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var shots := [
+		["room_door", Vector3(3.55, 1.62, 60.05), Vector3(-0.05, 0.95, 59.62)],
+		["room_step", Vector3(2.80, 1.58, 59.85), Vector3(-0.10, 0.80, 59.62)],
+	]
+	for shot in shots:
+		cam.global_position = shot[1]
+		cam.look_at(shot[2], Vector3.UP)
+		for k in 12:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
+		print("ROOM ", shot[0])
+	get_tree().quit()
+
+
 func _do_newhead() -> void:
 	for k in 20:
 		await get_tree().process_frame
@@ -1187,7 +1247,8 @@ func _do_newhead() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/father/mh_head.obj")
 	var skin := StandardMaterial3D.new()
-	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_use_as_albedo = false
+	skin.albedo_color = Color(0.62, 0.45, 0.33)
 	skin.roughness = 0.78
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
@@ -1218,6 +1279,8 @@ func _do_newhead() -> void:
 	lamp.light_energy = 1.15
 	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
+	lamp.set("shadow_blur", 2.0)
+	lamp.light_specular = 0.15
 	world.add_child(lamp)
 	lamp.global_position = hp + Vector3(-0.95, 0.16, -0.75)
 	var cam := Camera3D.new()
@@ -1264,6 +1327,8 @@ func _do_lamp() -> void:
 	lamp.light_energy = 3.4
 	lamp.omni_range = 2.6
 	lamp.shadow_enabled = true
+	lamp.set("shadow_blur", 2.0)
+	lamp.light_specular = 0.15
 	world.add_child(lamp)
 	lamp.global_position = hp + Vector3(-0.52, 0.14, -0.40)
 	var cam := Camera3D.new()

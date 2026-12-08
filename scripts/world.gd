@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_npcs()
 	_build_intro()
 	_build_map_data()
+	_build_deathbed()
 	_spawn_player()
 	_setup_hud()
 	if OS.get_environment("CAPTURE") == "":
@@ -669,6 +670,14 @@ func _build_npcs() -> void:
 		n.figure = n
 		npcs.append({"node": n, "kind": kind})
 		idx += 1
+
+func _build_deathbed() -> void:
+	var room := Node3D.new()
+	room.name = "Deathbed"
+	room.set_script(load("res://scripts/deathbed.gd"))
+	room.position = Vector3(0, 0, 60)
+	level.add_child(room)
+
 
 func _build_props() -> void:
 	for pos in [Vector3(-8.0, 0.0, -11.0), Vector3(8.0, 0.0, -11.0), Vector3(-14.0, 0.0, 12.0), Vector3(14.0, 0.0, 12.0)]:
