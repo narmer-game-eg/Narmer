@@ -271,6 +271,8 @@ func _do_hands() -> void:
 	var hands := {}
 	for b in ["mixamorig_LeftHand", "mixamorig_RightHand"]:
 		var bi := sk.find_bone(b)
+		if bi < 0:
+			bi = sk.find_bone("hand_l" if b.ends_with("LeftHand") else "hand_r")
 		var gt: Transform3D = sk.global_transform * sk.get_bone_global_pose(bi)
 		hands[b] = gt
 		print("HAND ", b, " x=", gt.basis.x.normalized(), " y=", gt.basis.y.normalized(), " z=", gt.basis.z.normalized(), " o=", gt.origin)
@@ -607,6 +609,7 @@ func _do_views() -> void:
 	cam.near = 0.05
 	world.add_child(cam)
 	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var base: Vector3 = p.global_position
 	print("DBG player=", p.global_position, " model=", p.model, " vis=", p.model.visible if p.model else "null")
 	print("DBG world children=", world.get_child_count(), " cam_current=", get_viewport().get_camera_3d())

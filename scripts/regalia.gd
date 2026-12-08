@@ -189,12 +189,12 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var collar := _mount(skel, "mixamorig_Spine2", Transform3D.IDENTITY)
 	if collar != null:
 		var disc := [
-			Vector2(0.085, 1.556), Vector2(0.130, 1.532), Vector2(0.175, 1.500),
-			Vector2(0.222, 1.458), Vector2(0.256, 1.412),
+			Vector2(0.088, 1.558), Vector2(0.145, 1.524), Vector2(0.212, 1.486),
+			Vector2(0.274, 1.444), Vector2(0.318, 1.398),
 		]
 		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
 		cm.name = "Collar"
-		var rim := [Vector2(0.256, 1.412), Vector2(0.272, 1.398), Vector2(0.258, 1.388)]
+		var rim := [Vector2(0.318, 1.398), Vector2(0.336, 1.382), Vector2(0.320, 1.370)]
 		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
 		# a narrow gold band where the collar meets the neck
 		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
