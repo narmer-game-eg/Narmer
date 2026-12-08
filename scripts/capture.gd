@@ -233,7 +233,7 @@ func _do_street() -> void:
 	world.add_child(cam)
 	cam.current = true
 	var spots := [
-		[Vector3(1.3, 1.1, -25.2), Vector3(0.0, 0.7, -28.0)],
+		[Vector3(1.6, 0.9, -25.6), Vector3(0.0, 0.55, -28.0)],
 		[Vector3(3.4, 1.7, -31.0), Vector3(-1.0, 1.3, -45.0)],
 		[Vector3(-2.6, 2.6, -40.0), Vector3(2.0, 1.2, -56.0)],
 	]
@@ -509,9 +509,11 @@ func _process(delta: float) -> void:
 
 func _do_probe() -> void:
 	var p = world.player
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await get_tree().process_frame
+	p.scripted = true
+	p.global_position = Vector3(0, 0.2, -28.0)
+	for k in 40:
+		await get_tree().process_frame
+	print("PROBE street y after 40 frames=", p.global_position, " on_floor=", p.is_on_floor())
 	print("PROBE player_y=", p.global_position.y, " model_pos=", p.model.position, " model_yaw=", p.model.rotation.y)
 	print("PROBE player_fwd=", -p.global_transform.basis.z)
 	var skel: Skeleton3D = p._skel

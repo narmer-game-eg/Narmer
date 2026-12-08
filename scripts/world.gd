@@ -856,6 +856,16 @@ func _house(x: float, z: float, d: float, w: float, h: float, s: float, variant:
 # a worn stone pavement down the street, laid in a running bond of irregular flags,
 # so the road reads as built rather than as open desert
 func _build_street_paving() -> void:
+	# the street had no floor collider at all: anyone who walked out of the gate fell through
+	# the world. one invisible slab, top flush with the top of the paving flags (0.10).
+	var floor_body := StaticBody3D.new()
+	var floor_cs := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(17.0, 0.4, 53.0)
+	floor_cs.shape = floor_shape
+	floor_body.add_child(floor_cs)
+	floor_body.position = Vector3(0, -0.10, -47.0)
+	level.add_child(floor_body)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

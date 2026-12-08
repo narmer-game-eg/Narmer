@@ -65,7 +65,7 @@ func setup(w: Node3D) -> void:
 	caps.radius = 0.36
 	caps.height = 1.75
 	cs.shape = caps
-	cs.position = Vector3(0, 0.9, 0)
+	cs.position = Vector3(0, 0.875, 0)
 	add_child(cs)
 	var mpath := OS.get_environment("MODEL")
 	if mpath == "":
