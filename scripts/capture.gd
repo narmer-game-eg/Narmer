@@ -41,6 +41,9 @@ func _ready() -> void:
 	elif mode == "hands":
 		set_process(false)
 		_do_hands()
+	elif mode == "probe":
+		set_process(false)
+		_do_probe()
 	elif mode == "teaser":
 		_teaser_setup()
 	else:
@@ -503,3 +506,22 @@ func _process(delta: float) -> void:
 		p.cam_yaw = -0.5
 	if t > 15.0:
 		get_tree().quit()
+
+func _do_probe() -> void:
+	var p = world.player
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("PROBE player_y=", p.global_position.y, " model_pos=", p.model.position, " model_yaw=", p.model.rotation.y)
+	print("PROBE player_fwd=", -p.global_transform.basis.z)
+	var skel: Skeleton3D = p._skel
+	if skel != null:
+		for b in ["mixamorig_Hips", "mixamorig_LeftFoot", "mixamorig_LeftToeBase", "mixamorig_Head", "mixamorig_Spine2"]:
+			var i: int = skel.find_bone(b)
+			if i >= 0:
+				var g: Transform3D = skel.get_bone_global_pose(i)
+				print("PROBE bone ", b, " origin=", g.origin, " fwd(-z)=", -g.basis.z, " up=", g.basis.y)
+		print("PROBE skel_origin=", skel.global_transform.origin, " skel_basis_z=", skel.global_transform.basis.z)
+	for m in p.model.find_children("*", "MeshInstance3D", true, false):
+		print("PROBE mesh ", m.name, " aabb_pos=", m.get_aabb().position, " aabb_size=", m.get_aabb().size, " gpos=", m.global_position)
+	get_tree().quit()

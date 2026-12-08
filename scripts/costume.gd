@@ -325,6 +325,8 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if hidx >= 0:
 		skel.set_bone_pose_scale(hidx, Vector3(0.04, 0.04, 0.04))
 	if _attach(skel, "mixamorig_Head", head):
+		# the head bone's local -Z points out the back of the skull, so the face was ending up
+		# on the wrong side. yaw the assembly half a turn about the bone's up axis to match the body.
 		head.scale = Vector3(25.0, 25.0, 25.0)
 		var skull := MeshInstance3D.new()
 		skull.mesh = _head_sphere(11.8, 28, 18)
@@ -426,10 +428,28 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var sh := Node3D.new()
 		if _attach(skel, side[0], sh):
 			_cyl(sh, Vector3(0, 19.0, 0), 7.0, 5.6, 39.0, skin, 12)
+	# the foot bone's own axes are not the world's, so the old box sank into the paving and
+	# the shin stopped at a stump above it. cancel the bone basis and build the foot in a
+	# frame where +Z is up and +Y runs forward along the ground (the skeleton is Z-up),
+	# sizing it from the ankle's own rest height so the sole lands on the floor.
+	var sole_mat := _mat(Color(0.34, 0.23, 0.14), 0.9, 0.0)
 	for side in [["mixamorig_LeftFoot"], ["mixamorig_RightFoot"]]:
 		var ft := Node3D.new()
 		if _attach(skel, side[0], ft):
-			_box(ft, Vector3(0, 2.0, 5.0), Vector3(11.0, 4.0, 24.0), _mat(Color(0.35, 0.24, 0.15), 0.85, 0.0))
+			var fbi: int = skel.find_bone(side[0])
+			var fgr: Transform3D = skel.get_bone_global_rest(fbi)
+			var fframe := Node3D.new()
+			fframe.transform = Transform3D(fgr.basis.inverse(), Vector3.ZERO)
+			ft.add_child(fframe)
+			var ah: float = fgr.origin.z
+			var bot: float = -ah + 0.5
+			var fh: float = 2.4 - bot
+			var fc: float = (2.4 + bot) * 0.5
+			_box(fframe, Vector3(0, 6.0, fc), Vector3(9.6, 24.0, fh), skin)
+			_box(fframe, Vector3(0, 6.6, bot + 0.8), Vector3(10.6, 25.2, 1.6), sole_mat)
+			# two straps over the instep so it reads as a sandal, not a boot
+			for sy in [1.0, 11.0]:
+				_box(fframe, Vector3(0, sy, bot + fh * 0.55), Vector3(10.2, 2.4, 1.2), gold)
 	set_disguised(wardrobe, false)
 	return wardrobe
 
