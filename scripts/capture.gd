@@ -233,7 +233,7 @@ func _do_street() -> void:
 	world.add_child(cam)
 	cam.current = true
 	var spots := [
-		[Vector3(0.0, 2.2, -22.5), Vector3(0.0, 1.4, -40.0)],
+		[Vector3(1.3, 1.1, -25.2), Vector3(0.0, 0.7, -28.0)],
 		[Vector3(3.4, 1.7, -31.0), Vector3(-1.0, 1.3, -45.0)],
 		[Vector3(-2.6, 2.6, -40.0), Vector3(2.0, 1.2, -56.0)],
 	]
@@ -516,12 +516,12 @@ func _do_probe() -> void:
 	print("PROBE player_fwd=", -p.global_transform.basis.z)
 	var skel: Skeleton3D = p._skel
 	if skel != null:
-		for b in ["mixamorig_Hips", "mixamorig_LeftFoot", "mixamorig_LeftToeBase", "mixamorig_Head", "mixamorig_Spine2"]:
+		for b in ["mixamorig_Hips","mixamorig_Spine","mixamorig_Spine1","mixamorig_Spine2","mixamorig_Neck","mixamorig_LeftShoulder","mixamorig_LeftArm","mixamorig_RightArm","mixamorig_LeftUpLeg","mixamorig_RightUpLeg"]:
 			var i: int = skel.find_bone(b)
 			if i >= 0:
-				var g: Transform3D = skel.get_bone_global_pose(i)
+				var g: Transform3D = skel.get_bone_global_rest(i)
 				print("PROBE bone ", b, " origin=", g.origin, " fwd(-z)=", -g.basis.z, " up=", g.basis.y)
 		print("PROBE skel_origin=", skel.global_transform.origin, " skel_basis_z=", skel.global_transform.basis.z)
-	for m in p.model.find_children("*", "MeshInstance3D", true, false):
+	for m in []:
 		print("PROBE mesh ", m.name, " aabb_pos=", m.get_aabb().position, " aabb_size=", m.get_aabb().size, " gpos=", m.global_position)
 	get_tree().quit()

@@ -281,6 +281,27 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 				jb2.mesh = jc
 				jb2.material_override = body_skin
 				jn.add_child(jb2)
+	# waist: the hips node carries a cylinder up to the ribs so no gap shows above the belt
+	var waist := Node3D.new()
+	if _attach(skel, "mixamorig_Hips", waist):
+		_cyl(waist, Vector3(0, 11.0, 1.0), 13.6, 15.4, 26.0, body_skin, 16)
+	# shoulder yoke and chest: one horizontal bar across both shoulder joints and a wide
+	# ellipsoid on the ribs, so the arms hang from the body instead of floating beside it
+	var yoke := Node3D.new()
+	if _attach(skel, "mixamorig_Spine2", yoke):
+		var bar := _cyl(yoke, Vector3(0, 8.6, 3.0), 5.6, 5.6, 43.0, body_skin, 14)
+		bar.rotation.z = PI * 0.5
+		var rib := MeshInstance3D.new()
+		var rs := SphereMesh.new()
+		rs.radius = 1.0
+		rs.height = 2.0
+		rs.radial_segments = 20
+		rs.rings = 10
+		rib.mesh = rs
+		rib.material_override = body_skin
+		rib.position = Vector3(0, 3.0, 3.0)
+		rib.scale = Vector3(18.5, 15.0, 11.5)
+		yoke.add_child(rib)
 	var neck := Node3D.new()
 	if _attach(skel, "mixamorig_Neck", neck):
 		_cyl(neck, Vector3(0, 3.5, 0), 5.6, 7.6, 21.0, body_skin, 12)
@@ -289,26 +310,26 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Hips", hips):
 		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
 		# swinging thigh never breaks through the cloth
-		_cyl(hips, Vector3(0, -14.5, 0), 21.5, 30.0, 35.0, pleat, 36)
-		_cyl(hips, Vector3(0, 2.0, 0), 23.0, 23.0, 8.0, gold, 20)
-		_box(hips, Vector3(0, -2.0, -21.5), Vector3(12.0, 14.0, 4.0), gold)
-		_cyl(hips, Vector3(0, -32.5, 0), 31.0, 30.0, 4.0, linen_dark, 22)
+		_cyl(hips, Vector3(0, -14.5, 0), 17.8, 28.0, 35.0, pleat, 36)
+		_cyl(hips, Vector3(0, 2.0, 0.0), 19.6, 19.6, 9.0, gold, 24)
+		_box(hips, Vector3(0, -2.0, -17.5), Vector3(12.0, 14.0, 4.0), gold)
+		_cyl(hips, Vector3(0, -32.5, 0), 28.6, 28.0, 4.0, linen_dark, 22)
 		# pleated apron panel down the front of the kilt
-		var apron := _box(hips, Vector3(0, -16.0, -27.0), Vector3(17.0, 32.0, 4.0), pleat_apron)
+		var apron := _box(hips, Vector3(0, -16.0, -22.0), Vector3(15.0, 32.0, 4.0), pleat_apron)
 		apron.rotation.x = 0.16
-		for ex in [-8.6, 8.6]:
-			var edge := _box(hips, Vector3(ex, -16.0, -27.0), Vector3(1.4, 32.5, 4.6), gold)
+		for ex in [-7.6, 7.6]:
+			var edge := _box(hips, Vector3(ex, -16.0, -22.0), Vector3(1.4, 32.5, 4.6), gold)
 			edge.rotation.x = 0.16
 		# belt: wide gold band with a lapis buckle plate and two rows of studs
-		_box(hips, Vector3(0, -2.0, -23.6), Vector3(13.0, 11.0, 2.4), lapis)
-		_box(hips, Vector3(0, -2.0, -24.9), Vector3(8.0, 7.0, 0.8), gold)
+		_box(hips, Vector3(0, -2.0, -19.4), Vector3(13.0, 11.0, 2.4), lapis)
+		_box(hips, Vector3(0, -2.0, -20.7), Vector3(8.0, 7.0, 0.8), gold)
 		for sx2 in [-1.0, 1.0]:
 			for sy2 in [-2.0, 6.0]:
-				_box(hips, Vector3(sx2 * 4.8, sy2 - 2.0, -24.9), Vector3(1.8, 1.8, 0.8), gold)
+				_box(hips, Vector3(sx2 * 4.8, sy2 - 2.0, -20.7), Vector3(1.8, 1.8, 0.8), gold)
 		# thin gold hem on the apron
-		_box(hips, Vector3(0, -30.0, -26.4), Vector3(14.0, 2.0, 2.0), gold)
+		_box(hips, Vector3(0, -30.0, -24.0), Vector3(14.0, 2.0, 2.0), gold)
 		# red sash hanging at the left hip
-		var sash := _box(hips, Vector3(-17.5, -16.0, -17.0), Vector3(7.0, 28.0, 4.0), red)
+		var sash := _box(hips, Vector3(-12.5, -15.0, -17.0), Vector3(5.0, 26.0, 2.2), red)
 		sash.rotation.x = 0.08
 	wardrobe["royal"].append(hips)
 	# commoner kilt: plain undyed linen, shorter, no gold
@@ -322,13 +343,13 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
 		# wide usekh collar: a beaded cone in gold, lapis, carnelian and turquoise rows
-		var ucone := _cyl(chest, Vector3(0, 3.0, 1.2), 9.5, 22.5, 13.0, beads, 28)
-		ucone.scale = Vector3(1.0, 1.0, 0.92)
-		var urim := _cyl(chest, Vector3(0, -3.4, 1.2), 22.8, 23.2, 1.6, gold, 28)
-		urim.scale = Vector3(1.0, 1.0, 0.92)
+		var ucone := _cyl(chest, Vector3(0, 6.5, 3.0), 9.0, 22.0, 13.0, beads, 28)
+		ucone.scale = Vector3(1.0, 1.0, 0.86)
+		var urim := _cyl(chest, Vector3(0, -0.2, 3.0), 22.2, 22.6, 1.4, gold, 28)
+		urim.scale = Vector3(1.0, 1.0, 0.86)
 		# falcon-head terminals where the collar meets the shoulders
 		for fx in [-1.0, 1.0]:
-			_box(chest, Vector3(fx * 17.0, 4.0, -2.0), Vector3(4.0, 5.0, 2.4), gold)
+			_box(chest, Vector3(fx * 15.0, 6.0, -4.0), Vector3(4.0, 5.0, 2.4), gold)
 	wardrobe["royal"].append(chest)
 
 	var head := Node3D.new()
