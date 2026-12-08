@@ -985,6 +985,7 @@ func _do_bed() -> void:
 	body.mesh = load("res://assets/father/mh_torso.obj")
 	body.material_override = skin
 	body.transform = lie
+	body.visible = OS.get_environment("NOBODY") == ""
 	world.add_child(body)
 	var cl := MeshInstance3D.new()
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
@@ -1018,14 +1019,14 @@ func _do_bed() -> void:
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.66, 0.34)
-	lamp.light_energy = 2.6
+	lamp.light_energy = 1.15
 	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
 	lamp.global_position = Vector3(0.62, 1.30, -1.30)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.74, 0.50)
-	fill.light_energy = 0.35
+	fill.light_energy = 0.22
 	fill.omni_range = 1.9
 	world.add_child(fill)
 	fill.global_position = Vector3(-0.40, 0.95, -0.75)
@@ -1101,7 +1102,7 @@ func _do_newhead() -> void:
 	var hp := Vector3(0, top - 0.13, 13.02)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)
-	lamp.light_energy = 2.6
+	lamp.light_energy = 1.15
 	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
