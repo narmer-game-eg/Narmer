@@ -200,20 +200,21 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var open := deg_to_rad(54.0)
 		# sits on top of the skull, above the brow, hugging it rather than hooding the face
 		var band_low := [
-			Vector2(0.086, 1.782), Vector2(0.090, 1.802), Vector2(0.094, 1.820),
-			Vector2(0.097, 1.838),
+			Vector2(0.086, 1.782), Vector2(0.090, 1.802), Vector2(0.093, 1.822),
+			Vector2(0.093, 1.842),
 		]
 		_add_mesh(crown, _lathe(band_low, open, TAU - open, 80, cloth, 1.0, 0.013, 20), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
-		# the Hedjet silhouette: a narrow neck at the band, swelling to its widest point
-		# about two thirds up, then a blunt rounded dome, the "skittle" shape
+		# Hedjet proportions against the head (head 1.585-1.810, 0.225 tall):
+		# 0.19 across at the band, pinched to 0.17 just above it, swelled to 0.26 at
+		# two thirds up, top 0.28 above the band, blunt dome
 		var dome := [
-			Vector2(0.097, 1.840), Vector2(0.100, 1.872), Vector2(0.105, 1.905),
-			Vector2(0.112, 1.938), Vector2(0.120, 1.972), Vector2(0.127, 2.006),
-			Vector2(0.132, 2.036),
-			Vector2(0.134, 2.064),
-			Vector2(0.132, 2.092), Vector2(0.126, 2.118), Vector2(0.117, 2.142),
-			Vector2(0.104, 2.162), Vector2(0.086, 2.177), Vector2(0.062, 2.186),
-			Vector2(0.032, 2.191), Vector2(0.0, 2.193),
+			Vector2(0.092, 1.842), Vector2(0.086, 1.856), Vector2(0.085, 1.872),
+			Vector2(0.089, 1.892), Vector2(0.098, 1.916), Vector2(0.110, 1.945),
+			Vector2(0.121, 1.980), Vector2(0.128, 2.012),
+			Vector2(0.130, 2.042),
+			Vector2(0.128, 2.068), Vector2(0.121, 2.090), Vector2(0.109, 2.106),
+			Vector2(0.090, 2.116), Vector2(0.064, 2.121), Vector2(0.033, 2.123),
+			Vector2(0.0, 2.124),
 		]
 		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.846, 0.0875), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind
@@ -221,15 +222,18 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 40, cloth, 1.0, 0.012, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
 		# nemes lappets: cloth from the band down past the ears, framing the face, so the
 		# crown reads as cloth on a head rather than an open shell on a skull
+		# one closed cross-section, down the outside and back up the inside, so the cloth has
+		# real thickness and an edge instead of reading as a flat board
 		var lap := [
-			Vector2(0.100, 1.842), Vector2(0.108, 1.796), Vector2(0.113, 1.746),
-			Vector2(0.118, 1.696), Vector2(0.125, 1.648), Vector2(0.133, 1.600),
-			Vector2(0.140, 1.558),
+			Vector2(0.092, 1.845), Vector2(0.103, 1.796), Vector2(0.112, 1.746),
+			Vector2(0.119, 1.700), Vector2(0.123, 1.662), Vector2(0.124, 1.636),
+			Vector2(0.112, 1.641), Vector2(0.111, 1.668), Vector2(0.107, 1.706),
+			Vector2(0.100, 1.750), Vector2(0.091, 1.797), Vector2(0.080, 1.845),
 		]
 		for side in [1, -1]:
-			var a0: float = deg_to_rad(34.0) * side
-			var a1: float = deg_to_rad(104.0) * side
-			_add_mesh(crown, _lathe(lap, a0, a1, 18, cloth, 1.0, 0.008, 9), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
+			var a0: float = deg_to_rad(58.0) * side
+			var a1: float = deg_to_rad(124.0) * side
+			_add_mesh(crown, _lathe(lap, a0, a1, 14, cloth, 1.0, 0.006, 7), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.836), Vector2(0.095, 1.842)]
 		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
