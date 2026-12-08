@@ -47,6 +47,9 @@ func _ready() -> void:
 	elif mode == "views":
 		set_process(false)
 		_do_views()
+	elif mode == "hs":
+		set_process(false)
+		_do_hs()
 	elif mode == "poses":
 		set_process(false)
 		_do_poses()
@@ -642,4 +645,21 @@ func _do_views() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/views_away.png")
 	print("VIEW views_away")
+	get_tree().quit()
+
+
+func _do_hs() -> void:
+	var p = world.player
+	for k in 40:
+		await get_tree().process_frame
+	var sk: Skeleton3D = p._find_skel(p.model)
+	print("HS head_idx=", p._head_idx, " bones=", sk.get_bone_count())
+	for bn in ["Head", "neck_01", "spine_03", "pelvis", "hand_r", "foot_l"]:
+		var i: int = sk.find_bone(bn)
+		var g: Transform3D = sk.get_bone_global_pose(i)
+		print("HS ", bn, " scale=", g.basis.get_scale(), " origin=", g.origin, " q=", g.basis.get_rotation_quaternion())
+	for m in p.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var a: AABB = mi.global_transform * mi.get_aabb()
+		print("HS MESH ", mi.name, " posed_aabb=", a.position, " size=", a.size)
 	get_tree().quit()
