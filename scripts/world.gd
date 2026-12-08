@@ -156,6 +156,14 @@ func _setup_env() -> void:
 	fill.light_energy = 0.42
 	fill.shadow_enabled = false
 	add_child(fill)
+	# bounce off the sand: without it the shaded side of every figure goes dead grey
+	var bounce := DirectionalLight3D.new()
+	bounce.name = "SandBounce"
+	bounce.rotation_degrees = Vector3(28.0, 8.0, 0.0)
+	bounce.light_color = Color(0.92, 0.74, 0.52)
+	bounce.light_energy = 0.26
+	bounce.shadow_enabled = false
+	add_child(bounce)
 
 func _box(pos: Vector3, size: Vector3, mat: Material, solid: bool = true, parent: Node3D = null, rot_y: float = 0.0) -> MeshInstance3D:
 	var host: Node3D = parent if parent != null else level
