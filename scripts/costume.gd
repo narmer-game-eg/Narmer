@@ -249,10 +249,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Hips", hips):
 		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
 		# swinging thigh never breaks through the cloth
-		_cyl(hips, Vector3(0, -14.0, 0), 21.0, 26.5, 34.0, linen, 22)
+		_cyl(hips, Vector3(0, -14.5, 0), 21.5, 30.0, 35.0, linen, 22)
 		_cyl(hips, Vector3(0, 2.0, 0), 23.0, 23.0, 8.0, gold, 20)
 		_box(hips, Vector3(0, -2.0, -21.5), Vector3(12.0, 14.0, 4.0), gold)
-		_cyl(hips, Vector3(0, -31.5, 0), 27.6, 26.6, 4.0, linen_dark, 22)
+		_cyl(hips, Vector3(0, -32.5, 0), 31.0, 30.0, 4.0, linen_dark, 22)
 		# pleated apron panel down the front of the kilt
 		var apron := _box(hips, Vector3(0, -17.0, -24.5), Vector3(15.0, 30.0, 5.0), linen_dark)
 		apron.rotation.x = 0.10
