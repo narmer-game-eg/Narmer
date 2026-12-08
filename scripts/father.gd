@@ -64,14 +64,18 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var head: Node3D = R._mount(skel, "mixamorig_Head", Transform3D(Basis.IDENTITY, Vector3.ZERO))
 	if head != null:
 		var beard := [
-			Vector2(0.080, 1.702), Vector2(0.087, 1.682), Vector2(0.086, 1.660),
-			Vector2(0.081, 1.638), Vector2(0.072, 1.616), Vector2(0.061, 1.596),
-			Vector2(0.047, 1.578), Vector2(0.031, 1.562), Vector2(0.012, 1.548),
-			Vector2(0.004, 1.542), Vector2(0.022, 1.548), Vector2(0.040, 1.562),
-			Vector2(0.053, 1.580), Vector2(0.062, 1.598), Vector2(0.073, 1.620),
-			Vector2(0.082, 1.648), Vector2(0.087, 1.678), Vector2(0.078, 1.702),
+			Vector2(0.070, 1.646), Vector2(0.080, 1.632), Vector2(0.082, 1.614),
+			Vector2(0.078, 1.594), Vector2(0.070, 1.574), Vector2(0.059, 1.556),
+			Vector2(0.045, 1.540), Vector2(0.029, 1.526), Vector2(0.012, 1.516),
+			Vector2(0.004, 1.512), Vector2(0.020, 1.518), Vector2(0.038, 1.532),
+			Vector2(0.052, 1.550), Vector2(0.062, 1.570), Vector2(0.072, 1.594),
+			Vector2(0.079, 1.618), Vector2(0.081, 1.636), Vector2(0.068, 1.646),
 		]
-		R._add_mesh(head, R._lathe(beard, deg_to_rad(-64.0), deg_to_rad(64.0), 96, hair, 1.0, 0.035, 12, 1.700, -0.35), hair, Vector3(0, 0, 0.030), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))
+		R._add_mesh(head, R._lathe(beard, deg_to_rad(-66.0), deg_to_rad(66.0), 96, hair, 1.0, 0.045, 12, 1.660, -0.55), hair, Vector3(0, 0, 0.030), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))
+		for sgn in [-1.0, 1.0]:
+			var mo := BoxMesh.new()
+			mo.size = Vector3(0.040, 0.014, 0.020)
+			R._add_mesh(head, mo, hair, Vector3(0.020 * sgn, 1.663, 0.098), Vector3(0, 0, -14.0 * sgn), Vector3.ONE)
 		var hair_band := [
 			Vector2(0.094, 1.756), Vector2(0.095, 1.724), Vector2(0.094, 1.694),
 			Vector2(0.090, 1.662), Vector2(0.085, 1.662), Vector2(0.088, 1.694),
