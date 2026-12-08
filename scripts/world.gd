@@ -675,7 +675,8 @@ func _build_deathbed() -> void:
 	var room := Node3D.new()
 	room.name = "Deathbed"
 	room.set_script(load("res://scripts/deathbed.gd"))
-	room.position = Vector3(0, 0, 60)
+	room.position = Vector3(0, 0, -30.5)
+	room.rotation_degrees = Vector3(0, -90, 0)
 	level.add_child(room)
 
 

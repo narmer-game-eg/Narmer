@@ -11,6 +11,7 @@ func _ready() -> void:
 	_build_room()
 	_build_bed()
 	_build_figure()
+	_build_furniture()
 	_build_lamp()
 
 func _box(size: Vector3, col: Color, pos: Vector3, rough: float = 0.95) -> void:
@@ -58,7 +59,7 @@ func _build_bed() -> void:
 	cyl.radial_segments = 20
 	pil.mesh = cyl
 	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.22, 0.21, 0.19)
+	pmat.albedo_color = Color(0.44, 0.42, 0.37)
 	pmat.roughness = 0.95
 	pil.material_override = pmat
 	pil.rotation_degrees = Vector3(0, 0, 90)
@@ -104,17 +105,55 @@ func _build_figure() -> void:
 	sheet.material_override = smat
 	add_child(sheet)
 
+func _build_furniture() -> void:
+	var wood := Color(0.055, 0.034, 0.020)
+	var clay := Color(0.30, 0.17, 0.10)
+	# a low chest at the foot of the bed, to give the room a human scale
+	_box(Vector3(0.60, 0.34, 0.38), wood, Vector3(0.0, 0.17, 1.42))
+	_box(Vector3(0.64, 0.05, 0.42), wood, Vector3(0.0, 0.36, 1.42))
+	_box(Vector3(0.62, 0.03, 0.40), Color(0.55, 0.42, 0.18), Vector3(0.0, 0.33, 1.42))
+	# the lamp itself: a tall clay stand with a bowl of oil, so the light has a source
+	_box(Vector3(0.06, 1.02, 0.06), clay, Vector3(0.50, 0.50, -1.05))
+	_box(Vector3(0.22, 0.03, 0.22), clay, Vector3(0.50, 0.02, -1.05))
+	var bowl := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.height = 0.09
+	cyl.top_radius = 0.085
+	cyl.bottom_radius = 0.055
+	cyl.radial_segments = 16
+	bowl.mesh = cyl
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = clay
+	bmat.roughness = 0.9
+	bowl.material_override = bmat
+	bowl.position = Vector3(0.50, 1.08, -1.05)
+	add_child(bowl)
+	var flame := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.032
+	sph.height = 0.075
+	flame.mesh = sph
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(1.0, 0.82, 0.45)
+	fmat.emission_enabled = true
+	fmat.emission = Color(1.0, 0.66, 0.28)
+	fmat.emission_energy_multiplier = 2.2
+	flame.material_override = fmat
+	flame.position = Vector3(0.50, 1.15, -1.05)
+	add_child(flame)
+
+
 func _build_lamp() -> void:
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.70, 0.42)
-	lamp.light_energy = 1.05
+	lamp.light_energy = 1.15
 	lamp.omni_range = 4.6
 	lamp.omni_attenuation = 0.95
 	lamp.shadow_enabled = true
 	lamp.set("shadow_blur", 2.0)
 	lamp.light_specular = 0.15
 	add_child(lamp)
-	lamp.position = Vector3(0.55, 1.18, -0.55)
+	lamp.position = Vector3(0.50, 1.13, -1.05)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(0.50, 0.62, 0.85)
 	fill.light_energy = 0.17

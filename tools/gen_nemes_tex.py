@@ -6,8 +6,8 @@ import zlib
 
 W, H = 256, 256
 BANDS = 7                      # band pairs over the height of the cloth
-GOLD = (0.86, 0.68, 0.26)
-BLUE = (0.09, 0.13, 0.33)
+GOLD = (0.66, 0.60, 0.47)
+BLUE = (0.33, 0.37, 0.45)
 
 def lerp(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))

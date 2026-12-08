@@ -1217,8 +1217,8 @@ func _do_bedroom() -> void:
 	world.add_child(cam)
 	cam.current = true
 	var shots := [
-		["room_door", Vector3(3.55, 1.62, 60.05), Vector3(-0.05, 0.95, 59.62)],
-		["room_step", Vector3(2.80, 1.58, 59.85), Vector3(-0.10, 0.80, 59.62)],
+		["room_door", Vector3(0.0, 1.62, -27.05), Vector3(0.24, 0.95, -30.40)],
+		["room_step", Vector3(0.15, 1.58, -27.95), Vector3(0.20, 0.80, -30.45)],
 	]
 	for shot in shots:
 		cam.global_position = shot[1]

@@ -6,7 +6,7 @@ import struct
 import zlib
 
 W, H = 256, 256
-BASE = (0.500, 0.492, 0.468)
+BASE = (0.580, 0.572, 0.548)
 
 def png(path, px):
     raw = b''.join(b'\x00' + bytes(row) for row in px)

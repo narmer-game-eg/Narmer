@@ -56,10 +56,10 @@ for s in range(NS):
 raw = [list(r) for r in tops]
 
 # smooth along the body and across it, so a step in the body never becomes a fold
-for _ in range(4):
+for _ in range(2):
     sm = []
     for s in range(NS):
-        lo, hi = max(0, s - 3), min(NS - 1, s + 3)
+        lo, hi = max(0, s - 2), min(NS - 1, s + 2)
         n = hi - lo + 1
         sm.append([sum(tops[k][i] for k in range(lo, hi + 1)) / n for i in range(XS)])
     tops = sm
@@ -82,6 +82,17 @@ for _ in range(3):
     halfs = sm
 halfs = [max(a, b) for a, b in zip(halfs, rawhalfs)]
 halfs = [min(a, 0.53) for a in halfs]
+
+# the shape of his feet under the cloth at the foot end: two low lobes, so the
+# silhouette says feet without any geometry poking through
+for s in range(NS):
+    z = ZTOP + (ZBOT - ZTOP) * s / (NS - 1)
+    f = (z - (ZBOT - 0.22)) / 0.22
+    if 0.0 < f < 1.0:
+        bump = 0.055 * math.sin(math.pi * f)
+        for i in range(XS):
+            x = -0.50 + 1.0 * i / (XS - 1.0)
+            tops[s][i] += bump * (math.exp(-((x - 0.085) ** 2) / 0.004) + math.exp(-((x + 0.085) ** 2) / 0.004))
 
 # the cloth may never sink below the body: the smoothed surface is raised to the
 # body's own height wherever the body is higher
