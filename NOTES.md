@@ -91,3 +91,26 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
 - The player's placeholder mesh is hidden with `_hide_meshes()` (hides only MeshInstance3D nodes, never the model root, or the skeleton and every bone attachment disappears with it).
 - Torso, upper arms, hands and neck are primitives attached to Spine / Arm / Hand / Neck bones, same units as the rest of the costume (~1 unit = 1 cm in bone space).
 - Player and NPCs now share the same stylized low-poly language: skin cylinders, linen kilts, painted-face heads.
+
+## Disguise, street, opening scene (2026-12-08, night)
+- Two wardrobes live in costume.gd. `build()` returns {"royal": [...], "common": [...]}: the royal entries are the
+  holder nodes (hips, chest, each armlet holder, and a `crown` node inside the head holding the nemes and gold),
+  the common entries are the plain kilt, the cloth cap and the head band. `set_disguised(wardrobe, on)` only flips
+  `visible` on those holders, so nothing is rebuilt at runtime.
+- `player.set_disguised()` drives it. G toggles; the HUD touch button (round ز above sprint) queues the same call.
+  `hud.set_disguise_hint()` swaps the bottom hint line while he is disguised.
+- Suspicion is gameplay now: `player._tick_disguise()` raises it near any npc whose kind is not "civ" (16 m falloff,
+  faster while sprinting) and drops it while disguised. It writes `hud.disguise`, which the minimap reads.
+  `SUSPICION=0..1` pins it for captures; `scripted` freezes it during the opening scene.
+- Capture harness: `DISGUISE=1` dresses him as a commoner, `CAPTURE=street` (street1..3), `CAPTURE=hands`,
+  `CAPTURE=intro` (intro1 at 1.4 s, intro2 at 15 s). intro.gd skips itself in every capture mode except intro,
+  or when `INTRO=0`, otherwise it runs on load and hands control back after the third line (~11.5 s).
+  It prints "INTRO END control back to player"; that is the quick handover check (`--headless` is enough).
+- The street district is built by `_build_street()` from z -22 to -72, and it registers its own rects in
+  `map_rects`, so `_build_map_data()` APPENDS the palace rects instead of assigning the array.
+- The minimap is player-centred (`po` offset in hud._draw_minimap), so it works out in the street; marks outside
+  the disc are skipped rather than clipped.
+- Walkers get scripts/walker.gd (drift along z, bob, turn at the ends); every other NPC gets scripts/sway.gd
+  (slow weight shift). Both move a `figure` child, never the npc root, because the root carries the facing rotation.
+- Palms are rebuilt: 8 ringed trunk segments on a slight curve, 9 fronds of 3 tapered segments each with the pitch
+  dropping 0.42 per segment so the tip droops, plus a date cluster. Fronds are green (`leaf`), the trunk warm grey.
