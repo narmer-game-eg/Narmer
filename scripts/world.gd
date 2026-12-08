@@ -101,10 +101,10 @@ func _make_materials() -> void:
 
 func _setup_env() -> void:
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.16, 0.34, 0.66)
-	sky_mat.sky_horizon_color = Color(0.86, 0.79, 0.68)
+	sky_mat.sky_top_color = Color(0.13, 0.29, 0.62)
+	sky_mat.sky_horizon_color = Color(0.91, 0.82, 0.67)
 	sky_mat.ground_bottom_color = Color(0.38, 0.31, 0.22)
-	sky_mat.ground_horizon_color = Color(0.86, 0.79, 0.68)
+	sky_mat.ground_horizon_color = Color(0.91, 0.82, 0.67)
 	sky_mat.sun_angle_max = 22.0
 	sky_mat.sun_curve = 0.09
 	sky_mat.sky_energy_multiplier = 1.05
@@ -114,9 +114,9 @@ func _setup_env() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.30
+	env.ambient_light_energy = 0.29
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
+	env.tonemap_exposure = 0.88
 	env.tonemap_white = 1.15
 	env.glow_enabled = true
 	env.glow_intensity = 0.18
@@ -126,10 +126,10 @@ func _setup_env() -> void:
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 1.3
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.90, 0.80, 0.66)
-	env.fog_density = 0.0030
-	env.fog_sun_scatter = 0.25
-	env.fog_aerial_perspective = 0.55
+	env.fog_light_color = Color(0.94, 0.83, 0.66)
+	env.fog_density = 0.0042
+	env.fog_sun_scatter = 0.35
+	env.fog_aerial_perspective = 0.85
 	env.fog_height = 2.2
 	env.fog_height_density = 0.02
 	var we := WorldEnvironment.new()
@@ -137,9 +137,9 @@ func _setup_env() -> void:
 	add_child(we)
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-34.0, 132.0, 0.0)
+	sun.rotation_degrees = Vector3(-31.0, 122.0, 0.0)
 	sun.light_color = Color(1.0, 0.87, 0.68)
-	sun.light_energy = 2.05
+	sun.light_energy = 2.00
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 80.0
