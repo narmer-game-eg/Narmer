@@ -113,12 +113,43 @@ static func _stripe_mat(c1: Color, c2: Color, bands: int) -> StandardMaterial3D:
 	m.roughness = 0.78
 	return m
 
+const BONE_MAP := {
+	"mixamorig_Hips": "pelvis",
+	"mixamorig_Spine": "spine_01",
+	"mixamorig_Spine1": "spine_02",
+	"mixamorig_Spine2": "spine_03",
+	"mixamorig_Neck": "neck_01",
+	"mixamorig_Head": "Head",
+	"mixamorig_LeftShoulder": "clavicle_l",
+	"mixamorig_RightShoulder": "clavicle_r",
+	"mixamorig_LeftArm": "upperarm_l",
+	"mixamorig_LeftForeArm": "lowerarm_l",
+	"mixamorig_LeftHand": "hand_l",
+	"mixamorig_RightArm": "upperarm_r",
+	"mixamorig_RightForeArm": "lowerarm_r",
+	"mixamorig_RightHand": "hand_r",
+	"mixamorig_LeftUpLeg": "thigh_l",
+	"mixamorig_LeftLeg": "calf_l",
+	"mixamorig_LeftFoot": "foot_l",
+	"mixamorig_RightUpLeg": "thigh_r",
+	"mixamorig_RightLeg": "calf_r",
+	"mixamorig_RightFoot": "foot_r",
+}
+
+static func _bone(skel: Skeleton3D, name: String) -> int:
+	var i := skel.find_bone(name)
+	if i >= 0:
+		return i
+	if BONE_MAP.has(name):
+		return skel.find_bone(BONE_MAP[name])
+	return -1
+
 static func _attach(skel: Skeleton3D, bone: String, n: Node3D) -> bool:
-	var idx := skel.find_bone(bone)
+	var idx := _bone(skel, bone)
 	if idx < 0:
 		return false
 	var ba := BoneAttachment3D.new()
-	ba.bone_name = bone
+	ba.bone_name = skel.get_bone_name(idx)
 	skel.add_child(ba)
 	ba.add_child(n)
 	return true
@@ -404,7 +435,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 
 	var head := Node3D.new()
 	# shrink the placeholder mesh head to nothing and build the head from the painted sphere
-	var hidx: int = skel.find_bone("mixamorig_Head")
+	var hidx: int = _bone(skel, "mixamorig_Head")
 	if hidx >= 0:
 		skel.set_bone_pose_scale(hidx, Vector3(0.04, 0.04, 0.04))
 	if _attach(skel, "mixamorig_Head", head):
@@ -518,7 +549,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	# and sized from the rest positions of the joints, so hip, knee and ankle always meet.
 	var leg_rest := {}
 	for b in ["LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
-		var bi: int = skel.find_bone("mixamorig_" + b)
+		var bi: int = _bone(skel, "mixamorig_" + b)
 		if bi >= 0:
 			leg_rest[b] = skel.get_bone_global_rest(bi)
 	var sole_mat := _mat(Color(0.34, 0.23, 0.14), 0.9, 0.0)

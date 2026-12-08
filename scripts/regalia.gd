@@ -1,0 +1,271 @@
+extends RefCounted
+
+# Narmer's royal dress, fitted to the Quaternius Universal Base Character.
+# Everything is authored in metres in the character's rest space (Y up, +Z forward,
+# feet on y = 0) and then mounted on a bone, so the maths never has to deal with
+# each bone's own axis convention.
+
+const BONE_MAP := {
+	"mixamorig_Head": "Head",
+	"mixamorig_Neck": "neck_01",
+	"mixamorig_Spine2": "spine_03",
+	"mixamorig_Spine1": "spine_02",
+	"mixamorig_Spine": "spine_01",
+	"mixamorig_Hips": "pelvis",
+	"mixamorig_LeftArm": "upperarm_l",
+	"mixamorig_RightArm": "upperarm_r",
+	"mixamorig_LeftForeArm": "lowerarm_l",
+	"mixamorig_RightForeArm": "lowerarm_r",
+	"mixamorig_LeftHand": "hand_l",
+	"mixamorig_RightHand": "hand_r",
+	"mixamorig_LeftFoot": "foot_l",
+	"mixamorig_RightFoot": "foot_r",
+}
+
+static func _bone(skel: Skeleton3D, name: String) -> int:
+	var i := skel.find_bone(name)
+	if i >= 0:
+		return i
+	if BONE_MAP.has(name):
+		return skel.find_bone(BONE_MAP[name])
+	return -1
+
+# mount a holder at world (rest space) transform w on the given bone
+static func _mount(skel: Skeleton3D, bone: String, w: Transform3D) -> Node3D:
+	var idx := _bone(skel, bone)
+	if idx < 0:
+		return null
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = skel.get_bone_name(idx)
+	skel.add_child(ba)
+	var holder := Node3D.new()
+	ba.add_child(holder)
+	var rest: Transform3D = skel.get_bone_global_rest(idx)
+	holder.transform = rest.affine_inverse() * w
+	return holder
+
+static func _linen() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.94, 0.93, 0.88)
+	m.roughness = 0.92
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _gold() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.86, 0.66, 0.24)
+	m.metallic = 0.85
+	m.roughness = 0.28
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _stone() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.42, 0.41, 0.39)
+	m.roughness = 0.95
+	return m
+
+static func _beads() -> StandardMaterial3D:
+	# gold / lapis / turquoise rows, the colours of a broad collar
+	var cols := [Color(0.85, 0.65, 0.22), Color(0.12, 0.22, 0.58), Color(0.16, 0.62, 0.58), Color(0.72, 0.13, 0.16)]
+	var per := 3
+	var rows: int = cols.size() * per
+	var img := Image.create(24, rows, false, Image.FORMAT_RGB8)
+	for y in rows:
+		var c: Color = cols[int(float(y) / float(per)) % cols.size()]
+		for x in 24:
+			var d: float = 0.7 if x % 3 == 0 else 1.0
+			img.set_pixel(x, y, Color(c.r * d, c.g * d, c.b * d))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.metallic = 0.4
+	m.roughness = 0.45
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _pleats() -> StandardMaterial3D:
+	var w := 128
+	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
+	for x in w:
+		var ph: int = x % 8
+		var c := Color(0.95, 0.94, 0.89)
+		if ph < 2:
+			c = Color(0.99, 0.98, 0.94)
+		elif ph > 5:
+			c = Color(0.80, 0.79, 0.74)
+		for y in 8:
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+static func _tri(st: SurfaceTool, a: Vector3, ua: Vector2, b: Vector3, ub: Vector2, c: Vector3, uc: Vector2) -> void:
+	st.set_uv(ua); st.add_vertex(a)
+	st.set_uv(ub); st.add_vertex(b)
+	st.set_uv(uc); st.add_vertex(c)
+
+# surface of revolution around Y over an angle arc; t = 0 points at +Z (the face)
+static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := profile.size()
+	for i in n - 1:
+		var p0: Vector2 = profile[i]
+		var p1: Vector2 = profile[i + 1]
+		for s in segs:
+			var t0: float = a0 + (a1 - a0) * float(s) / float(segs)
+			var t1: float = a0 + (a1 - a0) * float(s + 1) / float(segs)
+			var v00 := Vector3(p0.x * sin(t0), p0.y, p0.x * cos(t0))
+			var v01 := Vector3(p0.x * sin(t1), p0.y, p0.x * cos(t1))
+			var v10 := Vector3(p1.x * sin(t0), p1.y, p1.x * cos(t0))
+			var v11 := Vector3(p1.x * sin(t1), p1.y, p1.x * cos(t1))
+			var u0 := float(s) / float(segs)
+			var u1 := float(s + 1) / float(segs)
+			var w0 := float(i) / float(n - 1)
+			var w1 := float(i + 1) / float(n - 1)
+			_tri(st, v00, Vector2(u0, w0), v10, Vector2(u0, w1), v01, Vector2(u1, w0))
+			_tri(st, v01, Vector2(u1, w0), v10, Vector2(u0, w1), v11, Vector2(u1, w1))
+	st.generate_normals()
+	return st.commit()
+
+static func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.scale = scl
+	parent.add_child(mi)
+	return mi
+
+static func _cyl(r_top: float, r_bot: float, h: float, segs: int = 20) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = r_top
+	m.bottom_radius = r_bot
+	m.height = h
+	m.radial_segments = segs
+	m.rings = 1
+	return m
+
+static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
+	var w := {"regalia": true, "crown": null, "mace": null}
+	var linen := _linen()
+	var gold := _gold()
+	var beads := _beads()
+	var pleat := _pleats()
+
+	# ---- Hedjet: the tall white crown. covers the skull and the nape, open at the face.
+	var crown_w := Transform3D(Basis.IDENTITY, Vector3.ZERO)
+	var crown := _mount(skel, "mixamorig_Head", crown_w)
+	if crown != null:
+		w["crown"] = crown
+		var prof := [
+			Vector2(0.126, 1.638), Vector2(0.138, 1.700), Vector2(0.136, 1.762),
+			Vector2(0.124, 1.842), Vector2(0.104, 1.922), Vector2(0.064, 1.978),
+			Vector2(0.0, 2.004),
+		]
+		var open := deg_to_rad(27.0)
+		_add_mesh(crown, _lathe(prof, open, TAU - open, 36, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		# nape: closes the back of the head down to the neck so nothing reads as a hole
+		var nape := [Vector2(0.108, 1.500), Vector2(0.126, 1.560), Vector2(0.134, 1.640)]
+		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 20, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		# brow band
+		var band := [Vector2(0.140, 1.646), Vector2(0.142, 1.684)]
+		_add_mesh(crown, _lathe(band, open, TAU - open, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+
+	# ---- broad collar, sitting outside the chest and draping over the shoulders
+	var collar := _mount(skel, "mixamorig_Spine2", Transform3D(Basis.IDENTITY, Vector3(0, 1.395, 0.012)))
+	if collar != null:
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.155
+		tor.outer_radius = 0.265
+		tor.rings = 28
+		tor.ring_segments = 10
+		var cm := _add_mesh(collar, tor, beads, Vector3.ZERO, Vector3(-16.0, 0, 0), Vector3(1.0, 1.0, 0.78))
+		cm.name = "Collar"
+
+	# ---- kilt: white pleated linen from the belt to just above the knee
+	var kilt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 0.81, 0.005)))
+	if kilt != null:
+		_add_mesh(kilt, _cyl(0.188, 0.300, 0.44, 28), pleat, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		# front apron panel
+		var apron := BoxMesh.new()
+		apron.size = Vector3(0.17, 0.40, 0.02)
+		_add_mesh(kilt, apron, gold, Vector3(0, -0.02, 0.175), Vector3(-4.0, 0, 0), Vector3(1.0, 1.0, 1.0))
+		var inner := BoxMesh.new()
+		inner.size = Vector3(0.13, 0.36, 0.022)
+		_add_mesh(kilt, inner, pleat, Vector3(0, -0.02, 0.183), Vector3(-4.0, 0, 0))
+
+	# ---- belt
+	var belt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 1.015, 0.005)))
+	if belt != null:
+		_add_mesh(belt, _cyl(0.202, 0.202, 0.085, 28), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		var buckle := BoxMesh.new()
+		buckle.size = Vector3(0.10, 0.10, 0.03)
+		_add_mesh(belt, buckle, gold, Vector3(0, 0, 0.168))
+
+	# ---- armlets and wrist bands
+	for side in [["mixamorig_LeftArm", 1.0], ["mixamorig_RightArm", -1.0]]:
+		var s: float = side[1]
+		var arm := _mount(skel, side[0], Transform3D(Basis.IDENTITY, Vector3(s * 0.30, 1.4555, -0.066)))
+		if arm != null:
+			_add_mesh(arm, _cyl(0.064, 0.064, 0.062, 18), gold, Vector3.ZERO, Vector3(0, 0, 90))
+	for side in [["mixamorig_LeftForeArm", 1.0], ["mixamorig_RightForeArm", -1.0]]:
+		var s2: float = side[1]
+		var wr := _mount(skel, side[0], Transform3D(Basis.IDENTITY, Vector3(s2 * 0.645, 1.4555, -0.070)))
+		if wr != null:
+			_add_mesh(wr, _cyl(0.050, 0.050, 0.048, 16), gold, Vector3.ZERO, Vector3(0, 0, 90))
+
+	# ---- sandals
+	for side in [["mixamorig_LeftFoot", 0.114305], ["mixamorig_RightFoot", -0.114305]]:
+		var fx: float = side[1]
+		var ft := _mount(skel, side[0], Transform3D(Basis.IDENTITY, Vector3.ZERO))
+		if ft != null:
+			var sole := BoxMesh.new()
+			sole.size = Vector3(0.105, 0.022, 0.26)
+			_add_mesh(ft, sole, _stone(), Vector3(fx, 0.010, 0.012))
+			for zz in [0.055, 0.115]:
+				var strap := BoxMesh.new()
+				strap.size = Vector3(0.115, 0.020, 0.030)
+				_add_mesh(ft, strap, gold, Vector3(fx, 0.062, zz))
+			var heel := BoxMesh.new()
+			heel.size = Vector3(0.110, 0.022, 0.030)
+			_add_mesh(ft, heel, gold, Vector3(fx, 0.070, -0.085))
+
+	# ---- stone mace in the right fist
+	var hand := _mount(skel, "mixamorig_RightHand", Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	if hand != null:
+		var shaft := CylinderMesh.new()
+		shaft.top_radius = 0.017
+		shaft.bottom_radius = 0.019
+		shaft.height = 0.62
+		shaft.radial_segments = 12
+		_add_mesh(hand, shaft, _stone(), Vector3(-0.865, 1.4555, -0.065), Vector3(0, 0, 90))
+		var head := SphereMesh.new()
+		head.radius = 0.062
+		head.height = 0.135
+		head.radial_segments = 14
+		head.rings = 8
+		_add_mesh(hand, head, _stone(), Vector3(-1.155, 1.4555, -0.065), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
+		var knob := SphereMesh.new()
+		knob.radius = 0.026
+		knob.height = 0.05
+		knob.radial_segments = 10
+		knob.rings = 6
+		_add_mesh(hand, knob, gold, Vector3(-0.700, 1.4555, -0.065))
+		w["mace"] = head
+	return w
+
+static func set_disguised(w: Dictionary, on: bool) -> void:
+	# a commoner keeps the kilt; the crown and the mace come off
+	if w.has("crown") and w["crown"] != null and is_instance_valid(w["crown"]):
+		w["crown"].visible = not on
+	if w.has("mace") and w["mace"] != null and is_instance_valid(w["mace"]):
+		var mi: MeshInstance3D = w["mace"]
+		var holder := mi.get_parent()
+		if holder != null:
+			holder.visible = not on

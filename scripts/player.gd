@@ -69,7 +69,7 @@ func setup(w: Node3D) -> void:
 	add_child(cs)
 	var mpath := OS.get_environment("MODEL")
 	if mpath == "":
-		mpath = "res://assets/Soldier.glb"
+		mpath = "res://assets/hero/Superhero_Male_FullBody.gltf"
 	model = load(mpath).instantiate()
 	model.rotation.y = MODEL_YAW
 	add_child(model)
@@ -78,8 +78,16 @@ func setup(w: Node3D) -> void:
 	_skel = skel
 	if skel != null:
 		_head_idx = skel.find_bone("mixamorig_Head")
-		wardrobe = load("res://scripts/costume.gd").build(skel, model)
+		if _head_idx < 0:
+			_head_idx = skel.find_bone("Head")
+		# the Quaternius base body is a finished model: it gets the royal regalia only.
+		# the older procedural body still needs the full hand-built costume.
+		if mpath.find("Superhero") >= 0 or mpath.find("quat") >= 0 or OS.get_environment("REGALIA") == "1":
+			wardrobe = load("res://scripts/regalia.gd").build(skel, model)
+		else:
+			wardrobe = load("res://scripts/costume.gd").build(skel, model)
 		process_priority = 100
+	_attach_ual(model)
 	anim = _find_anim(model)
 	if anim:
 		for n in anim.get_animation_list():
@@ -116,6 +124,31 @@ func setup(w: Node3D) -> void:
 	if sv != "":
 		suspicion = clampf(float(sv), 0.0, 1.0)
 		_susp_env = true
+
+func _attach_ual(host: Node3D) -> void:
+	# the Universal Animation Library carries the same rig, so its clips drive this body
+	# directly. they are copied onto an AnimationPlayer rooted at the character.
+	var ual: Node3D = load("res://assets/hero/UAL1_Standard.glb").instantiate()
+	var src := _find_anim(ual)
+	if src == null:
+		ual.free()
+		return
+	var ap := AnimationPlayer.new()
+	ap.name = "HeroAnim"
+	host.add_child(ap)
+	ap.root_node = ap.get_path_to(host)
+	var lib := AnimationLibrary.new()
+	for n in src.get_animation_list():
+		if n == "A_TPose":
+			continue
+		var a: Animation = src.get_animation(n).duplicate(true)
+		lib.add_animation(n, a)
+	# the controller asks for Idle / Walk / Run; map the library's locomotion names onto those
+	if lib.has_animation("Jog_Fwd"):
+		lib.add_animation("Run", lib.get_animation("Jog_Fwd").duplicate(true))
+	ap.add_animation_library("", lib)
+	ual.free()
+
 
 func _fit_model() -> void:
 	# The imported scene already carries the cm-to-m scale and the Z-up to Y-up rotation.
@@ -208,7 +241,10 @@ func _dir_from_input(v: Vector2) -> Vector3:
 func set_disguised(on: bool) -> void:
 	disguised = on
 	if wardrobe.size() > 0:
-		load("res://scripts/costume.gd").set_disguised(wardrobe, on)
+		if wardrobe.has("regalia"):
+			load("res://scripts/regalia.gd").set_disguised(wardrobe, on)
+		else:
+			load("res://scripts/costume.gd").set_disguised(wardrobe, on)
 	if hud != null and hud.has_method("set_disguise_hint"):
 		hud.set_disguise_hint(on)
 
@@ -439,6 +475,8 @@ func _update_anim(delta: float, speed: float) -> void:
 		target = "Run"
 	elif not is_on_floor():
 		target = "Run"
+	elif speed > RUN_SPEED * 0.93 and anim.has_animation("Sprint"):
+		target = "Sprint"
 	elif speed > RUN_SPEED * 0.55:
 		target = "Run"
 	elif speed > 0.3:
@@ -449,7 +487,7 @@ func _update_anim(delta: float, speed: float) -> void:
 	# exact ratio of ground speed to the clip's own ground speed: no foot sliding
 	if target == "Walk":
 		anim.speed_scale = clamp(speed / CLIP_WALK_SPEED, 0.55, 1.7)
-	elif target == "Run":
+	elif target == "Run" or target == "Sprint":
 		anim.speed_scale = clamp(speed / CLIP_RUN_SPEED, 0.55, 1.7) if is_on_floor() else 0.7
 	else:
 		# a pivot step when turning in place, otherwise settle to idle

@@ -605,6 +605,17 @@ func _do_views() -> void:
 	world.add_child(cam)
 	cam.current = true
 	var base: Vector3 = p.global_position
+	print("DBG player=", p.global_position, " model=", p.model, " vis=", p.model.visible if p.model else "null")
+	print("DBG world children=", world.get_child_count(), " cam_current=", get_viewport().get_camera_3d())
+	var mi := 0
+	for m in p.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).is_visible_in_tree(): mi += 1
+	print("DBG visible meshes under player=", mi)
+	for m in p.find_children("*", "MeshInstance3D", true, false):
+		var mm := m as MeshInstance3D
+		var aa: AABB = mm.global_transform * mm.get_aabb()
+		if aa.size.length() > 3.0:
+			print("DBG BIG ", mm.name, " ", str(mm.get_path()), " size=", aa.size, " pos=", aa.position)
 	var eye: Vector3 = base + Vector3(0, 1.62, 0)
 	var shots := [
 		["views_front", Vector3(0.0, 1.75, -3.4), eye + Vector3(0, -0.06, 0)],
