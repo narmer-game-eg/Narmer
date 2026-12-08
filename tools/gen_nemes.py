@@ -4,7 +4,7 @@
 import math
 
 CX, CZ = 0.0, 0.02          # skull axis in head-local coords
-OUT = 0.016                 # cloth clearance over the skull
+OUT = 0.014                 # cloth clearance over the skull
 SEG = 28
 
 def ring(y, r, a0, a1, n=SEG):
@@ -38,35 +38,35 @@ def add(rows):
 
 # cap over the skull, closed all the way round, down to the brow band
 add([
-    ring(0.941, 0.026, 0, 360),
-    ring(0.926, 0.082, 0, 360),
-    ring(0.904, 0.112, 0, 360),
-    ring(0.876, 0.130, 0, 360),
-    ring(0.850, 0.138, 0, 360),
+    ring(0.924, 0.020, 0, 360),
+    ring(0.912, 0.062, 0, 360),
+    ring(0.892, 0.086, 0, 360),
+    ring(0.868, 0.096, 0, 360),
+    ring(0.845, 0.100, 0, 360),
 ])
 # the band across the forehead: a second ring just under the cap edge
 add([
-    ring(0.850, 0.138, 0, 360),
-    ring(0.814, 0.142, 0, 360),
+    ring(0.845, 0.100, 0, 360),
+    ring(0.812, 0.102, 0, 360),
 ])
 # lappets falling past the jaw toward the chest, face left open between them
 add([
-    ring(0.814, 0.142, 56, 130),
-    ring(0.745, 0.150, 56, 130),
-    ring(0.672, 0.158, 56, 130),
-    ring(0.600, 0.166, 56, 130),
+    ring(0.812, 0.102, 56, 130),
+    ring(0.745, 0.118, 56, 130),
+    ring(0.672, 0.130, 56, 130),
+    ring(0.600, 0.140, 56, 130),
 ])
 add([
-    ring(0.814, 0.142, 230, 304),
-    ring(0.745, 0.150, 230, 304),
-    ring(0.672, 0.158, 230, 304),
-    ring(0.600, 0.166, 230, 304),
+    ring(0.812, 0.102, 230, 304),
+    ring(0.745, 0.118, 230, 304),
+    ring(0.672, 0.130, 230, 304),
+    ring(0.600, 0.140, 230, 304),
 ])
 # the back of the cloth, down over the nape
 add([
-    ring(0.814, 0.142, 130, 230),
-    ring(0.750, 0.152, 130, 230),
-    ring(0.686, 0.160, 130, 230),
+    ring(0.812, 0.102, 130, 230),
+    ring(0.750, 0.120, 130, 230),
+    ring(0.686, 0.132, 130, 230),
 ])
 
 nrm = [[0.0, 0.0, 0.0] for _ in verts]
