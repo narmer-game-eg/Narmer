@@ -682,6 +682,14 @@ func _do_views() -> void:
 	p.s_dir = Vector2.ZERO
 	for k in 30:
 		await get_tree().process_frame
+	for m in world.find_children("*", "MeshInstance3D", true, false):
+		var mm := m as MeshInstance3D
+		if mm.mesh == null:
+			continue
+		var bb: AABB = mm.mesh.get_aabb()
+		var wp: Vector3 = mm.global_transform * bb.get_center()
+		if wp.distance_to(Vector3(0, 0.78, -0.88)) < 0.45:
+			print("NEAR ", mm.mesh.resource_path, " centre=", wp, " size=", bb.size)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.05
@@ -1021,6 +1029,14 @@ func _do_bed() -> void:
 	fill.omni_range = 1.9
 	world.add_child(fill)
 	fill.global_position = Vector3(-0.40, 0.95, -0.75)
+	for m in world.find_children("*", "MeshInstance3D", true, false):
+		var mm := m as MeshInstance3D
+		if mm.mesh == null:
+			continue
+		var bb: AABB = mm.mesh.get_aabb()
+		var wp: Vector3 = mm.global_transform * bb.get_center()
+		if wp.distance_to(Vector3(0, 0.78, -0.88)) < 0.45:
+			print("NEAR ", mm.mesh.resource_path, " centre=", wp, " size=", bb.size)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.02
