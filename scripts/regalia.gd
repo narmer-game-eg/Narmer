@@ -204,11 +204,11 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		for k in 8:
 			var a: float = deg_to_rad(18.0 + (70.0 - 18.0) * float(k) / 7.0)
 			disc.append(Vector2(rx * sin(a), cy - ry * (1.0 - cos(a))))
-		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads, 0.55), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads, 0.78), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		cm.name = "Collar"
 		var last: Vector2 = disc[disc.size() - 1]
 		var rim := [Vector2(last.x, last.y), Vector2(last.x + 0.016, last.y - 0.014), Vector2(last.x + 0.004, last.y - 0.028)]
-		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold, 0.55), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold, 0.78), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		# a narrow gold band where the collar meets the neck
 		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
 		_add_mesh(collar, _lathe(neck_band, 0.0, TAU, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.88))
