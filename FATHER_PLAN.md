@@ -35,3 +35,10 @@ Next run, in order:
 - Markets and houses as decoration for the city and the kingdom, so both read as lived-in places rather than empty streets.
 - The hall with the king's palace stairs, set apart from the common people: the palace approach is not shared with the town.
 - Order: after the father's bed shot. Nothing here is started, and nothing here touches the release.
+
+## Measured landmarks on the MakeHuman head (assets/father/mh_head.obj, local space)
+- Head spans y 0.640 (chin/neck bottom) to 0.911 (crown).
+- Nose tip y 0.741, z 0.167. Mouth line about y 0.705. Chin about y 0.655.
+- Eyes about y 0.795. Widest point y 0.660-0.670, half width 0.115.
+- So the beard shell's top edge belongs at the cheekbone (about 0.775 at the sides, lower at the front), not at 0.800, which is eye level and was the first shell's mistake. Bottom edge ragged around 0.645-0.665. Moustache band y 0.700-0.720 inside about 40 degrees of the front.
+- The first shell took its radius from the widest vertex in each band, which pulled it off the face. Take the radius at the same height as the ring instead.
