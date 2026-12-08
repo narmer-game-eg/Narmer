@@ -100,22 +100,6 @@ static func _crown_mat() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
-static func _red_mat() -> StandardMaterial3D:
-	# the red half of the double crown: dull oxblood linen with the same fine folds
-	var w := 160
-	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
-	for x in w:
-		var ph := float(x % 20) / 20.0
-		var shade := 0.82 + 0.16 * sin(ph * TAU)
-		for y in 8:
-			img.set_pixel(x, y, Color(0.34 * shade, 0.075 * shade, 0.062 * shade))
-	img.generate_mipmaps()
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.roughness = 0.9
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
-
 static func _pleats() -> StandardMaterial3D:
 	var w := 128
 	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
@@ -216,18 +200,20 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var open := deg_to_rad(54.0)
 		# sits on top of the skull, above the brow, hugging it rather than hooding the face
 		var band_low := [
-			Vector2(0.092, 1.784), Vector2(0.097, 1.804), Vector2(0.102, 1.824),
-			Vector2(0.106, 1.844),
+			Vector2(0.086, 1.782), Vector2(0.090, 1.802), Vector2(0.094, 1.820),
+			Vector2(0.097, 1.838),
 		]
 		_add_mesh(crown, _lathe(band_low, open, TAU - open, 80, cloth, 1.0, 0.013, 20), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
-		# closed shell above the brow: bulge, then a rounded tip
+		# the Hedjet silhouette: a narrow neck at the band, swelling to its widest point
+		# about two thirds up, then a blunt rounded dome, the "skittle" shape
 		var dome := [
-			Vector2(0.104, 1.832), Vector2(0.105, 1.866), Vector2(0.109, 1.900),
-			Vector2(0.114, 1.932), Vector2(0.119, 1.964),
-			Vector2(0.118, 1.996), Vector2(0.112, 2.030), Vector2(0.103, 2.060),
-			Vector2(0.090, 2.090), Vector2(0.078, 2.112), Vector2(0.062, 2.130),
-			Vector2(0.044, 2.144), Vector2(0.026, 2.153), Vector2(0.011, 2.158),
-			Vector2(0.0, 2.160),
+			Vector2(0.097, 1.840), Vector2(0.100, 1.872), Vector2(0.105, 1.905),
+			Vector2(0.112, 1.938), Vector2(0.120, 1.972), Vector2(0.127, 2.006),
+			Vector2(0.132, 2.036),
+			Vector2(0.134, 2.064),
+			Vector2(0.132, 2.092), Vector2(0.126, 2.118), Vector2(0.117, 2.142),
+			Vector2(0.104, 2.162), Vector2(0.086, 2.177), Vector2(0.062, 2.186),
+			Vector2(0.032, 2.191), Vector2(0.0, 2.193),
 		]
 		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.846, 0.0875), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind
@@ -236,21 +222,16 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# nemes lappets: cloth from the band down past the ears, framing the face, so the
 		# crown reads as cloth on a head rather than an open shell on a skull
 		var lap := [
-			Vector2(0.104, 1.850), Vector2(0.109, 1.798), Vector2(0.113, 1.746),
+			Vector2(0.100, 1.842), Vector2(0.108, 1.796), Vector2(0.113, 1.746),
 			Vector2(0.118, 1.696), Vector2(0.125, 1.648), Vector2(0.133, 1.600),
 			Vector2(0.140, 1.558),
 		]
-		var red := _red_mat()
 		for side in [1, -1]:
 			var a0: float = deg_to_rad(34.0) * side
 			var a1: float = deg_to_rad(104.0) * side
-			_add_mesh(crown, _lathe(lap, a0, a1, 18, red, 1.0, 0.008, 9), red, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
-		# the red half of the double crown: a band of red cloth between the gold brow band
-		# and the white crown above it
-		var redband := [Vector2(0.106, 1.845), Vector2(0.109, 1.864), Vector2(0.110, 1.884), Vector2(0.109, 1.897)]
-		_add_mesh(crown, _lathe(redband, 0.0, TAU, 72, red, 1.0, 0.009, 18), red, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+			_add_mesh(crown, _lathe(lap, a0, a1, 18, cloth, 1.0, 0.008, 9), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
-		var band := [Vector2(0.096, 1.784), Vector2(0.104, 1.800), Vector2(0.109, 1.818), Vector2(0.109, 1.840), Vector2(0.104, 1.846)]
+		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.836), Vector2(0.095, 1.842)]
 		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		var cobra_body := CylinderMesh.new()
 		cobra_body.top_radius = 0.008
