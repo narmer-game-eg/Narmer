@@ -36,6 +36,7 @@ func _ready() -> void:
 	_build_walls()
 	_build_colonnade()
 	_build_frieze()
+	_build_palace_front()
 	_build_detail()
 	_build_dais()
 	_build_parkour()
@@ -266,6 +267,28 @@ func _build_frieze() -> void:
 			_box(Vector3(cx, 4.3, z), Vector3(0.12, 2.4, 1.3), m_red if z < 0.0 else m_blue, false)
 			_box(Vector3(cx, 5.55, z), Vector3(0.16, 0.14, 1.4), m_gold, false)
 			z += 7.4
+
+func _build_palace_front() -> void:
+	# dressing the gate front so the far end of the courtyard reads as a palace and
+	# not a plain wall: flagpoles with pennants, a cavetto cornice, and wall niches
+	var zf := -COURT + 1.7
+	for px in [-11.0, -8.0, 8.0, 11.0]:
+		_box(Vector3(px, 0.3, zf), Vector3(0.95, 0.6, 0.95), m_granite)
+		_cyl(Vector3(px, 7.0, zf), 0.13, 12.8, m_dark)
+		_cyl(Vector3(px, 13.55, zf), 0.19, 0.5, m_gold, false)
+		var pd: float = 1.0 if px < 0.0 else -1.0
+		_box(Vector3(px + pd * 1.3, 12.4, zf), Vector3(2.6, 1.5, 0.07), m_red if px < 0.0 else m_blue, false)
+		_box(Vector3(px + pd * 1.3, 13.2, zf), Vector3(2.6, 0.12, 0.12), m_gold, false)
+	# cavetto cornice over the gate, between the pylons
+	_box(Vector3(0, 8.8, -COURT - 0.6), Vector3(9.2, 0.45, 3.6), m_wall, false)
+	_box(Vector3(0, 9.1, -COURT - 0.6), Vector3(10.2, 0.22, 4.0), m_wall, false)
+	_box(Vector3(0, 9.28, -COURT - 0.6), Vector3(10.6, 0.14, 4.3), m_gold, false)
+	# recessed niches on the pylon faces, each with a gold lintel
+	for side in [-1.0, 1.0]:
+		for nx in [5.9, 9.3]:
+			_box(Vector3(side * nx, 4.6, -COURT + 1.05), Vector3(1.4, 3.2, 0.3), m_dark, false)
+			_box(Vector3(side * nx, 6.4, -COURT + 1.15), Vector3(1.8, 0.22, 0.42), m_gold, false)
+			_box(Vector3(side * nx, 2.85, -COURT + 1.15), Vector3(1.8, 0.2, 0.42), m_gold, false)
 
 func _build_detail() -> void:
 	var x := -COURT + 4.0
