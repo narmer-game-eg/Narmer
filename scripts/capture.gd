@@ -55,6 +55,9 @@ func _ready() -> void:
 	elif mode == "views":
 		set_process(false)
 		_do_views()
+	elif mode == "lamp":
+		set_process(false)
+		_do_lamp()
 	elif mode == "crown":
 		set_process(false)
 		_do_crown()
@@ -733,6 +736,52 @@ func _do_hs() -> void:
 		print("HS MESH ", mi.name, " posed_aabb=", a.position, " size=", a.size)
 	get_tree().quit()
 
+
+
+func _do_lamp() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.s_dir = Vector2.ZERO
+	for k in 30:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var sk = p._skel
+	if world.sun != null:
+		world.sun.light_energy = 0.06
+	var hi: int = sk.find_bone("Head")
+	var hp: Vector3 = (sk.global_transform * sk.get_bone_global_pose(hi)).origin
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.72, 0.42)
+	lamp.light_energy = 3.4
+	lamp.omni_range = 2.6
+	lamp.shadow_enabled = true
+	world.add_child(lamp)
+	lamp.global_position = hp + Vector3(-0.52, 0.14, -0.40)
+	var cam := Camera3D.new()
+	cam.fov = 26.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var shots := [
+		["lamp_head", Vector3(0.30, 0.04, -0.56)],
+		["lamp_head_front", Vector3(0.02, 0.02, -0.60)],
+	]
+	for sh in shots:
+		cam.global_position = hp + (sh[1] as Vector3)
+		cam.look_at(hp + Vector3(0, 0.02, 0), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("LAMP ", sh[0])
+	get_tree().quit()
 
 
 func _do_father() -> void:
