@@ -51,7 +51,7 @@ func _ready() -> void:
 	_spawn_player()
 	_setup_hud()
 	if OS.get_environment("CAPTURE") == "":
-		var menu := Node.new()
+		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"
 		add_child(menu)

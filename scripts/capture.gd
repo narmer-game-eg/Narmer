@@ -61,6 +61,24 @@ func _ready() -> void:
 	else:
 		t = 0.0
 
+func _do_menu() -> void:
+	var m := CanvasLayer.new()
+	m.set_script(load("res://scripts/menu.gd"))
+	m.name = "Menu"
+	world.add_child(m)
+	for k in 40:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/menu.png")
+	print("MENU shot1")
+	m._on_settings()
+	for k in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/menu_settings.png")
+	print("MENU shot2")
+	get_tree().quit()
+
 func _do_shots() -> void:
 	var p = world.player
 	p.scripted = true
