@@ -206,11 +206,12 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		_add_mesh(crown, _lathe(band_low, open, TAU - open, 80, cloth, 1.0, 0.013, 20), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# closed shell above the brow: bulge, then a rounded tip
 		var dome := [
-			Vector2(0.104, 1.832), Vector2(0.105, 1.868), Vector2(0.108, 1.902),
-			Vector2(0.114, 1.938), Vector2(0.120, 1.974),
-			Vector2(0.118, 2.012), Vector2(0.110, 2.052), Vector2(0.097, 2.092),
-			Vector2(0.079, 2.130), Vector2(0.058, 2.162), Vector2(0.035, 2.186),
-			Vector2(0.016, 2.202), Vector2(0.0, 2.210),
+			Vector2(0.104, 1.832), Vector2(0.105, 1.866), Vector2(0.109, 1.900),
+			Vector2(0.114, 1.932), Vector2(0.119, 1.964),
+			Vector2(0.118, 1.996), Vector2(0.112, 2.030), Vector2(0.103, 2.060),
+			Vector2(0.090, 2.090), Vector2(0.078, 2.112), Vector2(0.062, 2.130),
+			Vector2(0.044, 2.144), Vector2(0.026, 2.153), Vector2(0.011, 2.158),
+			Vector2(0.0, 2.160),
 		]
 		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.846, 0.0875), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind

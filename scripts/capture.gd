@@ -678,11 +678,9 @@ func _do_crown() -> void:
 	p.s_dir = Vector2.ZERO
 	for k in 20:
 		await get_tree().process_frame
-	var nl = world.get("npcs")
-	if nl != null:
-		for n in nl:
-			if is_instance_valid(n):
-				n.visible = false
+	for n in world.find_children("*", "CharacterBody3D", true, false):
+		if n != p:
+			n.visible = false
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -691,10 +689,10 @@ func _do_crown() -> void:
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var base: Vector3 = p.global_position
-	var eye: Vector3 = base + Vector3(0, 1.94, 0)
+	var eye: Vector3 = base + Vector3(0, 1.88, 0)
 	var shots := [
-		["crown_front", Vector3(0.0, 1.94, -2.25), eye],
-		["crown_34", Vector3(1.42, 1.98, -1.35), eye],
+		["crown_front", Vector3(0.0, 1.90, -2.55), eye],
+		["crown_34", Vector3(1.62, 1.94, -1.55), eye],
 	]
 	for sh in shots:
 		cam.global_position = base + (sh[1] as Vector3)
