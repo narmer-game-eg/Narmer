@@ -67,6 +67,9 @@ func _ready() -> void:
 	elif mode == "bedroom":
 		set_process(false)
 		_do_bedroom()
+	elif mode == "cast":
+		set_process(false)
+		_do_cast()
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
@@ -1243,6 +1246,33 @@ func _do_bedroom() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
 		print("ROOM ", shot[0])
+	get_tree().quit()
+
+
+func _do_cast() -> void:
+	# the six the parent sent, in the court near the gate, from a standing camera
+	for k in 30:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	# the game's own procedural crowd steps out so the six can be judged on their own
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(4.2, 1.85, -5.4)
+	cam.look_at(Vector3(-0.5, 1.05, -9.9), Vector3.UP)
+	for k in 14:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_court.png")
+	print("CAST cam ground ", world._ground_y(4.2, -5.4))
+	print("CAST shot")
 	get_tree().quit()
 
 

@@ -46,6 +46,7 @@ func _ready() -> void:
 	_build_street()
 	_build_street_paving()
 	_build_npcs()
+	_build_cast()
 	_build_intro()
 	_build_map_data()
 	_build_deathbed()
@@ -670,6 +671,71 @@ func _build_npcs() -> void:
 		n.figure = n
 		npcs.append({"node": n, "kind": kind})
 		idx += 1
+
+const CAST_PLACEMENT := [
+	# these models face +Z at yaw 0 (checked in frame), so yaw 180 faces the gate
+	["res://assets/cast/narmer-king-fc54eecb.glb", Vector3(-0.6, 0, -11.0), 130.0, "king"],
+	["res://assets/cast/guard_lod-72404fcc.glb", Vector3(1.2, 0, -11.8), 160.0, "guard"],
+	["res://assets/cast/priest_lod-9da5eb83.glb", Vector3(-4.6, 0, -9.0), 73.0, "priest"],
+	["res://assets/cast/noblewoman_lod-694316df.glb", Vector3(-3.2, 0, -8.2), -107.0, "noblewoman"],
+	["res://assets/cast/vendor_lod-c3feeb4b.glb", Vector3(1.6, 0, -8.2), 20.0, "vendor"],
+	["res://assets/cast/labourer_lod-f49d9e20.glb", Vector3(-0.2, 0, -9.6), -35.0, "labourer"],
+]
+
+
+
+
+
+
+
+func _cast_aabb(n: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var m := c as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var a: AABB = m.global_transform * m.get_aabb()
+		if first:
+			out = a
+			first = false
+		else:
+			out = out.merge(a)
+	return out
+
+
+func _ground_y(x: float, z: float) -> float:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 8.0, z), Vector3(x, -3.0, z))
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return 0.06
+	return hit.position.y
+
+
+# the cast the parent sent: the king and five, at scale 1, feet on the ground.
+func _build_cast() -> void:
+	for entry in CAST_PLACEMENT:
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		var err := doc.append_from_file(String(entry[0]), st)
+		if err != OK:
+			print("CAST fail ", entry[3], " err ", err)
+			continue
+		var node: Node3D = doc.generate_scene(st)
+		if node == null:
+			print("CAST null ", entry[3])
+			continue
+		node.name = "Cast_" + String(entry[3])
+		var p: Vector3 = entry[1]
+		node.position = Vector3.ZERO
+		level.add_child(node)
+		node.rotation_degrees = Vector3(0, float(entry[2]), 0)
+		var box := _cast_aabb(node)
+		var gy := _ground_y(p.x, p.z)
+		node.position = Vector3(p.x, gy - box.position.y, p.z)
+		print("CAST ", entry[3], " box_min_y ", box.position.y, " size ", box.size, " ground ", gy)
+
 
 func _build_deathbed() -> void:
 	var room := Node3D.new()
