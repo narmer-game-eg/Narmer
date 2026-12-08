@@ -55,6 +55,9 @@ func _ready() -> void:
 	elif mode == "views":
 		set_process(false)
 		_do_views()
+	elif mode == "bare":
+		set_process(false)
+		_do_bare()
 	elif mode == "nemes":
 		set_process(false)
 		_do_nemes()
@@ -825,6 +828,65 @@ func _nemes_mesh() -> ArrayMesh:
 	st.generate_normals()
 	st.commit(mesh)
 	return mesh
+
+
+func _do_bare() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	if world.player != null:
+		world.player.visible = false
+	if world.level != null:
+		world.level.visible = false
+	if world.sun != null:
+		world.sun.light_energy = 0.0
+	var env: Environment = get_viewport().world_3d.environment
+	if env != null:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.02, 0.018, 0.016)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.16, 0.13, 0.11)
+		env.ambient_light_energy = 0.35
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/father/mh_head.obj")
+	var skin := StandardMaterial3D.new()
+	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
+	skin.uv1_triplanar = true
+	skin.uv1_scale = Vector3(58, 58, 58)
+	skin.roughness = 0.62
+	mi.material_override = skin
+	world.add_child(mi)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.78, 0.58)
+	lamp.light_energy = 1.5
+	lamp.omni_range = 1.6
+	world.add_child(lamp)
+	lamp.global_position = Vector3(0.42, 0.95, 0.72)
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.80, 0.64)
+	fill.light_energy = 0.35
+	fill.omni_range = 1.4
+	world.add_child(fill)
+	fill.global_position = Vector3(-0.40, 0.72, 0.66)
+	var cam := Camera3D.new()
+	cam.fov = 26.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	cam.global_position = Vector3(0.0, 0.786, 1.02)
+	cam.look_at(Vector3(0, 0.786, 0.04), Vector3.UP)
+	for k in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/bare_head.png")
+	print("BARE head")
+	get_tree().quit()
 
 
 func _do_nemes() -> void:
