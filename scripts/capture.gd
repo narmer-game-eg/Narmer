@@ -89,14 +89,15 @@ func _do_perf() -> void:
 	print("PERF mesh_nodes=", meshes)
 	for lvl in [0, 1, 2]:
 		q.apply(world, lvl)
-		for k in 24:
+		for k in 12:
 			await get_tree().process_frame
 		var t0 := Time.get_ticks_usec()
-		var n := 40
+		var n := 20
 		for k in n:
 			await get_tree().process_frame
 		var dt := float(Time.get_ticks_usec() - t0) / float(n) / 1000.0
-		print("PERF level=", lvl, " ms=", "%.2f" % dt)
+		var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		print("PERF level=", lvl, " ms=", "%.2f" % dt, " draw_calls=", dc)
 	get_tree().quit()
 
 func _do_menu() -> void:
