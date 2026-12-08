@@ -7,7 +7,11 @@ extends Node
 static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var w := {"regalia": true, "crown": null, "mace": null}
 	var R = load("res://scripts/regalia.gd")
-	var cloth: StandardMaterial3D = R._linen()
+	# the king's linen is signed off, so the father gets his own copy at a muted
+	# off-white that keeps its fold shading in the courtyard sun
+	var cloth: StandardMaterial3D = R._linen().duplicate()
+	cloth.albedo_color = Color(0.72, 0.68, 0.58)
+	cloth.roughness = 0.97
 	var hair := StandardMaterial3D.new()
 	hair.albedo_color = Color(0.90, 0.87, 0.78)
 	hair.roughness = 1.0

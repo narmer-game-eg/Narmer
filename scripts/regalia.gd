@@ -46,10 +46,8 @@ static func _mount(skel: Skeleton3D, bone: String, w: Transform3D) -> Node3D:
 
 static func _linen() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	# muted linen: 0.94 albedo clipped to paper white under the 2.0 sun, so the cloth
-	# sits at a warm off-white and keeps its fold shading in direct light
-	m.albedo_color = Color(0.72, 0.68, 0.58)
-	m.roughness = 0.97
+	m.albedo_color = Color(0.94, 0.93, 0.88)
+	m.roughness = 0.92
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
