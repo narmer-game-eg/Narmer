@@ -124,3 +124,9 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
   the hero at z=12). not identified yet; not the contact blob (that is 0.92 m) and not
   the sand drift at z=7.3. check the granite path end cap (world.gd:256) or the paving plane.
 - hands are still flat paddles, no fingers.
+- 12:39 flattened the sand drift (it was a 6 x 1.8 m sphere 0.2 m tall and blew out to a
+  bright oval on the paving in shot2; flattening it removed the oval). yawed the fallen
+  shaft and its collider 13 deg so it is not parallel to the camera. shot2 is clean now.
+- 12:42 shot3 camera moved to (0,1.4,10.2) sprint, spring 5.0. the frame now shows the
+  hero facing the terrace block and the fallen column is not readable in it. needs a
+  better action camera before the 2:35 checkpoint, e.g. a vault-on-the-column shot.

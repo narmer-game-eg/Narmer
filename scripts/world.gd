@@ -411,6 +411,7 @@ func _build_parkour() -> void:
 	var sandstone_dark := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.45, Color(0.82, 0.76, 0.64))
 	var shaft := Node3D.new()
 	shaft.position = Vector3(0, 0.66, 6.5)
+	shaft.rotation.y = deg_to_rad(13.0)
 	level.add_child(shaft)
 	var core := _cyl(Vector3.ZERO, 0.56, 6.1, sandstone_dark, false, shaft)
 	core.rotation.z = PI * 0.5
@@ -443,8 +444,8 @@ func _build_parkour() -> void:
 	dm.rings = 8
 	drift.mesh = dm
 	drift.material_override = _npc_mat(Color(0.80, 0.72, 0.55), 0.98)
-	drift.position = Vector3(0.4, 0.02, 7.30)
-	drift.scale = Vector3(3.0, 0.10, 0.9)
+	drift.position = Vector3(0.4, -0.035, 7.30)
+	drift.scale = Vector3(3.2, 0.035, 1.0)
 	level.add_child(drift)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -453,6 +454,7 @@ func _build_parkour() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	body.position = Vector3(0, 0.72, 6.5)
+	body.rotation.y = deg_to_rad(13.0)
 	level.add_child(body)
 	# terrace to mantle onto
 	_box(Vector3(0, 0.95, -3.0), Vector3(5.4, 1.9, 3.2), m_wall)
