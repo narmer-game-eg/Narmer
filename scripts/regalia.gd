@@ -220,27 +220,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		cobra_head.rings = 7
 		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.846, 0.092), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
 
-	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
-	# shoulders, flaring out and down from the neck, with a gold rim at its edge.
-	var collar := _mount(skel, "mixamorig_Spine2", Transform3D.IDENTITY)
-	if collar != null:
-		# a shallow dome that follows the chest: it grows out and down from the neck and
-		# stops short of the shoulder joint, so it never cuts into the deltoid
-		var disc := []
-		var rx := 0.240
-		var ry := 0.365
-		var cy := 1.572
-		for k in 8:
-			var a: float = deg_to_rad(18.0 + (70.0 - 18.0) * float(k) / 7.0)
-			disc.append(Vector2(rx * sin(a), cy - ry * (1.0 - cos(a))))
-		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads, 0.78), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
-		cm.name = "Collar"
-		var last: Vector2 = disc[disc.size() - 1]
-		var rim := [Vector2(last.x, last.y), Vector2(last.x + 0.016, last.y - 0.014), Vector2(last.x + 0.004, last.y - 0.028)]
-		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold, 0.78), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
-		# a narrow gold band where the collar meets the neck
-		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
-		_add_mesh(collar, _lathe(neck_band, 0.0, TAU, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.88))
+	# ---- the broad collar is out: it could not be made to sit on the back without either
+	# floating off the shoulder blades or sinking into them. It comes back only as a real
+	# garment mesh that follows the torso surface, never as a body of revolution.
+	var collar = null
 
 	# ---- kilt: white pleated linen from the belt to just above the knee
 	var kilt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 0.81, 0.005)))
