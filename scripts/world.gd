@@ -568,6 +568,24 @@ func _build_intro() -> void:
 	var m = father.get_meta("mouth", null)
 	if m != null:
 		father_mouth = m as Node3D
+	# the father wears a king's head cloth, so he does not read as a bystander
+	var cloth_mat: StandardMaterial3D = cs._stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 20)
+	var cap := MeshInstance3D.new()
+	cap.mesh = cs._head_cap(1.0, 22, 8, 1.46)
+	cap.material_override = cloth_mat
+	cap.position = Vector3(0, 1.55, 0)
+	cap.scale = Vector3(0.134, 0.134, 0.134)
+	father.add_child(cap)
+	var band := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.139
+	bm.bottom_radius = 0.139
+	bm.height = 0.024
+	bm.radial_segments = 22
+	band.mesh = bm
+	band.material_override = m_gold
+	band.position = Vector3(0, 1.60, 0)
+	father.add_child(band)
 
 # the street outside the gate: mudbrick houses, stalls and palms along a packed-earth road
 func _build_street() -> void:

@@ -214,6 +214,11 @@ func set_disguised(on: bool) -> void:
 
 # Royal dress draws attention from the guards; commoner clothes let it cool off.
 func _tick_disguise(delta: float) -> void:
+	if scripted:
+		# no suspicion while the opening scene has the camera
+		if hud != null:
+			hud.disguise = suspicion
+		return
 	if hud != null and hud.has_method("consume_disguise") and hud.consume_disguise():
 		set_disguised(not disguised)
 	var near := 0.0

@@ -32,8 +32,8 @@ func _ready() -> void:
 	cam.near = 0.08
 	cam.far = 300.0
 	world.add_child(cam)
-	cam.global_position = Vector3(2.5, 1.72, -7.5)
-	cam.look_at(Vector3(0.35, 1.12, -11.4), Vector3.UP)
+	cam.global_position = Vector3(2.95, 1.78, -6.9)
+	cam.look_at(Vector3(0.45, 1.14, -11.2), Vector3.UP)
 	cam.current = true
 	_show()
 
