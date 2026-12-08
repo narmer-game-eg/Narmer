@@ -153,10 +153,12 @@ func _draw_minimap() -> void:
 			if p2.distance_to(c) > r - 5.0:
 				continue
 			root.draw_circle(p2, 4.0, Color(0.95, 0.85, 0.55) if e["kind"] == "civ" else Color(0.85, 0.25, 0.2))
+		# the player is an arrow, not a dot, so his facing reads at a glance
 		var pp := c
-		root.draw_circle(pp, 5.5, Color(0.25, 0.85, 0.95))
 		var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
-		root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
+		var rgt := Vector2(-fwd.y, fwd.x)
+		root.draw_colored_polygon(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 5.0 + rgt * 6.0, pp - fwd * 5.0 - rgt * 6.0]), Color(0.25, 0.85, 0.95))
+		root.draw_polyline(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 5.0 + rgt * 6.0, pp - fwd * 5.0 - rgt * 6.0, pp + fwd * 11.0]), Color(0.85, 0.97, 1.0, 0.85), 1.2, true)
 	# a thin tick band hugs the disc; the health and disguise arcs sit outside it
 	root.draw_arc(c, r + 6.0, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.45), 10.0, true)
 	for t in range(0, 21):
@@ -168,7 +170,7 @@ func _draw_minimap() -> void:
 	root.draw_arc(c, hr, PI * 0.5, PI * 1.5, 40, Color(0.08, 0.06, 0.05, 0.55), 8.5, true)
 	var hf: float = clamp(health / 100.0, 0.0, 1.0)
 	root.draw_arc(c, hr, PI * 1.5 - PI * hf, PI * 1.5, 40, Color(0.88, 0.74, 0.40), 8.5, true)
-	var dcol := Color(0.82, 0.68, 0.30)
+	var dcol := Color(0.42, 0.62, 0.74)
 	var dstate := "معروف"
 	if disguise >= 0.45:
 		dcol = Color(0.90, 0.78, 0.22)
