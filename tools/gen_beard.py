@@ -5,13 +5,12 @@ import math
 SEG = 24
 # (y, centre z, half width x, half depth z)
 ROWS = [
-    (0.688, 0.098, 0.076, 0.058),
-    (0.672, 0.104, 0.081, 0.062),
-    (0.648, 0.109, 0.079, 0.060),
-    (0.620, 0.116, 0.071, 0.053),
-    (0.594, 0.122, 0.059, 0.043),
-    (0.572, 0.127, 0.044, 0.031),
-    (0.556, 0.130, 0.024, 0.017),
+    (0.658, 0.108, 0.060, 0.048),
+    (0.640, 0.112, 0.064, 0.050),
+    (0.615, 0.116, 0.062, 0.048),
+    (0.590, 0.121, 0.054, 0.041),
+    (0.568, 0.126, 0.043, 0.032),
+    (0.550, 0.130, 0.026, 0.019),
 ]
 
 verts = []
@@ -19,9 +18,9 @@ for (y, cz, rx, rz) in ROWS:
     for i in range(SEG):
         a = 2.0 * math.pi * i / SEG
         # vertical strands: a shallow ridge per lobe, and a centre groove down the front
-        ridge = 1.0 + 0.035 * math.cos(9.0 * a)
+        ridge = 1.0 + 0.075 * math.cos(9.0 * a)
         front = math.cos(a)
-        groove = 1.0 - 0.10 * math.exp(-((a - 0.0) ** 2) / 0.02) * max(0.0, front)
+        groove = 1.0 - 0.18 * math.exp(-((a - 0.0) ** 2) / 0.02) * max(0.0, front)
         k = ridge * groove
         verts.append((rx * k * math.sin(a), y, cz + rz * k * math.cos(a)))
 
