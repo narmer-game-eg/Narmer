@@ -48,40 +48,28 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			Vector2(0.294, 0.770), Vector2(0.308, 0.700), Vector2(0.316, 0.640),
 		]
 		R._add_mesh(torso, R._lathe(wrap, 0.0, TAU, 192, cloth, 1.0, 0.100, 24), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.90))
-		_sash(torso, R, cloth)
-		for sgn in [-1.0, 1.0]:
-			var sleeve := [
-				Vector2(0.108, 1.500), Vector2(0.128, 1.460), Vector2(0.138, 1.410),
-				Vector2(0.146, 1.360), Vector2(0.152, 1.318),
-			]
-			R._add_mesh(torso, R._lathe(sleeve, 0.0, TAU, 60, cloth, 1.0, 0.050, 10), cloth, Vector3(0.238 * sgn, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
-			var dome := SphereMesh.new()
-			dome.radius = 0.112
-			dome.height = 0.080
-			R._add_mesh(torso, dome, cloth, Vector3(0.238 * sgn, 1.504, 0.0), Vector3.ZERO, Vector3.ONE)
-
 	# --- the head: aged face, white hair, white beard ------------------------------
 	var head: Node3D = R._mount(skel, "mixamorig_Head", Transform3D(Basis.IDENTITY, Vector3.ZERO))
 	if head != null:
-		var beard := [
-			Vector2(0.070, 1.646), Vector2(0.080, 1.632), Vector2(0.082, 1.614),
-			Vector2(0.078, 1.594), Vector2(0.070, 1.574), Vector2(0.059, 1.556),
-			Vector2(0.045, 1.540), Vector2(0.029, 1.526), Vector2(0.012, 1.516),
-			Vector2(0.004, 1.512), Vector2(0.020, 1.518), Vector2(0.038, 1.532),
-			Vector2(0.052, 1.550), Vector2(0.062, 1.570), Vector2(0.072, 1.594),
-			Vector2(0.079, 1.618), Vector2(0.081, 1.636), Vector2(0.068, 1.646),
-		]
-		R._add_mesh(head, R._lathe(beard, deg_to_rad(-66.0), deg_to_rad(66.0), 96, hair, 1.0, 0.045, 12, 1.660, -0.55), hair, Vector3(0, 0, 0.030), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))
-		for sgn in [-1.0, 1.0]:
-			var mo := BoxMesh.new()
-			mo.size = Vector3(0.040, 0.014, 0.020)
-			R._add_mesh(head, mo, hair, Vector3(0.020 * sgn, 1.663, 0.098), Vector3(0, 0, -14.0 * sgn), Vector3.ONE)
+		for i in 11:
+			var t: float = float(i) / 10.0
+			var ang: float = deg_to_rad(-62.0 + 124.0 * t)
+			var rr: float = 0.074
+			var lock := BoxMesh.new()
+			var drop: float = 0.100 + 0.030 * sin(3.1 * t)
+			lock.size = Vector3(0.026, drop, 0.020)
+			var lx: float = rr * sin(ang)
+			var lz: float = 0.030 + rr * cos(ang) - 0.010
+			R._add_mesh(head, lock, hair, Vector3(lx, 1.640 - drop * 0.5 + 0.012, lz), Vector3(6.0, rad_to_deg(ang), 4.0 * cos(2.2 * t)), Vector3.ONE)
+		var chin_mass := BoxMesh.new()
+		chin_mass.size = Vector3(0.070, 0.060, 0.036)
+		R._add_mesh(head, chin_mass, hair, Vector3(0.0, 1.628, 0.088), Vector3.ZERO, Vector3.ONE)
 		var hair_band := [
-			Vector2(0.094, 1.756), Vector2(0.095, 1.724), Vector2(0.094, 1.694),
-			Vector2(0.090, 1.662), Vector2(0.085, 1.662), Vector2(0.088, 1.694),
-			Vector2(0.089, 1.724), Vector2(0.087, 1.756),
+			Vector2(0.0925, 1.744), Vector2(0.0930, 1.716), Vector2(0.0920, 1.690),
+			Vector2(0.0885, 1.664), Vector2(0.0840, 1.664), Vector2(0.0870, 1.690),
+			Vector2(0.0878, 1.716), Vector2(0.0868, 1.744),
 		]
-		R._add_mesh(head, R._lathe(hair_band, deg_to_rad(76.0), deg_to_rad(284.0), 96, hair, 1.0, 0.035, 12), hair, Vector3.ZERO, Vector3.ZERO, Vector3.ONE)
+		R._add_mesh(head, R._lathe(hair_band, deg_to_rad(84.0), deg_to_rad(276.0), 96, hair, 1.0, 0.030, 12), hair, Vector3.ZERO, Vector3.ZERO, Vector3.ONE)
 
 	# --- staff: planted on the ground, in the right fist --------------------------
 	var hips: Node3D = R._mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3.ZERO))
