@@ -363,22 +363,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		if wr != null:
 			_add_mesh(wr, _cyl(0.050, 0.050, 0.048, 16), gold, Vector3.ZERO, Vector3(0, 0, 90))
 
-	# ---- sandals
-	for side in [["mixamorig_LeftFoot", 0.114305], ["mixamorig_RightFoot", -0.114305]]:
-		var fx: float = side[1]
-		var ft := _mount(skel, side[0], Transform3D(Basis.IDENTITY, Vector3.ZERO))
-		if ft != null:
-			var sole := BoxMesh.new()
-			sole.size = Vector3(0.105, 0.022, 0.26)
-			_add_mesh(ft, sole, _stone(), Vector3(fx, 0.010, 0.012))
-			for zz in [0.055, 0.115]:
-				var strap := BoxMesh.new()
-				strap.size = Vector3(0.115, 0.020, 0.030)
-				_add_mesh(ft, strap, gold, Vector3(fx, 0.062, zz))
-			var heel := BoxMesh.new()
-			heel.size = Vector3(0.110, 0.022, 0.030)
-			_add_mesh(ft, heel, gold, Vector3(fx, 0.070, -0.085))
-
+	# ---- sandals removed: the flat gold slats read as plates under the foot, so the king
+	# stays barefoot as approved. A shaped sole with real straps over the foot is a later
+	# modelling pass, for him and for any character that needs feet.
 	return w
 
 static func set_disguised(w: Dictionary, on: bool) -> void:
