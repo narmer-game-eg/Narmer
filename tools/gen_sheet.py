@@ -27,6 +27,17 @@ for _ in range(4):
     for k in range(1,NZ-1):
         for i in range(1,NX-1):
             grid[k][i]=(g2[k][i]*2 + g2[k][i-1]+g2[k][i+1]+g2[k-1][i]+g2[k+1][i])/6.0
+# kill single-vertex spikes: no cell may stand more than one step above a neighbour
+DX = (X1-X0)/(NX-1); DZ = (ZB-ZA)/(NZ-1)
+STEP = 0.012
+for _ in range(40):
+    ch = False
+    for k in range(1,NZ-1):
+        for i in range(1,NX-1):
+            lim = min(grid[k][i-1]+STEP*(DX/DZ), grid[k][i+1]+STEP*(DX/DZ), grid[k-1][i]+STEP, grid[k+1][i]+STEP)
+            if grid[k][i] > lim:
+                grid[k][i] = lim; ch = True
+    if not ch: break
 verts=[]; faces=[]
 for k in range(NZ):
     z=ZA+(ZB-ZA)*k/(NZ-1)

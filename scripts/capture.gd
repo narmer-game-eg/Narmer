@@ -940,19 +940,31 @@ func _do_bed() -> void:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.010, 0.009, 0.008)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.10, 0.09, 0.08)
-		env.ambient_light_energy = 0.22
+		env.ambient_light_color = Color(0.14, 0.11, 0.09)
+		env.ambient_light_energy = 0.30
 	var mud := Color(0.17, 0.13, 0.09)
-	var wood := Color(0.13, 0.09, 0.06)
-	var linen := Color(0.60, 0.58, 0.51)
+	var wood := Color(0.16, 0.10, 0.06)
+	var linen := Color(0.62, 0.59, 0.52)
+	# chamber
 	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 0.10, 0))
 	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, -2.9))
 	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, 2.9))
 	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(-2.9, 1.7, 0))
 	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(2.9, 1.7, 0))
-	_boxmesh(Vector3(1.05, 0.34, 2.20), wood, Vector3(0, 0.17, -0.10))
-	_boxmesh(Vector3(1.00, 0.16, 2.10), Color(0.52, 0.50, 0.44), Vector3(0, 0.42, -0.10))
-	_boxmesh(Vector3(0.50, 0.12, 0.36), linen, Vector3(0, 0.56, -0.94))
+	# the bed: legs, rails, a headboard, the mattress and a pillow
+	var bz := -0.53
+	for sx in [-0.46, 0.46]:
+		for sz in [bz - 0.66, bz + 0.66]:
+			_boxmesh(Vector3(0.09, 0.34, 0.09), wood, Vector3(sx, 0.17, sz))
+	_boxmesh(Vector3(1.02, 0.12, 1.46), wood, Vector3(0, 0.36, bz))
+	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(-0.50, 0.44, bz))
+	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0.50, 0.44, bz))
+	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz - 0.70))
+	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz + 0.70))
+	_boxmesh(Vector3(1.10, 0.62, 0.10), wood, Vector3(0, 0.72, bz - 0.76))
+	_boxmesh(Vector3(1.02, 0.14, 1.42), Color(0.50, 0.48, 0.42), Vector3(0, 0.43, bz))
+	_boxmesh(Vector3(0.42, 0.11, 0.30), linen, Vector3(0, 0.545, -1.02))
+	# the body, the headcloth and the beard share one lying transform
 	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.635, -0.10))
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
@@ -982,20 +994,29 @@ func _do_bed() -> void:
 	bd.material_override = bm
 	bd.transform = lie
 	world.add_child(bd)
+	# the cover: its own lofted cloth surface, draped to the mattress edge
 	var sheet := MeshInstance3D.new()
-	sheet.mesh = load("res://assets/father/bed_sheet.obj")
+	sheet.mesh = load("res://assets/father/bed_cloth.obj")
 	var smat := StandardMaterial3D.new()
 	smat.albedo_color = linen
 	smat.roughness = 0.97
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sheet.material_override = smat
 	world.add_child(sheet)
+	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.66, 0.34)
-	lamp.light_energy = 1.7
-	lamp.omni_range = 2.6
+	lamp.light_energy = 2.2
+	lamp.omni_range = 3.0
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(-0.55, 1.02, -0.92)
+	lamp.global_position = Vector3(-0.62, 1.05, -1.02)
+	var fill := OmniLight3D.new()
+	fill.light_color = Color(1.0, 0.74, 0.50)
+	fill.light_energy = 0.55
+	fill.omni_range = 1.9
+	world.add_child(fill)
+	fill.global_position = Vector3(0.62, 1.05, -1.45)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.02
@@ -1003,13 +1024,14 @@ func _do_bed() -> void:
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
-		["bed_wide", Vector3(1.05, 1.12, -1.62), Vector3(0, 0.72, -0.45)],
-		["bed_head", Vector3(0.62, 1.02, -1.55), Vector3(0, 0.80, -0.95)],
+		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
+		["bed_head", Vector3(0.34, 1.26, -1.12), Vector3(0, 0.80, -0.90), 40.0],
 	]
 	for shot in shots:
+		cam.fov = shot[3]
 		cam.global_position = shot[1]
 		cam.look_at(shot[2], Vector3.UP)
-		for k in 8:
+		for k in 10:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
