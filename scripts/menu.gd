@@ -57,22 +57,24 @@ func _label(text: String, size: int, col: Color) -> Label:
 	return l
 
 func _draw_emblem(c: Control) -> void:
-	var w := c.size.x
-	var h := c.size.y
-	var cx := w * 0.5
-	var s := h / 62.0
+	var h: float = c.size.y
+	var cx: float = c.size.x * 0.5
+	var s: float = h / 62.0
 	var pts := PackedVector2Array([
-		Vector2(cx - 12 * s, h - 8 * s), Vector2(cx - 13 * s, h - 18 * s),
-		Vector2(cx - 14 * s, h - 28 * s), Vector2(cx - 12 * s, h - 38 * s),
-		Vector2(cx - 8 * s, h - 46 * s), Vector2(cx - 4 * s, h - 52 * s),
-		Vector2(cx, h - 55 * s), Vector2(cx + 4 * s, h - 52 * s),
-		Vector2(cx + 8 * s, h - 46 * s), Vector2(cx + 12 * s, h - 38 * s),
-		Vector2(cx + 14 * s, h - 28 * s), Vector2(cx + 13 * s, h - 18 * s),
-		Vector2(cx + 12 * s, h - 8 * s),
+		Vector2(cx - 14 * s, h - 8 * s), Vector2(cx - 16 * s, h - 16 * s),
+		Vector2(cx - 19 * s, h - 22 * s), Vector2(cx - 21 * s, h - 28 * s),
+		Vector2(cx - 20 * s, h - 34 * s), Vector2(cx - 16 * s, h - 40 * s),
+		Vector2(cx - 12 * s, h - 46 * s), Vector2(cx - 9 * s, h - 51 * s),
+		Vector2(cx - 6 * s, h - 55 * s), Vector2(cx - 4 * s, h - 58 * s),
+		Vector2(cx + 4 * s, h - 58 * s), Vector2(cx + 6 * s, h - 55 * s),
+		Vector2(cx + 9 * s, h - 51 * s), Vector2(cx + 12 * s, h - 46 * s),
+		Vector2(cx + 16 * s, h - 40 * s), Vector2(cx + 20 * s, h - 34 * s),
+		Vector2(cx + 21 * s, h - 28 * s), Vector2(cx + 19 * s, h - 22 * s),
+		Vector2(cx + 16 * s, h - 16 * s), Vector2(cx + 14 * s, h - 8 * s),
 	])
-	c.draw_polyline(pts, GOLD, 2.4, true)
-	c.draw_line(Vector2(cx - 13 * s, h - 8 * s), Vector2(cx + 13 * s, h - 8 * s), GOLD, 2.4, true)
-	c.draw_line(Vector2(cx - 14 * s, h - 15 * s), Vector2(cx + 14 * s, h - 15 * s), GOLD_DIM, 1.6, true)
+	c.draw_polyline(pts, GOLD, 2.6, true)
+	c.draw_line(Vector2(cx - 15 * s, h - 8 * s), Vector2(cx + 15 * s, h - 8 * s), GOLD, 2.6, true)
+	c.draw_line(Vector2(cx - 20 * s, h - 15 * s), Vector2(cx + 20 * s, h - 15 * s), GOLD_DIM, 1.6, true)
 
 func _button(text: String, size: int = 26) -> Button:
 	var b := Button.new()
