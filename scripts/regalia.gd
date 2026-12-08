@@ -187,38 +187,38 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if crown != null:
 		w["crown"] = crown
 		var cloth := _crown_mat()
-		var open := deg_to_rad(40.0)
-		# the band that hugs the brow and the temples, open at the face
+		var open := deg_to_rad(54.0)
+		# sits on top of the skull, above the brow, hugging it rather than hooding the face
 		var band_low := [
-			Vector2(0.104, 1.696), Vector2(0.110, 1.730), Vector2(0.115, 1.766),
-			Vector2(0.118, 1.800),
+			Vector2(0.098, 1.772), Vector2(0.104, 1.796), Vector2(0.110, 1.822),
+			Vector2(0.114, 1.846),
 		]
 		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# closed shell above the brow: bulge, then a rounded tip
 		var dome := [
-			Vector2(0.118, 1.792), Vector2(0.126, 1.842), Vector2(0.129, 1.888),
-			Vector2(0.124, 1.932), Vector2(0.108, 1.972), Vector2(0.080, 2.006),
-			Vector2(0.042, 2.028), Vector2(0.0, 2.038),
+			Vector2(0.114, 1.838), Vector2(0.121, 1.874), Vector2(0.123, 1.908),
+			Vector2(0.118, 1.944), Vector2(0.102, 1.978), Vector2(0.076, 2.008),
+			Vector2(0.040, 2.028), Vector2(0.0, 2.038),
 		]
 		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# back of the skull down to the nape, so the head reads closed from behind
-		var nape := [Vector2(0.096, 1.552), Vector2(0.104, 1.616), Vector2(0.108, 1.700)]
-		_add_mesh(crown, _lathe(nape, deg_to_rad(102.0), deg_to_rad(258.0), 22, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
+		var nape := [Vector2(0.090, 1.600), Vector2(0.100, 1.680), Vector2(0.104, 1.775)]
+		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 22, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
-		var band := [Vector2(0.112, 1.722), Vector2(0.116, 1.748), Vector2(0.118, 1.766)]
+		var band := [Vector2(0.100, 1.776), Vector2(0.106, 1.800), Vector2(0.110, 1.820)]
 		_add_mesh(crown, _lathe(band, open, TAU - open, 40, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		var cobra_body := CylinderMesh.new()
 		cobra_body.top_radius = 0.008
 		cobra_body.bottom_radius = 0.016
 		cobra_body.height = 0.062
 		cobra_body.radial_segments = 10
-		_add_mesh(crown, cobra_body, gold, Vector3(0, 1.782, 0.104), Vector3(-14.0, 0, 0))
+		_add_mesh(crown, cobra_body, gold, Vector3(0, 1.812, 0.098), Vector3(-14.0, 0, 0))
 		var cobra_head := SphereMesh.new()
 		cobra_head.radius = 0.021
 		cobra_head.height = 0.030
 		cobra_head.radial_segments = 12
 		cobra_head.rings = 7
-		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.816, 0.098), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
+		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.846, 0.092), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
 
 	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
 	# shoulders, flaring out and down from the neck, with a gold rim at its edge.

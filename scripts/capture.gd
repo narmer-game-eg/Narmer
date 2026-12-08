@@ -679,20 +679,21 @@ func _do_crown() -> void:
 	for k in 20:
 		await get_tree().process_frame
 	var cam := Camera3D.new()
-	cam.fov = 30.0
+	cam.fov = 26.0
 	cam.near = 0.02
 	world.add_child(cam)
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var base: Vector3 = p.global_position
-	var eye: Vector3 = base + Vector3(0, 1.78, 0)
+	var eye: Vector3 = base + Vector3(0, 1.84, 0)
 	var shots := [
-		["crown_front", Vector3(0.0, 0.02, -0.80), eye],
-		["crown_34", Vector3(0.52, 0.06, -0.60), eye],
+		["crown_front", Vector3(0.0, 1.80, -1.90), eye],
+		["crown_34", Vector3(1.15, 1.86, -1.35), eye],
 	]
 	for sh in shots:
 		cam.global_position = base + (sh[1] as Vector3)
 		cam.look_at(sh[2], Vector3.UP)
+		print("CROWN dist=", cam.global_position.distance_to(sh[2]))
 		for k in 8:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
