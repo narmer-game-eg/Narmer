@@ -344,8 +344,9 @@ func _build_dais() -> void:
 
 func _build_parkour() -> void:
 	# fallen column: a fluted sandstone shaft lying across the courtyard, vault obstacle
-	var sandstone := _npc_mat(Color(0.74, 0.68, 0.55), 0.94)
-	var sandstone_dark := _npc_mat(Color(0.60, 0.55, 0.44), 0.95)
+	# real stone, not flat colour: the shaft used to read as a plastic pipe
+	var sandstone := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.45, Color(1.08, 1.00, 0.86))
+	var sandstone_dark := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.45, Color(0.82, 0.76, 0.64))
 	var shaft := Node3D.new()
 	shaft.position = Vector3(0, 0.66, 6.5)
 	level.add_child(shaft)
@@ -360,6 +361,11 @@ func _build_parkour() -> void:
 		cap.rotation.z = PI * 0.5
 	var chunk := _box(Vector3(3.42, -0.20, 0.10), Vector3(0.55, 0.72, 0.95), sandstone, false, shaft)
 	chunk.rotation.z = 0.26
+	# two drums that broke off and rolled away
+	for dr in [[Vector3(4.55, 0.56, 2.4), 0.5], [Vector3(-4.30, 0.52, -1.9), -0.9]]:
+		var d := _cyl(dr[0], 0.56, 0.92, sandstone, false)
+		d.rotation.z = PI * 0.5
+		d.rotation.y = dr[1]
 	# sand drifted against the shaft
 	var drift := MeshInstance3D.new()
 	var dm := SphereMesh.new()

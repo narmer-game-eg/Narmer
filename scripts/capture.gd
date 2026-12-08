@@ -26,6 +26,9 @@ func _ready() -> void:
 	elif mode == "throne":
 		set_process(false)
 		_do_throne()
+	elif mode == "column":
+		set_process(false)
+		_do_column()
 	elif mode == "intro":
 		set_process(false)
 		_do_intro()
@@ -240,6 +243,38 @@ func _do_hands() -> void:
 			i += 1
 			img.save_png("/downloads/shots/hand%d.png" % i)
 			print("HAND shot ", i)
+	get_tree().quit()
+
+func _do_column() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 12)
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 30:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 44.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var aim := Vector3(0.2, 0.72, 6.5)
+	var spots := [
+		Vector3(3.6, 1.55, 10.4),
+		Vector3(-4.2, 1.20, 3.0),
+		Vector3(0.0, 2.60, 12.8),
+	]
+	var i := 0
+	for sp in spots:
+		cam.global_position = sp
+		cam.look_at(aim, Vector3.UP)
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		i += 1
+		img.save_png("/downloads/shots/column%d.png" % i)
+		print("COLUMN ", i)
 	get_tree().quit()
 
 func _do_throne() -> void:
