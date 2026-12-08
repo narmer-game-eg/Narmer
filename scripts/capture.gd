@@ -67,6 +67,9 @@ func _ready() -> void:
 	elif mode == "bedroom":
 		set_process(false)
 		_do_bedroom()
+	elif mode == "roomdump":
+		set_process(false)
+		_do_roomdump()
 	elif mode == "bones":
 		set_process(false)
 		_do_bones()
@@ -1252,6 +1255,22 @@ func _do_bedroom() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
 		print("ROOM ", shot[0])
+	get_tree().quit()
+
+
+func _do_roomdump() -> void:
+	for k in 10:
+		await get_tree().process_frame
+	var room: Node3D = world.level.get_node_or_null("Deathbed")
+	for c in room.find_children("*", "MeshInstance3D", true, false):
+		var m := c as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var a: AABB = m.global_transform * m.get_aabb()
+		var col := "none"
+		if m.material_override is StandardMaterial3D:
+			col = str((m.material_override as StandardMaterial3D).albedo_color)
+		print("RD ", m.name, " pos ", a.position, " size ", a.size, " col ", col)
 	get_tree().quit()
 
 
