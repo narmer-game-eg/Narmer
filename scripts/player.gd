@@ -399,7 +399,6 @@ func _process(_delta: float) -> void:
 		# hide it; the Quaternius body keeps its real head.
 		if wardrobe.has("regalia"):
 			_skel.set_bone_pose_scale(_head_idx, Vector3.ONE)
-			_apply_grip()
 		else:
 			_skel.set_bone_pose_scale(_head_idx, Vector3(0.04, 0.04, 0.04))
 

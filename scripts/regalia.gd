@@ -84,6 +84,22 @@ static func _beads() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
+static func _crown_mat() -> StandardMaterial3D:
+	# fine vertical folds in the white cloth so the crown is not a smooth cone
+	var w := 192
+	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
+	for x in w:
+		var ph := float(x % 24) / 24.0
+		var shade := 0.90 + 0.08 * sin(ph * TAU)
+		for y in 8:
+			img.set_pixel(x, y, Color(shade, shade * 0.995, shade * 0.965))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.88
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
 static func _pleats() -> StandardMaterial3D:
 	var w := 128
 	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
@@ -165,31 +181,44 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var beads := _beads()
 	var pleat := _pleats()
 
-	# ---- Hedjet: the tall white crown. covers the skull and the nape, open at the face.
+	# ---- Hedjet: fitted to the skull, narrow at the brow, bulging above it, rounded tip
 	var crown_w := Transform3D(Basis.IDENTITY, Vector3.ZERO)
 	var crown := _mount(skel, "mixamorig_Head", crown_w)
 	if crown != null:
 		w["crown"] = crown
-		# lower band: open around the face, from the brow down past the temples
-		var open := deg_to_rad(48.0)
+		var cloth := _crown_mat()
+		var open := deg_to_rad(40.0)
+		# the band that hugs the brow and the temples, open at the face
 		var band_low := [
-			Vector2(0.112, 1.638), Vector2(0.122, 1.690), Vector2(0.126, 1.742),
-			Vector2(0.127, 1.778),
+			Vector2(0.104, 1.696), Vector2(0.110, 1.730), Vector2(0.115, 1.766),
+			Vector2(0.118, 1.800),
 		]
-		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
-		# upper crown: closed over the top of the skull, bulbous then tapering to the tip
+		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		# closed shell above the brow: bulge, then a rounded tip
 		var dome := [
-			Vector2(0.127, 1.768), Vector2(0.125, 1.822), Vector2(0.112, 1.878),
-			Vector2(0.090, 1.930), Vector2(0.058, 1.976), Vector2(0.026, 2.012),
-			Vector2(0.0, 2.030),
+			Vector2(0.118, 1.792), Vector2(0.126, 1.842), Vector2(0.129, 1.888),
+			Vector2(0.124, 1.932), Vector2(0.108, 1.972), Vector2(0.080, 2.006),
+			Vector2(0.042, 2.028), Vector2(0.0, 2.038),
 		]
-		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
-		# nape: closes the back of the head down to the neck so nothing reads as a hole
-		var nape := [Vector2(0.100, 1.392), Vector2(0.110, 1.470), Vector2(0.118, 1.556), Vector2(0.120, 1.644)]
-		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 20, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
-		# brow band
-		var band := [Vector2(0.122, 1.646), Vector2(0.124, 1.684)]
-		_add_mesh(crown, _lathe(band, open, TAU - open, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		# back of the skull down to the nape, so the head reads closed from behind
+		var nape := [Vector2(0.096, 1.552), Vector2(0.104, 1.616), Vector2(0.108, 1.700)]
+		_add_mesh(crown, _lathe(nape, deg_to_rad(102.0), deg_to_rad(258.0), 22, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
+		# gold brow band following the head, plus a small uraeus at the centre of the brow
+		var band := [Vector2(0.112, 1.722), Vector2(0.116, 1.748), Vector2(0.118, 1.766)]
+		_add_mesh(crown, _lathe(band, open, TAU - open, 40, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		var cobra_body := CylinderMesh.new()
+		cobra_body.top_radius = 0.008
+		cobra_body.bottom_radius = 0.016
+		cobra_body.height = 0.062
+		cobra_body.radial_segments = 10
+		_add_mesh(crown, cobra_body, gold, Vector3(0, 1.782, 0.104), Vector3(-14.0, 0, 0))
+		var cobra_head := SphereMesh.new()
+		cobra_head.radius = 0.021
+		cobra_head.height = 0.030
+		cobra_head.radial_segments = 12
+		cobra_head.rings = 7
+		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.816, 0.098), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
 
 	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
 	# shoulders, flaring out and down from the neck, with a gold rim at its edge.
@@ -261,30 +290,6 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			heel.size = Vector3(0.110, 0.022, 0.030)
 			_add_mesh(ft, heel, gold, Vector3(fx, 0.070, -0.085))
 
-	# ---- stone mace in the right fist
-	var hand := _mount(skel, "mixamorig_RightHand", Transform3D(Basis.IDENTITY, Vector3.ZERO))
-	if hand != null:
-		# the fist closes at about x -0.79 on this rig; the shaft runs through it so the
-		# mace is held rather than floating beside the hand
-		var shaft := CylinderMesh.new()
-		shaft.top_radius = 0.016
-		shaft.bottom_radius = 0.018
-		shaft.height = 0.46
-		shaft.radial_segments = 12
-		_add_mesh(hand, shaft, _stone(), Vector3(-0.870, 1.4555, -0.065), Vector3(0, 0, 90))
-		var grip := CylinderMesh.new()
-		grip.top_radius = 0.022
-		grip.bottom_radius = 0.022
-		grip.height = 0.115
-		grip.radial_segments = 12
-		_add_mesh(hand, grip, gold, Vector3(-0.790, 1.4555, -0.065), Vector3(0, 0, 90))
-		var head := SphereMesh.new()
-		head.radius = 0.058
-		head.height = 0.125
-		head.radial_segments = 14
-		head.rings = 8
-		_add_mesh(hand, head, _stone(), Vector3(-1.130, 1.4555, -0.065), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
-		w["mace"] = head
 	return w
 
 static func set_disguised(w: Dictionary, on: bool) -> void:

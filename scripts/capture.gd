@@ -47,6 +47,9 @@ func _ready() -> void:
 	elif mode == "views":
 		set_process(false)
 		_do_views()
+	elif mode == "crown":
+		set_process(false)
+		_do_crown()
 	elif mode == "hs":
 		set_process(false)
 		_do_hs()
@@ -665,4 +668,34 @@ func _do_hs() -> void:
 		var mi := m as MeshInstance3D
 		var a: AABB = mi.global_transform * mi.get_aabb()
 		print("HS MESH ", mi.name, " posed_aabb=", a.position, " size=", a.size)
+	get_tree().quit()
+
+
+func _do_crown() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.s_dir = Vector2.ZERO
+	for k in 20:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var base: Vector3 = p.global_position
+	var eye: Vector3 = base + Vector3(0, 1.78, 0)
+	var shots := [
+		["crown_front", Vector3(0.0, 0.02, -0.80), eye],
+		["crown_34", Vector3(0.52, 0.06, -0.60), eye],
+	]
+	for sh in shots:
+		cam.global_position = base + (sh[1] as Vector3)
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("CROWN ", sh[0])
 	get_tree().quit()
