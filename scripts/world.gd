@@ -21,6 +21,7 @@ var map_cols: Array = []
 var m_blue: StandardMaterial3D
 var m_red: StandardMaterial3D
 var m_pave: StandardMaterial3D
+var m_shadow: StandardMaterial3D
 var m_mortar: StandardMaterial3D
 var father: Node3D
 var father_mouth: Node3D
@@ -524,6 +525,37 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 			_npc_sphere(root, Vector3(0, 1.575, 0.035), 0.122, hair, 0.95)
 	root.scale = Vector3(tall, tall, tall)
 
+func _make_shadow_mat() -> void:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var u: float = (float(x) + 0.5) / 64.0 * 2.0 - 1.0
+			var v: float = (float(y) + 0.5) / 64.0 * 2.0 - 1.0
+			var a: float = clampf(1.0 - sqrt(u * u + v * v), 0.0, 1.0)
+			a = pow(a, 1.3)
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	m_shadow = StandardMaterial3D.new()
+	m_shadow.albedo_texture = ImageTexture.create_from_image(img)
+	m_shadow.albedo_color = Color(0.045, 0.04, 0.032, 0.8)
+	m_shadow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m_shadow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m_shadow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m_shadow.disable_receive_shadows = true
+
+func _blob(target: Node3D, radius: float, y_offset: float = 0.0) -> void:
+	if m_shadow == null:
+		_make_shadow_mat()
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1, 1)
+	mi.mesh = pm
+	mi.material_override = m_shadow
+	mi.set_script(load("res://scripts/blob.gd"))
+	mi.target = target
+	mi.radius = radius
+	mi.y_offset = y_offset
+	level.add_child(mi)
+
 func _build_npcs() -> void:
 	var cs = load("res://scripts/costume.gd")
 	var head_mesh: Mesh = cs._head_sphere(1.0, 18, 12)
@@ -574,12 +606,14 @@ func _build_npcs() -> void:
 			holder.add_child(n)
 			holder.set_script(load("res://scripts/walker.gd"))
 			holder.figure = n
+			_blob(n, 0.38)
 			holder.speed = 0.9 + float(idx % 3) * 0.25
 			holder.dir = -1.0 if idx % 2 == 0 else 1.0
 			npcs.append({"node": n, "kind": kind})
 			idx += 1
 			continue
 		level.add_child(n)
+		_blob(n, 0.38)
 		n.set_script(load("res://scripts/sway.gd"))
 		n.figure = n
 		npcs.append({"node": n, "kind": kind})
@@ -903,6 +937,7 @@ func _spawn_player() -> void:
 	player.set_script(load("res://scripts/player.gd"))
 	player.position = Vector3(0, 1.4, 17.0)
 	add_child(player)
+	_blob(player, 0.46, 1.4)
 	player.setup(self)
 
 func _setup_hud() -> void:
