@@ -249,17 +249,17 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Hips", hips):
 		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
 		# swinging thigh never breaks through the cloth
-		_cyl(hips, Vector3(0, -20, 0), 22.5, 30.0, 46.0, linen, 20)
-		_cyl(hips, Vector3(0, 2.0, 0), 23.5, 23.5, 8.0, gold, 20)
+		_cyl(hips, Vector3(0, -14.0, 0), 21.0, 26.5, 34.0, linen, 22)
+		_cyl(hips, Vector3(0, 2.0, 0), 23.0, 23.0, 8.0, gold, 20)
 		_box(hips, Vector3(0, -2.0, -21.5), Vector3(12.0, 14.0, 4.0), gold)
-		_cyl(hips, Vector3(0, -44, 0), 31.0, 30.0, 4.0, linen_dark, 20)
+		_cyl(hips, Vector3(0, -31.5, 0), 27.6, 26.6, 4.0, linen_dark, 22)
 		# pleated apron panel down the front of the kilt
-		var apron := _box(hips, Vector3(0, -24.0, -27.5), Vector3(17.0, 38.0, 5.0), linen_dark)
+		var apron := _box(hips, Vector3(0, -17.0, -24.5), Vector3(15.0, 30.0, 5.0), linen_dark)
 		apron.rotation.x = 0.10
 		# thin gold hem on the apron
-		_box(hips, Vector3(0, -41.5, -29.6), Vector3(16.0, 2.0, 2.0), gold)
+		_box(hips, Vector3(0, -30.0, -26.4), Vector3(14.0, 2.0, 2.0), gold)
 		# red sash hanging at the left hip
-		var sash := _box(hips, Vector3(-19.0, -22.0, -19.0), Vector3(7.0, 34.0, 4.0), red)
+		var sash := _box(hips, Vector3(-17.5, -16.0, -17.0), Vector3(7.0, 28.0, 4.0), red)
 		sash.rotation.x = 0.08
 	wardrobe["royal"].append(hips)
 	# commoner kilt: plain undyed linen, shorter, no gold
@@ -406,6 +406,17 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var fa2 := Node3D.new()
 		if _attach(skel, side[0], fa2):
 			_cyl(fa2, Vector3(0, 11.0, 0), 5.9, 4.6, 24.0, skin, 12)
+			# elbow: without a joint ball the upper arm and forearm read as two sticks
+			var el := MeshInstance3D.new()
+			var esm := SphereMesh.new()
+			esm.radius = 5.6
+			esm.height = 7.4
+			esm.radial_segments = 12
+			esm.rings = 7
+			el.mesh = esm
+			el.material_override = skin
+			el.position = Vector3(0, 0.4, 0)
+			fa2.add_child(el)
 	# thighs: the placeholder mesh was the only thing there, so the legs read as sticks
 	for side in [["mixamorig_LeftUpLeg"], ["mixamorig_RightUpLeg"]]:
 		var th2 := Node3D.new()
