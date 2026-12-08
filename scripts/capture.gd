@@ -848,6 +848,8 @@ func _do_nemes() -> void:
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
+	cm.uv1_triplanar = true
+	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cl.material_override = cm
@@ -980,6 +982,8 @@ func _do_bed() -> void:
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
+	cm.uv1_triplanar = true
+	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cl.material_override = cm
@@ -988,7 +992,7 @@ func _do_bed() -> void:
 	var bd := MeshInstance3D.new()
 	bd.mesh = load("res://assets/father/mh_beard.obj")
 	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.56, 0.54, 0.49)
+	bm.albedo_color = Color(0.74, 0.72, 0.67)
 	bm.roughness = 0.95
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bd.material_override = bm
@@ -1025,7 +1029,7 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_face", Vector3(0.44, 1.22, -1.52), Vector3(0, 0.800, -0.86), 34.0],
+		["bed_face", Vector3(0.34, 1.10, -1.30), Vector3(0, 0.800, -0.88), 32.0],
 	]
 	for shot in shots:
 		cam.fov = shot[3]

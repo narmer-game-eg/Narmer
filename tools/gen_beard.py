@@ -18,7 +18,12 @@ verts = []
 for (y, cz, rx, rz) in ROWS:
     for i in range(SEG):
         a = 2.0 * math.pi * i / SEG
-        verts.append((rx * math.sin(a), y, cz + rz * math.cos(a)))
+        # vertical strands: a shallow ridge per lobe, and a centre groove down the front
+        ridge = 1.0 + 0.035 * math.cos(9.0 * a)
+        front = math.cos(a)
+        groove = 1.0 - 0.10 * math.exp(-((a - 0.0) ** 2) / 0.02) * max(0.0, front)
+        k = ridge * groove
+        verts.append((rx * k * math.sin(a), y, cz + rz * k * math.cos(a)))
 
 faces = []
 for k in range(len(ROWS) - 1):
