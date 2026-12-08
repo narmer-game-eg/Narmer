@@ -548,6 +548,7 @@ func _build_street() -> void:
 			var h: float = 3.5 + float((i * 5) % 3) * 0.55
 			var x: float = s * (9.3 + d * 0.5)
 			_box(Vector3(x, h * 0.5, z), Vector3(d, h, w), m_wall)
+			map_rects.append(Rect2(x - d * 0.5, z - w * 0.5, d, w))
 			_box(Vector3(x, h + 0.2, z), Vector3(d + 0.35, 0.4, w + 0.35), m_wall, false)
 			_box(Vector3(x - s * (d * 0.5 + 0.07), 1.05, z), Vector3(0.16, 2.1, 1.25), m_dark, false)
 			_box(Vector3(x - s * (d * 0.5 + 0.07), 2.55, z + w * 0.27), Vector3(0.14, 0.75, 0.85), m_dark, false)
@@ -566,6 +567,7 @@ func _build_street() -> void:
 		var canopy: Material = [m_red, m_blue, m_gold][int(st[2])]
 		_box(Vector3(sx, 2.2, sz), Vector3(2.9, 0.09, 2.9), canopy, false)
 		_box(Vector3(sx, 0.5, sz), Vector3(2.4, 0.9, 1.0), m_wall)
+		map_rects.append(Rect2(sx - 1.45, sz - 1.45, 2.9, 2.9))
 		for b in 3:
 			_cyl(Vector3(sx - 0.75 + float(b) * 0.75, 1.05, sz), 0.21, 0.32, m_gold, false)
 	# jars and fire baskets along the kerbs

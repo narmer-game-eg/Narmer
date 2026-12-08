@@ -130,8 +130,10 @@ func _draw_minimap() -> void:
 	root.draw_circle(c, r + 2.0, Color(0.05, 0.04, 0.03, 0.62))
 	root.draw_circle(c, r, Color(0.20, 0.16, 0.12, 0.82))
 	if world != null:
+		# the map is centred on the player, so it keeps working out in the street
+		var po := Vector2(world.player.global_position.x, world.player.global_position.z)
 		for rc in world.map_rects:
-			var a := c + Vector2((rc.position.x + rc.size.x * 0.5) * k, (rc.position.y + rc.size.y * 0.5) * k)
+			var a := c + (Vector2(rc.position.x + rc.size.x * 0.5, rc.position.y + rc.size.y * 0.5) - po) * k
 			var sz := Vector2(rc.size.x * k, rc.size.y * k)
 			if a.distance_to(c) > r + sz.length():
 				continue
@@ -139,21 +141,20 @@ func _draw_minimap() -> void:
 			root.draw_rect(rr, Color(0.90, 0.78, 0.52, 0.13), true)
 			root.draw_rect(rr, Color(0.90, 0.78, 0.52, 0.85), false, 1.5)
 		for col in world.map_cols:
-			var cp := c + Vector2(col.x * k, col.z * k)
+			var cp := c + (Vector2(col.x, col.z) - po) * k
 			if cp.distance_to(c) > r - 4.0:
 				continue
 			root.draw_circle(cp, 2.0, Color(0.84, 0.74, 0.52, 0.75))
 		for e in world.npcs:
 			var n: Node3D = e["node"]
-			var p2 := c + Vector2(n.global_position.x * k, n.global_position.z * k)
+			var p2 := c + (Vector2(n.global_position.x, n.global_position.z) - po) * k
 			if p2.distance_to(c) > r - 5.0:
 				continue
 			root.draw_circle(p2, 4.0, Color(0.95, 0.85, 0.55) if e["kind"] == "civ" else Color(0.85, 0.25, 0.2))
-		var pp := c + Vector2(world.player.global_position.x * k, world.player.global_position.z * k)
-		if pp.distance_to(c) <= r - 6.0:
-			root.draw_circle(pp, 5.5, Color(0.25, 0.85, 0.95))
-			var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
-			root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
+		var pp := c
+		root.draw_circle(pp, 5.5, Color(0.25, 0.85, 0.95))
+		var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
+		root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
 	# a thin tick band hugs the disc; the health and disguise arcs sit outside it
 	root.draw_arc(c, r + 6.0, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.45), 10.0, true)
 	for t in range(0, 21):
