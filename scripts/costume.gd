@@ -385,6 +385,23 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			wardrobe["royal"].append(arm)
 
 	var skin := _mat(Color(0.50, 0.34, 0.24), 0.78, 0.0)
+	# upper arms: the placeholder mesh under the costume is thin, so the arms read as
+	# sticks with a gold ring on them. a skin cylinder inside the armlet, plus a round
+	# deltoid at the shoulder, gives the arm its mass back.
+	for side in [["mixamorig_LeftArm"], ["mixamorig_RightArm"]]:
+		var ua := Node3D.new()
+		if _attach(skel, side[0], ua):
+			_cyl(ua, Vector3(0, 14.0, 0), 5.4, 4.8, 26.0, skin, 14)
+			var dcap := MeshInstance3D.new()
+			var dsm := SphereMesh.new()
+			dsm.radius = 6.6
+			dsm.height = 8.6
+			dsm.radial_segments = 14
+			dsm.rings = 8
+			dcap.mesh = dsm
+			dcap.material_override = skin
+			dcap.position = Vector3(0, 25.0, 0)
+			ua.add_child(dcap)
 	for side in [["mixamorig_LeftForeArm"], ["mixamorig_RightForeArm"]]:
 		var fa2 := Node3D.new()
 		if _attach(skel, side[0], fa2):

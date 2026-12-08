@@ -222,6 +222,8 @@ func _draw_objective() -> void:
 		txt = "واصل الطريق في الشارع"
 	var s := _vp()
 	var pos := Vector2(24.0, 92.0)
+	var tw: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	root.draw_rect(Rect2(pos + Vector2(-9.0, -9.0), Vector2(tw + 44.0, 34.0)), Color(0.05, 0.04, 0.03, 0.55), true)
 	root.draw_colored_polygon(PackedVector2Array([pos + Vector2(6, 0), pos + Vector2(12, 7), pos + Vector2(6, 14), pos + Vector2(0, 7)]), Color(0.90, 0.78, 0.42, 0.95))
 	root.draw_string(font, pos + Vector2(20.0, 12.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.97, 0.92, 0.82, 0.92))
 	if s.y < 0.0:
