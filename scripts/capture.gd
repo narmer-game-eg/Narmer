@@ -41,6 +41,8 @@ func _ready() -> void:
 	elif mode == "hands":
 		set_process(false)
 		_do_hands()
+	elif mode == "teaser":
+		_teaser_setup()
 	else:
 		t = 0.0
 
@@ -345,7 +347,110 @@ func _do_throne() -> void:
 		print("THRONE ", i)
 	get_tree().quit()
 
+
+# --- teaser: one continuous 24 s take for the WhatsApp clip ---
+var _cam2: Camera3D
+var _cut := -1
+
+var _t0 := 0.0
+var _tend := 20.2
+
+func _teaser_setup() -> void:
+	t = float(OS.get_environment("TEASER_T0"))
+	if OS.get_environment("TEASER_END") != "":
+		_tend = float(OS.get_environment("TEASER_END"))
+	var p = world.player
+	p.scripted = true
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	p.global_position = Vector3(0.0, 1.4, 15.0)
+	p.cam_yaw = 0.0
+	p.snap_camera()
+	if world.hud != null:
+		# the card belongs to the opening beat only; later segments start mid-scene
+		world.hud.title_card = 1.0 if t < 0.01 else 0.0
+
+func _teaser(delta: float) -> void:
+	t += delta
+	if t > _tend:
+		get_tree().quit()
+		return
+	var p = world.player
+	var hud = world.hud
+	p.scripted = true
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	p.s_jump = false
+
+	if t < 2.0:
+		# title card over black
+		if hud != null:
+			hud.title_card = 1.0 if t < 1.3 else clampf((2.0 - t) / 0.7, 0.0, 1.0)
+		if _cut < 0:
+			_cut = 0
+	elif t < 5.6:
+		# the father before the throne, the way the opening scene frames him
+		if _cut < 1:
+			_cut = 1
+			if hud != null:
+				hud.title_card = 0.0
+			p.global_position = Vector3(1.05, 0.0, -9.35)
+			p.cam_yaw = 0.0
+			if _cam2 == null:
+				_cam2 = Camera3D.new()
+				_cam2.fov = 40.0
+				_cam2.near = 0.08
+				_cam2.far = 300.0
+				world.add_child(_cam2)
+			_cam2.global_position = Vector3(5.05, 1.62, -10.50)
+			_cam2.look_at(Vector3(0.55, 1.26, -10.50), Vector3.UP)
+			_cam2.current = true
+			if hud != null:
+				hud.show_line("الأب", "يا نعرمر، القطران صارا أرضاً واحدة، لكنهما ما زالا شطرين: تاج في الشمال، وتاج في الجنوب.")
+		if _cam2 != null:
+			var k: float = clampf((t - 2.0) / 3.6, 0.0, 1.0)
+			_cam2.global_position = Vector3(5.05, 1.62, -10.50).lerp(Vector3(4.30, 1.52, -10.36), k)
+			_cam2.look_at(Vector3(0.55, 1.26, -10.50), Vector3.UP)
+	elif t < 11.2:
+		# out of the gate of the palace front, across the courtyard, past the fallen column
+		if _cut < 2:
+			_cut = 2
+			if hud != null:
+				hud.clear_line()
+			p.cam.current = true
+			p.global_position = Vector3(0.0, 1.4, 14.0)
+			p.cam_yaw = 0.0
+			p.cam_pitch = -0.10
+			p.snap_camera()
+		p.s_dir = Vector2(0, 1)
+		p.s_sprint = t > 7.0
+	elif t < 15.6:
+		# the street district
+		if _cut < 3:
+			_cut = 3
+			p.global_position = Vector3(0.4, 1.4, -27.0)
+			p.cam_yaw = 0.0
+			p.snap_camera()
+		p.s_dir = Vector2(0, 1)
+		p.s_sprint = false
+	elif t < 19.6:
+		# the disguise swap, camera swung round so the change is seen
+		if _cut < 4:
+			_cut = 4
+			p.global_position = Vector3(0.0, 1.4, 6.0)
+			p.cam_yaw = 3.0
+			p.cam_pitch = -0.06
+			p.snap_camera()
+			p.set_disguised(true)
+		p.cam_yaw = lerpf(3.0, 3.25, clampf((t - 15.6) / 4.0, 0.0, 1.0))
+	else:
+		if t > _tend:
+			get_tree().quit()
+
 func _process(delta: float) -> void:
+	if mode == "teaser":
+		_teaser(delta)
+		return
 	if mode != "movie":
 		return
 	t += delta

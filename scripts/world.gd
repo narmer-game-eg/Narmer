@@ -33,6 +33,7 @@ func _ready() -> void:
 	add_child(level)
 	_make_materials()
 	_build_ground()
+	_build_far_land()
 	_build_processional_way()
 	_build_walls()
 	_build_colonnade()
@@ -214,6 +215,35 @@ func _build_ground() -> void:
 	_box(Vector3(0, 0.0, 0), Vector3(COURT * 2.0, 0.12, COURT * 2.0), m_floor, true)
 
 # a darker granite band running from the gate to the dais, so the courtyard has a spine
+func _build_far_land() -> void:
+	# the courtyard walls stop at a flat horizon, which reads as an empty set.
+	# a ring of dunes far out, softened by the existing fog, gives the palace a place.
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.86, 0.735, 0.545)
+	mat.roughness = 1.0
+	mat.metallic = 0.0
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 20261208
+	for i in 30:
+		var ang: float = TAU * float(i) / 30.0 + rnd.randf_range(-0.05, 0.05)
+		var rad: float = rnd.randf_range(30.0, 55.0)
+		# the near edge stays well outside the courtyard walls (22 m) so no dune swallows the palace
+		var dist: float = rad + rnd.randf_range(48.0, 115.0)
+		var top: float = rnd.randf_range(12.0, 30.0)
+		var sy: float = top / rad
+		var sm := SphereMesh.new()
+		sm.radius = rad
+		sm.height = rad * 2.0
+		sm.radial_segments = 18
+		sm.rings = 7
+		var mi := MeshInstance3D.new()
+		mi.mesh = sm
+		mi.material_override = mat
+		mi.position = Vector3(cos(ang) * dist, 0.12 * top, sin(ang) * dist)
+		mi.scale = Vector3(1.0, sy, 1.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		level.add_child(mi)
+
 func _build_processional_way() -> void:
 	_box(Vector3(0, 0.062, -3.4), Vector3(3.8, 0.02, 37.2), m_granite, false)
 	for s2 in [-1.0, 1.0]:

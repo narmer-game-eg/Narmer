@@ -23,6 +23,7 @@ var disguised_ui := false
 var line_speaker := ""
 var line_text := ""
 var disguise_queued := false
+var title_card := 0.0
 var _jump_down := false
 var _sprint_down := false
 
@@ -335,7 +336,20 @@ func _draw_line() -> void:
 		root.draw_string(font, Vector2(box.position.x + 22.0, box.position.y + 34.0), line_speaker, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, Color(0.92, 0.80, 0.50))
 		root.draw_multiline_string(font, Vector2(box.position.x + 22.0, box.position.y + 70.0), line_text, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, 2, Color(0.98, 0.95, 0.89))
 
+func _draw_title_card() -> void:
+	var s := _vp()
+	var a: float = clampf(title_card, 0.0, 1.0)
+	root.draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.02, 0.025, a), true)
+	if font == null:
+		return
+	var cy: float = s.y * 0.42
+	root.draw_string(font, Vector2(0, cy), "نعرمر", HORIZONTAL_ALIGNMENT_CENTER, s.x, 104, Color(0.93, 0.80, 0.46, a))
+	root.draw_string(font, Vector2(0, cy + 72.0), "الفصل الأول", HORIZONTAL_ALIGNMENT_CENTER, s.x, 42, Color(0.97, 0.93, 0.84, a))
+	root.draw_line(Vector2(s.x * 0.5 - 140.0, cy + 96.0), Vector2(s.x * 0.5 + 140.0, cy + 96.0), Color(0.90, 0.80, 0.56, 0.75 * a), 2.0)
+
 func _on_draw() -> void:
+	if title_card > 0.01:
+		_draw_title_card()
 	_draw_minimap()
 	if line_text != "":
 		_draw_line()
