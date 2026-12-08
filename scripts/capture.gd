@@ -26,6 +26,9 @@ func _ready() -> void:
 	elif mode == "throne":
 		set_process(false)
 		_do_throne()
+	elif mode == "street":
+		set_process(false)
+		_do_street()
 	elif mode == "hands":
 		set_process(false)
 		_do_hands()
@@ -154,6 +157,38 @@ func _do_body() -> void:
 		i += 1
 		img.save_png("/downloads/shots/body%d.png" % i)
 		print("BODY ", i)
+	get_tree().quit()
+
+func _do_street() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0.2, -28.0)
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 40:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	cam.near = 0.1
+	cam.far = 400.0
+	world.add_child(cam)
+	cam.current = true
+	var spots := [
+		[Vector3(0.0, 2.2, -22.5), Vector3(0.0, 1.4, -40.0)],
+		[Vector3(3.4, 1.7, -31.0), Vector3(-1.0, 1.3, -45.0)],
+		[Vector3(-2.6, 2.6, -40.0), Vector3(2.0, 1.2, -56.0)],
+	]
+	var i := 0
+	for sp in spots:
+		cam.global_position = sp[0]
+		cam.look_at(sp[1], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		i += 1
+		img.save_png("/downloads/shots/street%d.png" % i)
+		print("STREET ", i)
 	get_tree().quit()
 
 func _do_hands() -> void:

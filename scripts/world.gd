@@ -35,6 +35,7 @@ func _ready() -> void:
 	_build_dais()
 	_build_parkour()
 	_build_props()
+	_build_street()
 	_build_npcs()
 	_build_map_data()
 	_spawn_player()
@@ -476,6 +477,11 @@ func _build_npcs() -> void:
 		[Vector3(-7.5, 0, 9.5), "civ"], [Vector3(8.0, 0, 10.5), "civ"],
 		[Vector3(-11.0, 0, 1.0), "civ"], [Vector3(11.5, 0, -7.0), "civ"],
 		[Vector3(-3.0, 0, 13.5), "foe"], [Vector3(6.0, 0, -9.0), "foe"],
+		# street district: vendors behind their counters, walkers in the road
+		[Vector3(-4.6, 0, -30.0), "civ"], [Vector3(4.6, 0, -37.0), "civ"],
+		[Vector3(-4.6, 0, -44.0), "civ"], [Vector3(4.6, 0, -51.0), "civ"],
+		[Vector3(-2.0, 0, -26.0), "civ"], [Vector3(2.4, 0, -34.0), "civ"],
+		[Vector3(-1.6, 0, -47.0), "civ"], [Vector3(1.8, 0, -56.0), "civ"],
 	]
 	var idx := 0
 	for sp in spots:
@@ -490,6 +496,20 @@ func _build_npcs() -> void:
 		var cloth: Material = foe_cloth if kind == "foe" else linen[idx % linen.size()]
 		var face: Material = faces[idx % faces.size()]
 		_humanoid(n, skin, cloth, face, head_mesh, rnd, kind == "foe")
+		if pos.z < -23.0 and absf(pos.x) < 3.6:
+			# a walker: the holder moves along the street and the figure bobs on it
+			var holder := Node3D.new()
+			holder.position = pos
+			level.add_child(holder)
+			n.position = Vector3.ZERO
+			holder.add_child(n)
+			holder.set_script(load("res://scripts/walker.gd"))
+			holder.figure = n
+			holder.speed = 0.9 + float(idx % 3) * 0.25
+			holder.dir = -1.0 if idx % 2 == 0 else 1.0
+			npcs.append({"node": n, "kind": kind})
+			idx += 1
+			continue
 		level.add_child(n)
 		npcs.append({"node": n, "kind": kind})
 		idx += 1
@@ -512,6 +532,51 @@ func _build_props() -> void:
 	# palms outside the walls
 	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
 		_palm(pos)
+
+# the street outside the gate: mudbrick houses, stalls and palms along a packed-earth road
+func _build_street() -> void:
+	var earth := _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.18, Color(0.84, 0.75, 0.62))
+	_box(Vector3(0, -0.02, -47.0), Vector3(15.0, 0.1, 50.0), earth, false)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(s * 7.9, 0.08, -47.0), Vector3(0.9, 0.2, 50.0), m_floor, false)
+	var slots := [-26.0, -33.0, -40.0, -47.0, -54.0, -61.0]
+	for s in [-1.0, 1.0]:
+		for i in slots.size():
+			var z: float = slots[i]
+			var w: float = 6.4 + float((i * 7) % 3) * 0.7
+			var d: float = 6.6
+			var h: float = 3.5 + float((i * 5) % 3) * 0.55
+			var x: float = s * (9.3 + d * 0.5)
+			_box(Vector3(x, h * 0.5, z), Vector3(d, h, w), m_wall)
+			_box(Vector3(x, h + 0.2, z), Vector3(d + 0.35, 0.4, w + 0.35), m_wall, false)
+			_box(Vector3(x - s * (d * 0.5 + 0.07), 1.05, z), Vector3(0.16, 2.1, 1.25), m_dark, false)
+			_box(Vector3(x - s * (d * 0.5 + 0.07), 2.55, z + w * 0.27), Vector3(0.14, 0.75, 0.85), m_dark, false)
+			if i % 3 == 1:
+				_box(Vector3(x, h + 1.55, z), Vector3(d * 0.72, 3.0, w * 0.62), m_wall)
+				_box(Vector3(x, h + 3.15, z), Vector3(d * 0.78, 0.28, w * 0.68), m_wall, false)
+				_box(Vector3(x - s * (d * 0.36 + 0.06), h + 1.9, z), Vector3(0.14, 1.0, 0.8), m_dark, false)
+	# market stalls down the road
+	var stalls := [[-1.0, -30.0, 0], [1.0, -37.0, 1], [-1.0, -44.0, 2], [1.0, -51.0, 1], [-1.0, -58.0, 0]]
+	for st in stalls:
+		var sx: float = float(st[0]) * 6.1
+		var sz: float = float(st[1])
+		for px in [-1.0, 1.0]:
+			for pz in [-1.0, 1.0]:
+				_box(Vector3(sx + px * 1.15, 1.05, sz + pz * 1.15), Vector3(0.13, 2.1, 0.13), m_dark, false)
+		var canopy: Material = [m_red, m_blue, m_gold][int(st[2])]
+		_box(Vector3(sx, 2.2, sz), Vector3(2.9, 0.09, 2.9), canopy, false)
+		_box(Vector3(sx, 0.5, sz), Vector3(2.4, 0.9, 1.0), m_wall)
+		for b in 3:
+			_cyl(Vector3(sx - 0.75 + float(b) * 0.75, 1.05, sz), 0.21, 0.32, m_gold, false)
+	# jars and fire baskets along the kerbs
+	for z in [-28.0, -35.5, -42.0, -49.5, -56.0, -63.0]:
+		for s in [-1.0, 1.0]:
+			_cyl(Vector3(s * 8.6, 0.36, z), 0.3, 0.72, m_wall)
+			_cyl(Vector3(s * 8.6 + 0.55, 0.24, z + 0.5), 0.24, 0.48, m_wall)
+	_palm(Vector3(-8.4, 0, -24.5))
+	_palm(Vector3(8.4, 0, -33.5))
+	_palm(Vector3(-8.4, 0, -46.5))
+	_palm(Vector3(8.4, 0, -59.5))
 
 func _palm(base: Vector3) -> void:
 	var h := 7.0
