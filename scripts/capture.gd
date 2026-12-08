@@ -938,68 +938,83 @@ func _do_bed() -> void:
 	var env: Environment = get_viewport().world_3d.environment
 	if env != null:
 		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color(0.012, 0.010, 0.008)
+		env.background_color = Color(0.010, 0.009, 0.008)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.10, 0.09, 0.08)
-		env.ambient_light_energy = 0.35
-	var mud := Color(0.20, 0.15, 0.10)
-	var wood := Color(0.15, 0.10, 0.06)
-	var linen := Color(0.62, 0.60, 0.53)
-	# chamber shell
-	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, -0.1, 0))
-	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.5, -2.9))
-	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(-2.9, 1.5, 0))
-	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(2.9, 1.5, 0))
-	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 3.0, 0))
-	# bed
+		env.ambient_light_energy = 0.22
+	var mud := Color(0.17, 0.13, 0.09)
+	var wood := Color(0.13, 0.09, 0.06)
+	var linen := Color(0.60, 0.58, 0.51)
+	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 0.10, 0))
+	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, -2.9))
+	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, 2.9))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(-2.9, 1.7, 0))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(2.9, 1.7, 0))
 	_boxmesh(Vector3(1.05, 0.34, 2.20), wood, Vector3(0, 0.17, -0.10))
-	_boxmesh(Vector3(1.00, 0.16, 2.10), Color(0.55, 0.53, 0.46), Vector3(0, 0.42, -0.10))
-	var mtop := 0.50
-	_boxmesh(Vector3(0.46, 0.12, 0.36), linen, Vector3(0, mtop + 0.06, -0.90))
-	# the body, laid on its back, head toward -z
-	var mi := MeshInstance3D.new()
-	mi.mesh = load("res://assets/father/mh_head.obj")
+	_boxmesh(Vector3(1.00, 0.16, 2.10), Color(0.52, 0.50, 0.44), Vector3(0, 0.42, -0.10))
+	_boxmesh(Vector3(0.50, 0.12, 0.36), linen, Vector3(0, 0.56, -0.94))
+	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.635, -0.10))
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
 	skin.uv1_triplanar = true
 	skin.uv1_scale = Vector3(58, 58, 58)
 	skin.roughness = 0.62
-	mi.material_override = skin
-	mi.rotation = Vector3(-PI * 0.5, 0, 0)
-	mi.position = Vector3(0, mtop + 0.135, -0.10)
-	world.add_child(mi)
-	# sheet over the chest down to the feet, head and neck left out
-	_boxmesh(Vector3(0.74, 0.62, 1.75), linen, Vector3(0, mtop + 0.20, 0.05))
-	# warm lamp at the bedside, low and close, so the face sits in its falloff
+	var body := MeshInstance3D.new()
+	body.mesh = load("res://assets/father/mh_torso.obj")
+	body.material_override = skin
+	body.transform = lie
+	world.add_child(body)
+	var cl := MeshInstance3D.new()
+	cl.mesh = _nemes_mesh()
+	var cm := StandardMaterial3D.new()
+	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
+	cm.roughness = 0.88
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cl.material_override = cm
+	cl.transform = lie
+	world.add_child(cl)
+	var bd := MeshInstance3D.new()
+	bd.mesh = load("res://assets/father/mh_beard.obj")
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.56, 0.54, 0.49)
+	bm.roughness = 0.95
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bd.material_override = bm
+	bd.transform = lie
+	world.add_child(bd)
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = load("res://assets/father/bed_sheet.obj")
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = linen
+	smat.roughness = 0.97
+	sheet.material_override = smat
+	world.add_child(sheet)
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.70, 0.40)
-	lamp.light_energy = 1.2
-	lamp.omni_range = 2.4
+	lamp.light_color = Color(1.0, 0.66, 0.34)
+	lamp.light_energy = 1.7
+	lamp.omni_range = 2.6
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(-0.72, 1.30, -1.18)
+	lamp.global_position = Vector3(-0.55, 1.02, -0.92)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.02
 	world.add_child(cam)
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
-	var aim := Vector3(0, mtop + 0.13, -0.62)
 	var shots := [
-		["bed_wide", Vector3(1.12, 1.02, -1.40)],
-		["bed_head", Vector3(0.46, 0.90, -1.58)],
+		["bed_wide", Vector3(1.05, 1.12, -1.62), Vector3(0, 0.72, -0.45)],
+		["bed_head", Vector3(0.62, 1.02, -1.55), Vector3(0, 0.80, -0.95)],
 	]
-	for sh in shots:
-		cam.global_position = sh[1]
-		cam.look_at(Vector3(0, mtop + 0.22, -0.82) if str(sh[0]) == "bed_wide" else Vector3(0, mtop + 0.24, -0.98), Vector3.UP)
+	for shot in shots:
+		cam.global_position = shot[1]
+		cam.look_at(shot[2], Vector3.UP)
 		for k in 8:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
-		print("BED ", sh[0])
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
+		print("BED ", shot[0])
 	get_tree().quit()
-
-
 func _do_newhead() -> void:
 	for k in 20:
 		await get_tree().process_frame
