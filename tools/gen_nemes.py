@@ -1,107 +1,150 @@
-# The father's nemes: cloth over the skull, cut away from the brow down so the
-# whole face is open, with a band across the forehead and lappets falling to the
-# chest. Parametric rings, no sphere, no shards.
+# The father's nemes.
+# The cap is the skull itself: every vertex of the head is pushed out along its
+# own normal by 15 mm and the faces inside the face opening are dropped, so the
+# cloth cannot float, cannot be too big and cannot leave a gap.
+# The lappets are lofted rings falling past the jaw onto the chest.
+# UVs are cylindrical (U around the head, V up it), so the bands in the texture
+# wrap the cloth as rings instead of checking.
 import math
 
-CX, CZ = 0.0, 0.02          # skull axis in head-local coords
-OUT = 0.014                 # cloth clearance over the skull
+CX, CZ = 0.0, 0.02
+PUSH = 0.015
+V0, VSPAN = 0.50, 0.42
+
+def uv_of(p):
+    u = (math.atan2(p[0] - CX, p[2] - CZ) / (2 * math.pi) + 0.5) * 2.0
+    v = (p[1] - V0) / VSPAN
+    return (u, v)
+
+# ---- the head mesh ----
+V = []
+F = []
+for ln in open('assets/father/mh_head.obj'):
+    q = ln.split()
+    if not q:
+        continue
+    if q[0] == 'v':
+        V.append((float(q[1]), float(q[2]), float(q[3])))
+    elif q[0] == 'f':
+        F.append([int(t.split('/')[0]) - 1 for t in q[1:]])
+
+nrm = [[0.0, 0.0, 0.0] for _ in V]
+for f in F:
+    for i in range(1, len(f) - 1):
+        a, b, c = V[f[0]], V[f[i]], V[f[i + 1]]
+        u1 = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        u2 = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        n = (u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0])
+        for idx in f:
+            nrm[idx][0] += n[0]; nrm[idx][1] += n[1]; nrm[idx][2] += n[2]
+
+def norm(v):
+    l = math.sqrt(sum(c * c for c in v)) or 1.0
+    return (v[0] / l, v[1] / l, v[2] / l)
+
+N = [norm(n) for n in nrm]
+P = [(V[i][0] + N[i][0] * PUSH, V[i][1] + N[i][1] * PUSH, V[i][2] + N[i][2] * PUSH) for i in range(len(V))]
+
+def centroid(f):
+    n = len(f)
+    return (sum(V[i][0] for i in f) / n, sum(V[i][1] for i in f) / n, sum(V[i][2] for i in f) / n)
+
+def in_opening(c):
+    # the face opening: front of the head from the hairline down, between the temples
+    if c[1] >= 0.868:
+        return False
+    if c[2] <= 0.030:
+        return False
+    return abs(c[0]) < 0.090
+
+cap_faces = [f for f in F if centroid(f)[1] > 0.700 and not in_opening(centroid(f))]
+
+# ---- emit ----
+out_v = []
+out_vt = []
+out_vn = []
+out_f = []
+
+def emit_face(f, pos, uv, no):
+    base = len(out_v) + 1
+    for i in f:
+        out_v.append(pos[i])
+        out_vt.append(uv[i])
+        out_vn.append(no[i])
+    idx = list(range(base, base + len(f)))
+    out_f.append('f ' + ' '.join('%d/%d/%d' % (i, i, i) for i in idx))
+
+for f in cap_faces:
+    emit_face(f, P, [uv_of(P[i]) for i in range(len(P))], N)
+cap_verts = len(out_v)
+
+# ---- lappets: rings falling past the jaw onto the chest ----
 SEG = 28
 
 def ring(y, r, a0, a1, n=SEG, dz=0.0):
     pts = []
     for i in range(n + 1):
         a = math.radians(a0 + (a1 - a0) * i / n)
-        pts.append((CX + (r + OUT) * math.sin(a), y, CZ + dz + (r + OUT) * math.cos(a)))
+        pts.append((CX + (r + PUSH) * math.sin(a), y, CZ + dz + (r + PUSH) * math.cos(a)))
     return pts
 
-def strip(rows):
-    verts = []
-    faces = []
+def skull_r(y, tol=0.010):
+    rr = [math.hypot(v[0] - CX, v[2] - CZ) for v in V if abs(v[1] - y) < tol]
+    return (max(rr) if rr else 0.05) + 0.002
+
+def add_strip(rows):
     n = len(rows[0])
-    for row in rows:
-        verts.extend(row)
+    base = len(out_v)
+    flat = [p for row in rows for p in row]
+    for p in flat:
+        out_v.append(p)
+        out_vt.append(uv_of(p))
+    # normals from the strip itself
+    acc = [[0.0, 0.0, 0.0] for _ in flat]
     for k in range(len(rows) - 1):
         for i in range(n - 1):
-            a = k * n + i + 1
-            faces.append((a, a + 1, a + n + 1))
-            faces.append((a, a + n + 1, a + n))
-    return verts, faces
+            a = k * n + i
+            b, c, d = a + 1, a + n + 1, a + n
+            tri = [(a, b, c), (a, c, d)]
+            for t in tri:
+                A, B, C = flat[t[0]], flat[t[1]], flat[t[2]]
+                u1 = (B[0] - A[0], B[1] - A[1], B[2] - A[2])
+                u2 = (C[0] - A[0], C[1] - A[1], C[2] - A[2])
+                nn = (u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0])
+                for idx in t:
+                    acc[idx][0] += nn[0]; acc[idx][1] += nn[1]; acc[idx][2] += nn[2]
+    for a in acc:
+        out_vn.append(norm(a))
+    for k in range(len(rows) - 1):
+        for i in range(n - 1):
+            a = base + k * n + i + 1
+            b = a + 1
+            c = a + n + 1
+            d = a + n
+            out_f.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (a, a, a, b, b, b, c, c, c))
+            out_f.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (a, a, a, c, c, c, d, d, d))
 
-verts = []
-faces = []
-
-def add(rows):
-    v, f = strip(rows)
-    off = len(verts)
-    verts.extend(v)
-    faces.extend([(a + off, b + off, c + off) for a, b, c in f])
-
-# cap over the skull, closed all the way round, sized off the actual skull so it
-# sits outside the head instead of sinking into it
-SK = []
-for ln in open('assets/father/mh_head.obj'):
-    q = ln.split()
-    if q and q[0] == 'v':
-        SK.append((float(q[1]), float(q[2]), float(q[3])))
-
-def skull_r(y, tol=0.008):
-    rr = [math.hypot(v[0] - CX, v[2] - CZ) for v in SK if abs(v[1] - y) < tol]
-    return max(rr) + 0.006 if rr else 0.05
-
-CAP = [0.930, 0.918, 0.904, 0.890, 0.878]
-add([ring(y, skull_r(y), 0, 360) for y in CAP])
-# the band across the forehead: a second ring just under the cap edge
-add([
-    ring(0.878, skull_r(0.878), 0, 360),
-    ring(0.858, skull_r(0.858) + 0.004, 0, 360),
+R0 = skull_r(0.856) + 0.004
+add_strip([
+    ring(0.905, skull_r(0.905) + 0.006, 58, 126),
+    ring(0.762, R0 + 0.008, 58, 126, dz=0.010),
+    ring(0.678, R0 + 0.014, 58, 126, dz=0.026),
+    ring(0.598, R0 + 0.018, 58, 126, dz=0.046),
+    ring(0.520, R0 + 0.022, 58, 126, dz=0.068),
 ])
-# lappets falling past the jaw toward the chest, face left open between them
-add([
-    ring(0.858, skull_r(0.858) + 0.004, 52, 132),
-    ring(0.760, 0.114, 52, 132, dz=0.014),
-    ring(0.672, 0.126, 52, 132, dz=0.038),
-    ring(0.586, 0.134, 52, 132, dz=0.070),
-    ring(0.508, 0.140, 52, 132, dz=0.100),
-])
-add([
-    ring(0.858, skull_r(0.858) + 0.004, 228, 308),
-    ring(0.760, 0.114, 228, 308, dz=0.014),
-    ring(0.672, 0.126, 228, 308, dz=0.038),
-    ring(0.586, 0.134, 228, 308, dz=0.070),
-    ring(0.508, 0.140, 228, 308, dz=0.100),
-])
-# the back of the cloth, down over the nape
-add([
-    ring(0.858, skull_r(0.858) + 0.004, 130, 230),
-    ring(0.750, 0.120, 130, 230),
-    ring(0.686, 0.132, 130, 230),
+add_strip([
+    ring(0.905, skull_r(0.905) + 0.006, 228, 302),
+    ring(0.762, R0 + 0.008, 228, 302, dz=0.010),
+    ring(0.678, R0 + 0.014, 228, 302, dz=0.026),
+    ring(0.598, R0 + 0.018, 228, 302, dz=0.046),
+    ring(0.520, R0 + 0.022, 228, 302, dz=0.068),
 ])
 
-nrm = [[0.0, 0.0, 0.0] for _ in verts]
-def sub(u, v): return (u[0] - v[0], u[1] - v[1], u[2] - v[2])
-def cross(u, v): return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
-for f in faces:
-    A, B, C = verts[f[0] - 1], verts[f[1] - 1], verts[f[2] - 1]
-    n = cross(sub(B, A), sub(C, A))
-    for idx in f:
-        nrm[idx - 1][0] += n[0]; nrm[idx - 1][1] += n[1]; nrm[idx - 1][2] += n[2]
-
-# uv: u around the cloth, v along the fall, so stripes follow the cloth
-uvs = []
-for p in verts:
-    u = (math.atan2(p[0] - CX, p[2] - CZ) / (2 * math.pi)) + 0.5
-    uvs.append((u * 2.0, (p[1] - 0.58) * 2.6))
-
-out = ['g nemes', 's 1']
-for v in verts:
-    out.append('v %.5f %.5f %.5f' % v)
-for t in uvs:
-    out.append('vt %.4f %.4f' % t)
-for n_ in nrm:
-    l = math.sqrt(sum(c * c for c in n_)) or 1.0
-    out.append('vn %.4f %.4f %.4f' % (n_[0] / l, n_[1] / l, n_[2] / l))
-for f in faces:
-    out.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (f[0], f[0], f[0], f[1], f[1], f[1], f[2], f[2], f[2]))
-open('assets/father/mh_nemes.obj', 'w').write('\n'.join(out) + '\n')
-print('nemes verts', len(verts), 'faces', len(faces),
-      'y %.3f..%.3f' % (min(v[1] for v in verts), max(v[1] for v in verts)))
+lines = ['g nemes', 's 1']
+lines += ['v %.5f %.5f %.5f' % p for p in out_v]
+lines += ['vt %.4f %.4f' % t for t in out_vt]
+lines += ['vn %.4f %.4f %.4f' % n for n in out_vn]
+lines += out_f
+open('assets/father/mh_nemes.obj', 'w').write('\n'.join(lines) + '\n')
+print('nemes verts', len(out_v), 'faces', len(out_f), 'cap faces', len(cap_faces),
+      'y %.3f..%.3f' % (min(p[1] for p in out_v), max(p[1] for p in out_v)))
