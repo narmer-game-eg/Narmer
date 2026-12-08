@@ -123,6 +123,41 @@ static func _attach(skel: Skeleton3D, bone: String, n: Node3D) -> bool:
 	ba.add_child(n)
 	return true
 
+static func _bands_mat(cols: Array, per: int) -> StandardMaterial3D:
+	# horizontal bead rows: each colour gets `per` pixel rows, repeating down the cylinder
+	var rows: int = cols.size() * per
+	var img := Image.create(16, rows, false, Image.FORMAT_RGB8)
+	for y in rows:
+		var c: Color = cols[int(float(y) / float(per)) % cols.size()]
+		for x in 16:
+			# bead gaps: darken every fourth column so the rows read as beads
+			var d: float = 0.72 if x % 4 == 0 else 1.0
+			img.set_pixel(x, y, Color(c.r * d, c.g * d, c.b * d))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.45
+	m.metallic = 0.35
+	m.texture_repeat = true
+	return m
+
+static func _pleat_mat(a: Color, b: Color, pleats: int) -> StandardMaterial3D:
+	# fine vertical pleats around the kilt, light and shadow side by side
+	var w: int = pleats * 4
+	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
+	for x in w:
+		var ph: int = x % 4
+		var c: Color = a if ph < 2 else b
+		if ph == 0:
+			c = c.lerp(b, 0.4)
+		for y in 8:
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.9
+	return m
+
 static func _box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -165,6 +200,11 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var coarse_dark := _mat(Color(0.48, 0.41, 0.29), 0.96, 0.0)
 	var linen := _mat(Color(0.90, 0.87, 0.78), 0.92, 0.0)
 	var linen_dark := _mat(Color(0.80, 0.76, 0.66), 0.92, 0.0)
+	var pleat := _pleat_mat(Color(0.96, 0.93, 0.84), Color(0.80, 0.76, 0.64), 36)
+	var pleat_apron := _pleat_mat(Color(0.97, 0.94, 0.86), Color(0.82, 0.78, 0.66), 10)
+	var bead_cols := [Color(0.80, 0.62, 0.26), Color(0.10, 0.30, 0.50), Color(0.62, 0.14, 0.10), Color(0.16, 0.55, 0.50)]
+	var beads := _bands_mat(bead_cols, 3)
+	var lapis := _mat(Color(0.10, 0.22, 0.52), 0.35, 0.2)
 	var gold := _mat(Color(0.80, 0.62, 0.26), 0.34, 0.75)
 	var blue := _mat(Color(0.10, 0.21, 0.38), 0.62, 0.0)
 	var red := _mat(Color(0.45, 0.11, 0.09), 0.75, 0.0)
@@ -249,13 +289,22 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Hips", hips):
 		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
 		# swinging thigh never breaks through the cloth
-		_cyl(hips, Vector3(0, -14.5, 0), 21.5, 30.0, 35.0, linen, 22)
+		_cyl(hips, Vector3(0, -14.5, 0), 21.5, 30.0, 35.0, pleat, 36)
 		_cyl(hips, Vector3(0, 2.0, 0), 23.0, 23.0, 8.0, gold, 20)
 		_box(hips, Vector3(0, -2.0, -21.5), Vector3(12.0, 14.0, 4.0), gold)
 		_cyl(hips, Vector3(0, -32.5, 0), 31.0, 30.0, 4.0, linen_dark, 22)
 		# pleated apron panel down the front of the kilt
-		var apron := _box(hips, Vector3(0, -17.0, -24.5), Vector3(15.0, 30.0, 5.0), linen_dark)
-		apron.rotation.x = 0.10
+		var apron := _box(hips, Vector3(0, -16.0, -27.0), Vector3(17.0, 32.0, 4.0), pleat_apron)
+		apron.rotation.x = 0.16
+		for ex in [-8.6, 8.6]:
+			var edge := _box(hips, Vector3(ex, -16.0, -27.0), Vector3(1.4, 32.5, 4.6), gold)
+			edge.rotation.x = 0.16
+		# belt: wide gold band with a lapis buckle plate and two rows of studs
+		_box(hips, Vector3(0, -2.0, -23.6), Vector3(13.0, 11.0, 2.4), lapis)
+		_box(hips, Vector3(0, -2.0, -24.9), Vector3(8.0, 7.0, 0.8), gold)
+		for sx2 in [-1.0, 1.0]:
+			for sy2 in [-2.0, 6.0]:
+				_box(hips, Vector3(sx2 * 4.8, sy2 - 2.0, -24.9), Vector3(1.8, 1.8, 0.8), gold)
 		# thin gold hem on the apron
 		_box(hips, Vector3(0, -30.0, -26.4), Vector3(14.0, 2.0, 2.0), gold)
 		# red sash hanging at the left hip
@@ -272,51 +321,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
-		var collar := MeshInstance3D.new()
-		var cm2 := CylinderMesh.new()
-		cm2.top_radius = 8.5
-		cm2.bottom_radius = 21.0
-		cm2.height = 9.0
-		cm2.radial_segments = 24
-		collar.mesh = cm2
-		collar.material_override = gold
-		collar.position = Vector3(0, 6.5, 1.5)
-		collar.scale = Vector3(1.0, 1.0, 0.9)
-		chest.add_child(collar)
-		var band := MeshInstance3D.new()
-		var cm3 := CylinderMesh.new()
-		cm3.top_radius = 13.5
-		cm3.bottom_radius = 19.0
-		cm3.height = 5.0
-		cm3.radial_segments = 24
-		band.mesh = cm3
-		band.material_override = blue
-		band.position = Vector3(0, 4.0, 1.0)
-		band.scale = Vector3(1.0, 1.0, 0.9)
-		chest.add_child(band)
-		# usekh collar: red and gold rings stacked below the blue band
-		var cm4 := CylinderMesh.new()
-		cm4.top_radius = 15.5
-		cm4.bottom_radius = 20.5
-		cm4.height = 4.0
-		cm4.radial_segments = 24
-		var ring_r := MeshInstance3D.new()
-		ring_r.mesh = cm4
-		ring_r.material_override = red
-		ring_r.position = Vector3(0, 1.2, 1.0)
-		ring_r.scale = Vector3(1.0, 1.0, 0.9)
-		chest.add_child(ring_r)
-		var cm5 := CylinderMesh.new()
-		cm5.top_radius = 18.0
-		cm5.bottom_radius = 22.0
-		cm5.height = 3.0
-		cm5.radial_segments = 24
-		var ring_g := MeshInstance3D.new()
-		ring_g.mesh = cm5
-		ring_g.material_override = gold
-		ring_g.position = Vector3(0, -1.4, 1.0)
-		ring_g.scale = Vector3(1.0, 1.0, 0.9)
-		chest.add_child(ring_g)
+		# wide usekh collar: a beaded cone in gold, lapis, carnelian and turquoise rows
+		var ucone := _cyl(chest, Vector3(0, 3.0, 1.2), 9.5, 22.5, 13.0, beads, 28)
+		ucone.scale = Vector3(1.0, 1.0, 0.92)
+		var urim := _cyl(chest, Vector3(0, -3.4, 1.2), 22.8, 23.2, 1.6, gold, 28)
+		urim.scale = Vector3(1.0, 1.0, 0.92)
+		# falcon-head terminals where the collar meets the shoulders
+		for fx in [-1.0, 1.0]:
+			_box(chest, Vector3(fx * 17.0, 4.0, -2.0), Vector3(4.0, 5.0, 2.4), gold)
 	wardrobe["royal"].append(chest)
 
 	var head := Node3D.new()
