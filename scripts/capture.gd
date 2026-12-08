@@ -853,11 +853,10 @@ func _do_bare() -> void:
 		env.ambient_light_color = Color(0.16, 0.13, 0.11)
 		env.ambient_light_energy = 0.35
 	var mi := MeshInstance3D.new()
-	mi.mesh = load("res://assets/father/mh_head.obj")
+	mi.mesh = load("res://assets/father/mh_head_vc.obj")
 	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
-	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(58, 58, 58)
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	world.add_child(mi)
@@ -907,9 +906,8 @@ func _do_nemes() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/father/mh_head.obj")
 	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
-	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(58, 58, 58)
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	mi.position = Vector3(0, 0, 13)
@@ -1040,12 +1038,11 @@ func _do_bed() -> void:
 	# the body, the headcloth and the beard share one lying transform
 	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.635, -0.10))
 	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
-	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(58, 58, 58)
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	var body := MeshInstance3D.new()
-	body.mesh = load("res://assets/father/mh_torso.obj")
+	body.mesh = load("res://assets/father/mh_torso_vc.obj")
 	body.material_override = skin
 	body.transform = lie
 	body.visible = OS.get_environment("NOBODY") == ""
@@ -1131,7 +1128,9 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_face", Vector3(0.30, 0.96, -1.34), Vector3(0, 0.805, -0.90), 36.0],
+		["bed_face", Vector3(0.26, 1.02, -1.34), Vector3(0, 0.800, -0.90), 34.0],
+		["bed_side", Vector3(0.86, 0.84, -0.92), Vector3(0, 0.800, -0.90), 34.0],
+		["bed_close", Vector3(0.16, 1.00, -1.22), Vector3(0, 0.790, -0.92), 26.0],
 	]
 	for shot in shots:
 		cam.fov = shot[3]
@@ -1159,9 +1158,8 @@ func _do_newhead() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = load("res://assets/father/mh_head.obj")
 	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
-	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(58, 58, 58)
+	skin.vertex_color_use_as_albedo = true
+	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	mi.position = Vector3(0, 0, 13)
