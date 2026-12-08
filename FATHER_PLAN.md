@@ -30,3 +30,8 @@ Next run, in order:
 3. Build the bed shot: bed, pillow, sheet, dark room, one lamp. Shoot it with CAPTURE=lamp style
    lighting and report it to the parent.
 4. If it still does not read as an old man, say so and fall back to a face in shadow.
+
+## Added scope (noted 10:03 PM, not started)
+- Markets and houses as decoration for the city and the kingdom, so both read as lived-in places rather than empty streets.
+- The hall with the king's palace stairs, set apart from the common people: the palace approach is not shared with the town.
+- Order: after the father's bed shot. Nothing here is started, and nothing here touches the release.
