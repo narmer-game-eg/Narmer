@@ -40,8 +40,8 @@ for s in range(NS):
     else:
         top = MT + 0.006
         a = 0.10
-    a = min(a, 0.22)
-    top = min(max(top, MT + 0.010), 0.800)
+    a = min(a, 0.46)
+    top = min(max(top, MT + 0.010), 1.020)
     row = []
     # left flank: mattress edge up to the body side
     for i in range(NC):

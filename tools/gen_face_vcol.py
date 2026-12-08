@@ -4,7 +4,7 @@
 import math
 import sys
 
-BASE = (0.615, 0.442, 0.320)
+BASE = (0.648, 0.478, 0.356)
 
 def smooth(t):
     return t * t * (3.0 - 2.0 * t)
@@ -23,27 +23,27 @@ def paint(x, y, z):
     ax = abs(x)
     front = z > 0.055
     shade = 0.0
-    shade -= 0.16 * band(ax, 0.062, 0.105, 0.012) * band(y, 0.795, 0.875, 0.02)
-    shade -= 0.13 * band(y, 0.60, 0.675, 0.02)
-    shade += 0.10 * band(ax, 0.030, 0.062, 0.012) * band(y, 0.735, 0.775, 0.012)
-    shade += 0.06 * band(ax, 0.0, 0.022, 0.008) * band(y, 0.745, 0.790, 0.012)
-    shade -= 0.09 * band(ax, 0.014, 0.058, 0.010) * band(y, 0.760, 0.782, 0.006)
+    shade -= 0.24 * band(ax, 0.058, 0.108, 0.012) * band(y, 0.795, 0.878, 0.02)
+    shade -= 0.20 * band(y, 0.598, 0.678, 0.02)
+    shade += 0.15 * band(ax, 0.030, 0.064, 0.012) * band(y, 0.735, 0.775, 0.012)
+    shade += 0.10 * band(ax, 0.0, 0.024, 0.008) * band(y, 0.745, 0.792, 0.012)
+    shade -= 0.14 * band(ax, 0.014, 0.058, 0.010) * band(y, 0.758, 0.783, 0.006)
     for cy in (0.836, 0.852, 0.868):
-        shade -= 0.07 * band(ax, 0.0, 0.070, 0.010) * band(y, cy, cy + 0.004, 0.0025)
+        shade -= 0.10 * band(ax, 0.0, 0.070, 0.010) * band(y, cy, cy + 0.004, 0.0025)
     for cy in (0.775, 0.784, 0.793):
-        shade -= 0.08 * band(ax, 0.050, 0.072, 0.006) * band(y, cy, cy + 0.003, 0.002)
+        shade -= 0.11 * band(ax, 0.050, 0.072, 0.006) * band(y, cy, cy + 0.003, 0.002)
     r += shade * 0.55; g += shade * 0.42; b += shade * 0.34
     brow = 0.0
-    t = (ax - 0.012) / (0.064 - 0.012)
+    t = (ax - 0.014) / (0.062 - 0.014)
     if 0.0 < t < 1.0:
-        yc = 0.8055 + 0.0052 * math.sin(math.pi * t)
-        half = 0.0032 + 0.0050 * math.sin(math.pi * t)
+        yc = 0.8038 + 0.0088 * math.sin(math.pi * min(1.0, t * 0.92))
+        half = 0.0016 + 0.0026 * math.sin(math.pi * min(1.0, t * 0.95))
         d = abs(y - yc) / half
         if d < 1.0:
-            along = min(1.0, min(t, 1.0 - t) / 0.18)
+            along = min(1.0, min(t, 1.0 - t) / 0.16)
             brow = (1.0 - d * d) * along
     if front and brow > 0:
-        k = 0.84 * brow
+        k = 0.84 * brow * (0.42 + 0.58 * min(1.0, t / 0.5))
         r = r * (1 - k) + 0.16 * k
         g = g * (1 - k) + 0.12 * k
         b = b * (1 - k) + 0.09 * k
@@ -55,13 +55,14 @@ def paint(x, y, z):
         r = r * (1 - k) + 0.12 * k
         g = g * (1 - k) + 0.09 * k
         b = b * (1 - k) + 0.08 * k
-    lip = band(ax, 0.0, 0.030, 0.006) * band(y, 0.696, 0.718, 0.004)
+    lip = band(ax, 0.0, 0.029, 0.006) * band(y, 0.699, 0.716, 0.004)
     if front and lip > 0:
-        r = r * (1 - lip) + 0.48 * lip
-        g = g * (1 - lip) + 0.29 * lip
-        b = b * (1 - lip) + 0.27 * lip
-        part = band(ax, 0.0, 0.028, 0.005) * band(y, 0.7065, 0.7085, 0.0012)
-        r -= 0.30 * part; g -= 0.24 * part; b -= 0.22 * part
+        lipk = 0.34 * lip
+        r = r * (1 - lipk) + 0.47 * lipk
+        g = g * (1 - lipk) + 0.33 * lipk
+        b = b * (1 - lipk) + 0.30 * lipk
+        part = band(ax, 0.0, 0.027, 0.005) * band(y, 0.7072, 0.7082, 0.0007)
+        r -= 0.17 * part; g -= 0.14 * part; b -= 0.12 * part
     warm = band(ax, 0.020, 0.060, 0.014) * band(y, 0.735, 0.775, 0.014)
     r += 0.05 * warm; b += 0.02 * warm
     return (max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b)))
