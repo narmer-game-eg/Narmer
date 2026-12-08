@@ -22,9 +22,23 @@ func _box(size: Vector3, col: Color, pos: Vector3, rough: float = 0.95) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.roughness = rough
+	# the room is a shell of thin boxes seen from inside: without this the inner
+	# faces are culled and the court wall behind shows through the walls
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.material_override = mat
 	m.position = pos
 	add_child(m)
+
+func _solid(size: Vector3, pos: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := BoxShape3D.new()
+	s.size = size
+	c.shape = s
+	b.add_child(c)
+	b.position = pos
+	add_child(b)
+
 
 func _build_room() -> void:
 	var mud := Color(0.045, 0.034, 0.024)
@@ -38,6 +52,35 @@ func _build_room() -> void:
 	_box(Vector3(0.2, 3.0, 2.1), mud, Vector3(2.9, 1.7, 1.95))
 	_box(Vector3(0.2, 1.1, 1.8), mud, Vector3(2.9, 2.45, 0))
 	_box(Vector3(6.0, 0.2, 6.0), wood, Vector3(0, 3.2, 0))
+	# the room is a real room: its shell stops the player
+	_solid(Vector3(6.0, 0.2, 6.0), Vector3(0, 0.10, 0))
+	_solid(Vector3(6.0, 3.0, 0.2), Vector3(0, 1.7, -2.9))
+	_solid(Vector3(0.2, 3.0, 6.0), Vector3(-2.9, 1.7, 0))
+	_solid(Vector3(6.0, 3.0, 0.2), Vector3(0, 1.7, 2.9))
+	_solid(Vector3(0.2, 3.0, 2.1), Vector3(2.9, 1.7, -1.95))
+	_solid(Vector3(0.2, 3.0, 2.1), Vector3(2.9, 1.7, 1.95))
+	_solid(Vector3(0.2, 1.1, 1.8), Vector3(2.9, 2.45, 0))
+	# a stone threshold at the doorway, sloping from the court floor up into the room
+	var th := MeshInstance3D.new()
+	var tb := BoxMesh.new()
+	tb.size = Vector3(0.95, 0.05, 1.8)
+	th.mesh = tb
+	var tmat := StandardMaterial3D.new()
+	tmat.albedo_color = Color(0.20, 0.19, 0.17)
+	tmat.roughness = 0.95
+	th.material_override = tmat
+	th.position = Vector3(3.25, 0.155, 0)
+	th.rotation_degrees = Vector3(0, 0, -5.5)
+	add_child(th)
+	var thb := StaticBody3D.new()
+	var thc := CollisionShape3D.new()
+	var ths := BoxShape3D.new()
+	ths.size = Vector3(0.95, 0.05, 1.8)
+	thc.shape = ths
+	thb.add_child(thc)
+	thb.position = th.position
+	thb.rotation_degrees = Vector3(0, 0, -5.5)
+	add_child(thb)
 
 func _build_bed() -> void:
 	var wood := Color(0.055, 0.034, 0.020)
@@ -80,8 +123,10 @@ func _build_figure() -> void:
 	var cl := MeshInstance3D.new()
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
-	cm.albedo_texture = load("res://assets/father/T_NemesBands.png")
-	cm.roughness = 0.88
+	# one plain pale cloth. no bands, no stripes: at game distance the headcloth
+	# only has to read as a warm off-white shape that takes the lamp like the sheet.
+	cm.albedo_color = Color(0.615, 0.585, 0.525)
+	cm.roughness = 0.95
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cl.material_override = cm
 	cl.transform = lie
@@ -113,8 +158,8 @@ func _build_furniture() -> void:
 	_box(Vector3(0.64, 0.05, 0.42), wood, Vector3(0.0, 0.36, 1.42))
 	_box(Vector3(0.62, 0.03, 0.40), Color(0.55, 0.42, 0.18), Vector3(0.0, 0.33, 1.42))
 	# the lamp itself: a tall clay stand with a bowl of oil, so the light has a source
-	_box(Vector3(0.06, 1.02, 0.06), clay, Vector3(0.50, 0.50, -1.05))
-	_box(Vector3(0.22, 0.03, 0.22), clay, Vector3(0.50, 0.02, -1.05))
+	_box(Vector3(0.06, 1.00, 0.06), clay, Vector3(0.86, 0.50, -0.86))
+	_box(Vector3(0.22, 0.03, 0.22), clay, Vector3(0.86, 0.02, -0.86))
 	var bowl := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.height = 0.09
@@ -126,7 +171,7 @@ func _build_furniture() -> void:
 	bmat.albedo_color = clay
 	bmat.roughness = 0.9
 	bowl.material_override = bmat
-	bowl.position = Vector3(0.50, 1.08, -1.05)
+	bowl.position = Vector3(0.86, 1.02, -0.86)
 	add_child(bowl)
 	var flame := MeshInstance3D.new()
 	var sph := SphereMesh.new()
@@ -139,24 +184,24 @@ func _build_furniture() -> void:
 	fmat.emission = Color(1.0, 0.66, 0.28)
 	fmat.emission_energy_multiplier = 2.2
 	flame.material_override = fmat
-	flame.position = Vector3(0.50, 1.15, -1.05)
+	flame.position = Vector3(0.86, 1.08, -0.86)
 	add_child(flame)
 
 
 func _build_lamp() -> void:
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.70, 0.42)
-	lamp.light_energy = 1.15
+	lamp.light_energy = 1.02
 	lamp.omni_range = 4.6
 	lamp.omni_attenuation = 0.95
 	lamp.shadow_enabled = true
 	lamp.set("shadow_blur", 2.0)
 	lamp.light_specular = 0.15
 	add_child(lamp)
-	lamp.position = Vector3(0.50, 1.13, -1.05)
+	lamp.position = Vector3(0.86, 1.06, -0.86)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(0.50, 0.62, 0.85)
-	fill.light_energy = 0.17
-	fill.omni_range = 3.2
+	fill.light_energy = 0.14
+	fill.omni_range = 3.6
 	add_child(fill)
-	fill.position = Vector3(-0.34, 0.92, -0.86)
+	fill.position = Vector3(2.30, 1.75, 0.00)

@@ -675,9 +675,17 @@ func _build_deathbed() -> void:
 	var room := Node3D.new()
 	room.name = "Deathbed"
 	room.set_script(load("res://scripts/deathbed.gd"))
-	room.position = Vector3(0, 0, -30.5)
+	# hung off the inside of the north wall, west of the gate, so the doorway opens
+	# straight into the court and the room no longer stands in the middle of the street
+	room.position = Vector3(-14.0, 0, -18.15)
 	room.rotation_degrees = Vector3(0, -90, 0)
 	level.add_child(room)
+	# the doorway seen from the court: a granite frame so it reads as a way in
+	var door_z := -15.21
+	_box(Vector3(-14.0 - 1.06, 1.15, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
+	_box(Vector3(-14.0 + 1.06, 1.15, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
+	_box(Vector3(-14.0, 2.42, door_z), Vector3(2.5, 0.34, 0.34), m_granite, false)
+	_box(Vector3(-14.0, 2.66, door_z), Vector3(2.7, 0.16, 0.40), m_gold, false)
 
 
 func _build_props() -> void:

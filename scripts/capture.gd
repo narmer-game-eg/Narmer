@@ -1216,13 +1216,28 @@ func _do_bedroom() -> void:
 	cam.near = 0.05
 	world.add_child(cam)
 	cam.current = true
+	var room: Node3D = world.level.get_node_or_null("Deathbed")
+	if room != null:
+		print("DBG room at ", room.global_position)
+		for n3 in room.find_children("*", "MeshInstance3D", true, false):
+			var m3 := n3 as MeshInstance3D
+			if m3.mesh == null:
+				continue
+			var a3: AABB = m3.global_transform * m3.get_aabb()
+			if a3.size.x > 2.5 or a3.size.z > 2.5:
+				print("DBG wall ", a3.position, " size ", a3.size)
 	var shots := [
-		["room_door", Vector3(0.0, 1.62, -27.05), Vector3(0.24, 0.95, -30.40)],
-		["room_step", Vector3(0.15, 1.58, -27.95), Vector3(0.20, 0.80, -30.45)],
+		["room_door", Vector3(4.55, 1.62, 0.18), Vector3(0.05, 0.92, -0.42)],
+		["room_step", Vector3(3.30, 1.58, 0.10), Vector3(0.15, 0.80, -0.50)],
 	]
 	for shot in shots:
-		cam.global_position = shot[1]
-		cam.look_at(shot[2], Vector3.UP)
+		var cp: Vector3 = shot[1]
+		var tp: Vector3 = shot[2]
+		if room != null:
+			cp = room.to_global(cp)
+			tp = room.to_global(tp)
+		cam.global_position = cp
+		cam.look_at(tp, Vector3.UP)
 		for k in 12:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
