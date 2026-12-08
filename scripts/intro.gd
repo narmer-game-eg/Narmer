@@ -44,10 +44,25 @@ func _ready() -> void:
 	cam.current = true
 	_show()
 
+var voice: AudioStreamPlayer
+var line_len := LINE_TIME
+
 func _show() -> void:
 	if idx >= LINES.size():
 		_end()
 		return
+	# each line lasts as long as its spoken clip (plus a short breath)
+	line_len = LINE_TIME
+	if voice == null:
+		voice = AudioStreamPlayer.new()
+		voice.volume_db = 2.0
+		add_child(voice)
+	var st = load("res://assets/audio/line%d.wav" % (idx + 1))
+	if st != null and OS.get_environment("CAPTURE") == "":
+		voice.stream = st
+		voice.play()
+	if st != null:
+		line_len = st.get_length() + 0.5
 	if world.hud != null:
 		world.hud.show_line(LINES[idx][0], LINES[idx][1])
 	t = 0.0
@@ -57,7 +72,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	total += delta
-	var k: float = clampf(total / (LINE_TIME * 3.0), 0.0, 1.0)
+	var k: float = clampf(total / 32.0, 0.0, 1.0)
 	cam.global_position = CAM_A.lerp(CAM_B, k)
 	cam.look_at(LOOK, Vector3.UP)
 	var fm = world.father_mouth
@@ -67,7 +82,7 @@ func _process(delta: float) -> void:
 			fm.scale = Vector3(1.0, 0.7 + 1.7 * o, 1.0)
 		else:
 			fm.scale = Vector3(1.0, 1.0, 1.0)
-	if t >= LINE_TIME:
+	if t >= line_len:
 		idx += 1
 		_show()
 

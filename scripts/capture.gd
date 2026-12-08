@@ -150,15 +150,15 @@ func _do_facing() -> void:
 	world.add_child(cam)
 	cam.current = true
 	var i := 0
-	for ax in [Vector2(0, 1), Vector2(0, -1)]:
+	for ax in [Vector2(0, 1), Vector2(1, 1)]:
 		p.global_position = Vector3(0, 0, 6)
 		p.s_dir = Vector2.ZERO
-		p.s_sprint = false
+		p.s_sprint = true
 		for k in 12:
 			await get_tree().process_frame
 		p.snap_camera()
 		p.s_dir = ax
-		for k in 45:
+		for k in 30:
 			await get_tree().process_frame
 		cam.global_position = p.global_position + Vector3(0.0, 1.7, 4.2)
 		cam.look_at(p.global_position + Vector3(0, 1.05, 0), Vector3.UP)
