@@ -1060,7 +1060,7 @@ func _do_bed() -> void:
 	cl.transform = lie
 	world.add_child(cl)
 	var bd := MeshInstance3D.new()
-	bd.mesh = load("res://assets/father/mh_beard_vc.obj")
+	bd.mesh = load("res://assets/father/mh_beard.obj")
 	var bm := StandardMaterial3D.new()
 	bm.vertex_color_use_as_albedo = true
 	bm.albedo_color = Color(1, 1, 1)

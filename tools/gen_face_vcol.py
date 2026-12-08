@@ -55,7 +55,10 @@ def paint(x, y, z):
         r = r * (1 - k) + 0.12 * k
         g = g * (1 - k) + 0.09 * k
         b = b * (1 - k) + 0.08 * k
-    lip = band(ax, 0.0, 0.029, 0.006) * band(y, 0.699, 0.716, 0.004)
+    corner = band(ax, 0.024, 0.034, 0.004) * band(y, 0.697, 0.705, 0.003)
+    if front:
+        shade -= 0.20 * corner
+    lip = band(ax, 0.0, 0.027, 0.006) * band(y, 0.700, 0.714, 0.004)
     if front and lip > 0:
         lipk = 0.34 * lip
         r = r * (1 - lipk) + 0.47 * lipk
@@ -63,6 +66,11 @@ def paint(x, y, z):
         b = b * (1 - lipk) + 0.30 * lipk
         part = band(ax, 0.0, 0.027, 0.005) * band(y, 0.7072, 0.7082, 0.0007)
         r -= 0.17 * part; g -= 0.14 * part; b -= 0.12 * part
+    # soften the folds the old-man mesh carries, so he reads still rather than grinning
+    fold = band(ax, 0.016, 0.046, 0.010) * band(y, 0.704, 0.746, 0.008)
+    shade += 0.13 * fold
+    hollow = band(ax, 0.044, 0.072, 0.010) * band(y, 0.712, 0.748, 0.008)
+    shade += 0.08 * hollow
     warm = band(ax, 0.020, 0.060, 0.014) * band(y, 0.735, 0.775, 0.014)
     r += 0.05 * warm; b += 0.02 * warm
     return (max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b)))
