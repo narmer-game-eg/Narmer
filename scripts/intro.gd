@@ -26,6 +26,10 @@ func _ready() -> void:
 		done = true
 		set_process(false)
 		return
+	# nothing plays until the title screen hands over
+	var menu = world.get_node_or_null("Menu")
+	if menu != null and not menu.started_flag:
+		await menu.started
 	var p = world.player
 	p.scripted = true
 	p.s_dir = Vector2.ZERO

@@ -50,6 +50,11 @@ func _ready() -> void:
 	_build_map_data()
 	_spawn_player()
 	_setup_hud()
+	if OS.get_environment("CAPTURE") == "":
+		var menu := Node.new()
+		menu.set_script(load("res://scripts/menu.gd"))
+		menu.name = "Menu"
+		add_child(menu)
 	var intro := Node.new()
 	intro.set_script(load("res://scripts/intro.gd"))
 	intro.name = "Intro"
