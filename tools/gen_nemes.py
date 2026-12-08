@@ -38,33 +38,33 @@ def add(rows):
 
 # cap over the skull, closed all the way round, down to the brow band
 add([
-    ring(0.924, 0.020, 0, 360),
-    ring(0.912, 0.062, 0, 360),
-    ring(0.892, 0.086, 0, 360),
-    ring(0.868, 0.096, 0, 360),
-    ring(0.845, 0.100, 0, 360),
+    ring(0.926, 0.014, 0, 360),
+    ring(0.916, 0.040, 0, 360),
+    ring(0.906, 0.058, 0, 360),
+    ring(0.896, 0.074, 0, 360),
+    ring(0.885, 0.086, 0, 360),
 ])
 # the band across the forehead: a second ring just under the cap edge
 add([
-    ring(0.845, 0.100, 0, 360),
-    ring(0.812, 0.102, 0, 360),
+    ring(0.885, 0.086, 0, 360),
+    ring(0.858, 0.098, 0, 360),
 ])
 # lappets falling past the jaw toward the chest, face left open between them
 add([
-    ring(0.812, 0.102, 56, 130),
+    ring(0.858, 0.098, 56, 130),
     ring(0.745, 0.118, 56, 130),
     ring(0.672, 0.130, 56, 130),
     ring(0.600, 0.140, 56, 130),
 ])
 add([
-    ring(0.812, 0.102, 230, 304),
+    ring(0.858, 0.098, 230, 304),
     ring(0.745, 0.118, 230, 304),
     ring(0.672, 0.130, 230, 304),
     ring(0.600, 0.140, 230, 304),
 ])
 # the back of the cloth, down over the nape
 add([
-    ring(0.812, 0.102, 130, 230),
+    ring(0.858, 0.098, 130, 230),
     ring(0.750, 0.120, 130, 230),
     ring(0.686, 0.132, 130, 230),
 ])
