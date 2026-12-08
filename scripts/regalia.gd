@@ -220,14 +220,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# nemes lappets: cloth from the band down past the ears, framing the face, so the
 		# crown reads as cloth on a head rather than an open shell on a skull
 		var lap := [
-			Vector2(0.106, 1.848), Vector2(0.110, 1.796), Vector2(0.113, 1.744),
-			Vector2(0.117, 1.694), Vector2(0.123, 1.646), Vector2(0.129, 1.598),
-			Vector2(0.132, 1.556),
+			Vector2(0.104, 1.850), Vector2(0.109, 1.798), Vector2(0.113, 1.746),
+			Vector2(0.118, 1.696), Vector2(0.125, 1.648), Vector2(0.133, 1.600),
+			Vector2(0.140, 1.558),
 		]
 		for side in [1, -1]:
-			var a0: float = deg_to_rad(42.0) * side
-			var a1: float = deg_to_rad(101.0) * side
-			_add_mesh(crown, _lathe(lap, a0, a1, 16, cloth, 1.0, 0.010, 8), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
+			var a0: float = deg_to_rad(34.0) * side
+			var a1: float = deg_to_rad(104.0) * side
+			_add_mesh(crown, _lathe(lap, a0, a1, 18, cloth, 1.0, 0.008, 9), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.096, 1.784), Vector2(0.104, 1.800), Vector2(0.109, 1.818), Vector2(0.109, 1.840), Vector2(0.104, 1.846)]
 		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
