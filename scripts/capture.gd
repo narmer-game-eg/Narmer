@@ -766,10 +766,28 @@ func _do_father() -> void:
 	var shots := [
 		["father_front", Vector3(0.0, 1.05, -3.30)],
 		["father_34", Vector3(1.95, 1.15, -2.70)],
+		["father_head_front", Vector3(0.0, 0.02, -0.62)],
+		["father_head_34", Vector3(0.40, 0.05, -0.48)],
 	]
 	for sh in shots:
-		cam.global_position = base + (sh[1] as Vector3)
-		cam.look_at(base + Vector3(0, 0.95, 0), Vector3.UP)
+		var nm := str(sh[0])
+		var aim := base + Vector3(0, 0.95, 0)
+		var off: Vector3 = sh[1]
+		var fov := 32.0
+		if nm.find("head") >= 0 or nm.find("hand") >= 0:
+			var bi: int = sk.find_bone("Head" if nm.find("head") >= 0 else "hand_r")
+			var bp: Vector3 = base
+			if bi >= 0:
+				bp = (sk.global_transform * sk.get_bone_global_pose(bi)).origin
+			if nm.find("hand") >= 0:
+				aim = bp
+				off = Vector3(-0.16, 0.02, -0.34)
+			else:
+				aim = bp + Vector3(0, 0.055, 0)
+			fov = 22.0
+		cam.global_position = aim + off
+		cam.fov = fov
+		cam.look_at(aim, Vector3.UP)
 		for k in 8:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
