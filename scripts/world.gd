@@ -414,13 +414,19 @@ func _build_parkour() -> void:
 	level.add_child(shaft)
 	var core := _cyl(Vector3.ZERO, 0.56, 6.1, sandstone_dark, false, shaft)
 	core.rotation.z = PI * 0.5
-	for i in 14:
-		var a: float = TAU * float(i) / 14.0
-		var fl := _cyl(Vector3(0, cos(a) * 0.55, sin(a) * 0.55), 0.075, 6.05, sandstone, false, shaft)
+	# fluting cut as dark grooves flush with the surface. raised ridges read as
+	# corrugation, which is what made the shaft look like a log instead of stone.
+	for i in 22:
+		var a: float = TAU * float(i) / 22.0
+		var fl := _cyl(Vector3(0, cos(a) * 0.515, sin(a) * 0.515), 0.05, 6.02, sandstone_dark, false, shaft)
 		fl.rotation.z = PI * 0.5
 	for sx in [-1.0, 1.0]:
-		var cap := _cyl(Vector3(3.05 * sx, 0, 0), 0.64, 0.20, sandstone, false, shaft)
+		var cap := _cyl(Vector3(3.05 * sx, 0, 0), 0.60, 0.18, sandstone, false, shaft)
 		cap.rotation.z = PI * 0.5
+		# broken face: the shaft did not snap off clean, so the end is a jagged block
+		var endb := _box(Vector3(3.14 * sx, 0.02, 0.0), Vector3(0.30, 0.78, 0.86), sandstone, false, shaft)
+		endb.rotation.z = 0.14 * sx
+		endb.rotation.x = 0.10 * sx
 	var chunk := _box(Vector3(3.42, -0.20, 0.10), Vector3(0.55, 0.72, 0.95), sandstone, false, shaft)
 	chunk.rotation.z = 0.26
 	# two drums that broke off and rolled away

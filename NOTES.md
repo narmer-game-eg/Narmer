@@ -114,3 +114,13 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
   (slow weight shift). Both move a `figure` child, never the npc root, because the root carries the facing rotation.
 - Palms are rebuilt: 8 ringed trunk segments on a slight curve, 9 fronds of 3 tapered segments each with the pitch
   dropping 0.42 per segment so the tip droops, plus a date cluster. Fronds are green (`leaf`), the trunk warm grey.
+
+## open items after 12:35 checkpoint (for the next pass)
+- courtyard fallen column still reads as a log: straight uniform shaft, rounded caps,
+  clay_block_wall texture triplanar gives horizontal grain. grooves are now flush dark
+  lines instead of raised ridges (better, not enough). next: yaw it ~12 deg so it is not
+  parallel to the camera, and/or swap to a stone texture with a smaller uv scale.
+- a bright oval of paving shows under the hero at z~13-15 in shot2 (camera 4.4 m behind
+  the hero at z=12). not identified yet; not the contact blob (that is 0.92 m) and not
+  the sand drift at z=7.3. check the granite path end cap (world.gd:256) or the paving plane.
+- hands are still flat paddles, no fingers.
