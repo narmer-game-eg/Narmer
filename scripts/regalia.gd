@@ -163,18 +163,25 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var crown := _mount(skel, "mixamorig_Head", crown_w)
 	if crown != null:
 		w["crown"] = crown
-		var prof := [
-			Vector2(0.130, 1.640), Vector2(0.142, 1.706), Vector2(0.140, 1.790),
-			Vector2(0.128, 1.880), Vector2(0.108, 1.968), Vector2(0.072, 2.048),
-			Vector2(0.032, 2.108), Vector2(0.0, 2.136),
+		# lower band: open around the face, from the brow down past the temples
+		var open := deg_to_rad(48.0)
+		var band_low := [
+			Vector2(0.132, 1.638), Vector2(0.146, 1.700), Vector2(0.150, 1.762),
+			Vector2(0.151, 1.800),
 		]
-		var open := deg_to_rad(46.0)
-		_add_mesh(crown, _lathe(prof, open, TAU - open, 36, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		# upper crown: closed over the top of the skull, bulbous then tapering to the tip
+		var dome := [
+			Vector2(0.151, 1.788), Vector2(0.148, 1.858), Vector2(0.132, 1.930),
+			Vector2(0.104, 2.000), Vector2(0.066, 2.062), Vector2(0.030, 2.112),
+			Vector2(0.0, 2.136),
+		]
+		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# nape: closes the back of the head down to the neck so nothing reads as a hole
 		var nape := [Vector2(0.116, 1.392), Vector2(0.128, 1.470), Vector2(0.136, 1.556), Vector2(0.140, 1.644)]
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 20, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# brow band
-		var band := [Vector2(0.140, 1.646), Vector2(0.142, 1.684)]
+		var band := [Vector2(0.146, 1.646), Vector2(0.148, 1.688)]
 		_add_mesh(crown, _lathe(band, open, TAU - open, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 
 	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
