@@ -34,7 +34,7 @@ tops = []
 halfs = []
 for s in range(NS):
     z = ZTOP + (ZBOT - ZTOP) * s / (NS - 1)
-    band = [p for p in LY if abs(p[2] - z) < (ZBOT - ZTOP) / NS * 1.6]
+    band = [p for p in LY if abs(p[2] - z) < (ZBOT - ZTOP) / NS * 2.8]
     if band:
         top = max(p[1] for p in band) + THICK
         a = max(abs(p[0]) for p in band) + 0.012

@@ -1148,7 +1148,7 @@ func _do_bed() -> void:
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0, Vector3.UP],
 		["bed_close", Vector3(0.40, 1.18, -0.52), Vector3(0.0, 0.790, -0.880), 36.0, Vector3(0, 1, 0)],
 		["bed_tight", Vector3(0.06, 1.50, -0.66), Vector3(0.0, 0.790, -0.900), 34.0, Vector3(0, 0, -1)],
-		["bed_game", Vector3(0.30, 1.60, 2.05), Vector3(0.0, 0.58, -0.55), 62.0, Vector3.UP],
+		["bed_game", Vector3(1.95, 1.60, -0.78), Vector3(-0.05, 0.72, -0.42), 60.0, Vector3.UP],
 	]
 	for mi3 in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
 		var m3 := mi3 as MeshInstance3D
