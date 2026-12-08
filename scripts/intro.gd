@@ -62,6 +62,7 @@ func _process(delta: float) -> void:
 
 func _end() -> void:
 	done = true
+	print("INTRO END control back to player")
 	if world.hud != null:
 		world.hud.clear_line()
 	var p = world.player

@@ -163,13 +163,12 @@ func _do_body() -> void:
 	get_tree().quit()
 
 func _do_intro() -> void:
-	for k in 40:
-		await get_tree().process_frame
+	await get_tree().create_timer(1.4).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro1.png")
 	print("INTRO 1")
-	for k in 80:
-		await get_tree().process_frame
+	# the scene runs about 11.5 s of lines; this frame is after control should be back
+	await get_tree().create_timer(13.5).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro2.png")
 	print("INTRO 2")
