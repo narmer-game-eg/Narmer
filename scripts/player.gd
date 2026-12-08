@@ -35,6 +35,10 @@ var s_jump := false
 var s_sprint := false
 
 var _skel: Skeleton3D
+var wardrobe := {}
+var disguised := false
+var suspicion := 0.0
+var _susp_env := false
 var _head_idx := -1
 var _cur_anim := ""
 var _was_floor := true
@@ -74,7 +78,7 @@ func setup(w: Node3D) -> void:
 	_skel = skel
 	if skel != null:
 		_head_idx = skel.find_bone("mixamorig_Head")
-		load("res://scripts/costume.gd").build(skel, model)
+		wardrobe = load("res://scripts/costume.gd").build(skel, model)
 		process_priority = 100
 	anim = _find_anim(model)
 	if anim:
@@ -105,6 +109,13 @@ func setup(w: Node3D) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# capture harness: DISGUISE=1 dresses him as a commoner, SUSPICION=0..1 pins the meter
+	if OS.get_environment("DISGUISE") == "1":
+		set_disguised(true)
+	var sv := OS.get_environment("SUSPICION")
+	if sv != "":
+		suspicion = clampf(float(sv), 0.0, 1.0)
+		_susp_env = true
 
 func _fit_model() -> void:
 	# The imported scene already carries the cm-to-m scale and the Z-up to Y-up rotation.
@@ -132,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		cam_yaw -= event.relative.x * 0.0033
 		cam_pitch = clamp(cam_pitch - event.relative.y * 0.0033, -1.1, 0.5)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_G:
+		set_disguised(not disguised)
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -192,8 +205,38 @@ func _dir_from_input(v: Vector2) -> Vector3:
 	r = r.normalized()
 	return (f * v.y + r * v.x).normalized()
 
+func set_disguised(on: bool) -> void:
+	disguised = on
+	if wardrobe.size() > 0:
+		load("res://scripts/costume.gd").set_disguised(wardrobe, on)
+	if hud != null and hud.has_method("set_disguise_hint"):
+		hud.set_disguise_hint(on)
+
+# Royal dress draws attention from the guards; commoner clothes let it cool off.
+func _tick_disguise(delta: float) -> void:
+	if hud != null and hud.has_method("consume_disguise") and hud.consume_disguise():
+		set_disguised(not disguised)
+	var near := 0.0
+	if world != null:
+		for e in world.npcs:
+			if e["kind"] == "civ":
+				continue
+			var n: Node3D = e["node"]
+			var d: float = n.global_position.distance_to(global_position)
+			if d < 16.0:
+				near = maxf(near, 1.0 - d / 16.0)
+	if not _susp_env:
+		if disguised:
+			suspicion = maxf(0.0, suspicion - (0.10 + 0.16 * near) * delta)
+		else:
+			var rate: float = 0.26 if _sprint() else 0.15
+			suspicion = minf(1.0, suspicion + near * rate * delta)
+	if hud != null:
+		hud.disguise = suspicion
+
 func _physics_process(delta: float) -> void:
 	_tick_look()
+	_tick_disguise(delta)
 	if state != St.FREE:
 		_tick_action(delta)
 		_update_camera(delta)

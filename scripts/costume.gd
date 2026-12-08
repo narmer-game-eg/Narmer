@@ -41,6 +41,24 @@ static func _head_sphere(radius: float, segs: int, rings: int) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
 
+static func _head_cap(radius: float, segs: int, rings: int, tmax: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings:
+		var t0: float = tmax * (float(i) / float(rings))
+		var t1: float = tmax * (float(i + 1) / float(rings))
+		for j in segs:
+			var u0: float = float(j) / float(segs)
+			var u1: float = float(j + 1) / float(segs)
+			var p00 := _sp(t0, u0, radius)
+			var p01 := _sp(t0, u1, radius)
+			var p10 := _sp(t1, u0, radius)
+			var p11 := _sp(t1, u1, radius)
+			_tri(st, p00, Vector2(u0, 0), p10, Vector2(u0, 1), p01, Vector2(u1, 0))
+			_tri(st, p01, Vector2(u1, 0), p10, Vector2(u0, 1), p11, Vector2(u1, 1))
+	st.generate_normals()
+	return st.commit()
+
 static func _sp(theta: float, u: float, r: float) -> Vector3:
 	var phi: float = (u - 0.5) * TAU
 	return Vector3(sin(theta) * sin(phi) * r, cos(theta) * r, -sin(theta) * cos(phi) * r)
@@ -141,7 +159,10 @@ static func _skin_all(n: Node, m: Material) -> void:
 	for c in n.get_children():
 		_skin_all(c, m)
 
-static func build(skel: Skeleton3D, body: Node = null) -> void:
+static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
+	var wardrobe := {"royal": [], "common": []}
+	var coarse := _mat(Color(0.74, 0.67, 0.50), 0.96, 0.0)
+	var coarse_dark := _mat(Color(0.48, 0.41, 0.29), 0.96, 0.0)
 	var linen := _mat(Color(0.90, 0.87, 0.78), 0.92, 0.0)
 	var linen_dark := _mat(Color(0.80, 0.76, 0.66), 0.92, 0.0)
 	var gold := _mat(Color(0.80, 0.62, 0.26), 0.34, 0.75)
@@ -156,7 +177,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 	var torso := Node3D.new()
 	if _attach(skel, "mixamorig_Spine", torso):
 		# chest wide at the shoulders, narrowing to the waist, then the belly
-		_cyl(torso, Vector3(0, 19.0, 0), 16.5, 15.0, 24.0, body_skin, 14)
+		_cyl(torso, Vector3(0, 19.0, 0), 12.6, 15.2, 24.0, body_skin, 14)
+		# clavicle yoke so the shoulders stay connected to the chest when the collar is off
+		var yoke := _cyl(torso, Vector3(0, 26.0, 0), 7.2, 7.2, 37.0, body_skin, 12)
+		yoke.rotation_degrees = Vector3(0, 0, 90)
 		_cyl(torso, Vector3(0, 1.0, 0), 15.0, 15.2, 16.0, body_skin, 14)
 		_cyl(torso, Vector3(0, -9.0, 0), 15.2, 16.2, 8.0, body_skin, 14)
 	for side in [["mixamorig_LeftArm"], ["mixamorig_RightArm"]]:
@@ -208,9 +232,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 			# a short band across the elbow or knee hides the seam between the two segments
 			if jb[0].ends_with("ForeArm") or (jb[0].ends_with("Leg") and not jb[0].ends_with("UpLeg")):
 				var jc := CylinderMesh.new()
-				jc.top_radius = float(jb[1]) * 1.08
-				jc.bottom_radius = float(jb[1]) * 1.08
-				jc.height = float(jb[1]) * 2.0
+				jc.top_radius = float(jb[1]) * 1.02
+				jc.bottom_radius = float(jb[1]) * 1.02
+				jc.height = float(jb[1]) * 1.5
 				jc.radial_segments = 12
 				var jb2 := MeshInstance3D.new()
 				jb2.mesh = jc
@@ -218,7 +242,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 				jn.add_child(jb2)
 	var neck := Node3D.new()
 	if _attach(skel, "mixamorig_Neck", neck):
-		_cyl(neck, Vector3(0, 5.0, 0), 5.2, 6.2, 17.0, body_skin, 10)
+		_cyl(neck, Vector3(0, 3.5, 0), 5.6, 7.6, 21.0, body_skin, 12)
 
 	var hips := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", hips):
@@ -234,6 +258,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		# red sash hanging at the left hip
 		var sash := _box(hips, Vector3(-14.0, -22.0, -20.0), Vector3(7.0, 34.0, 4.0), red)
 		sash.rotation.x = 0.08
+	wardrobe["royal"].append(hips)
+	# commoner kilt: plain undyed linen, shorter, no gold
+	var ck := Node3D.new()
+	if _attach(skel, "mixamorig_Hips", ck):
+		_cyl(ck, Vector3(0, -21.0, 0), 19.5, 25.5, 42.0, coarse, 20)
+		_cyl(ck, Vector3(0, -1.5, 0), 20.8, 20.8, 5.0, coarse_dark, 20)
+		_cyl(ck, Vector3(0, -40.0, 0), 25.6, 25.0, 3.5, coarse_dark, 20)
+		wardrobe["common"].append(ck)
 
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
@@ -282,6 +314,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		ring_g.position = Vector3(0, -1.4, 1.0)
 		ring_g.scale = Vector3(1.0, 1.0, 0.9)
 		chest.add_child(ring_g)
+	wardrobe["royal"].append(chest)
 
 	var head := Node3D.new()
 	# shrink the placeholder mesh head to nothing and build the head from the painted sphere
@@ -297,6 +330,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		skull.scale = Vector3(0.94, 1.0, 1.0)
 		head.add_child(skull)
 		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
+		var crown := Node3D.new()
+		head.add_child(crown)
+		wardrobe["royal"].append(crown)
 		var hood := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 12.9
@@ -307,10 +343,20 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		hood.material_override = stripes
 		hood.position = Vector3(0, 9.2, 1.6)
 		hood.scale = Vector3(1.16, 1.10, 1.0)
-		head.add_child(hood)
-		_box(head, Vector3(0, -3.0, 6.0), Vector3(22.0, 22.0, 8.0), stripes)
-		_box(head, Vector3(0, 13.2, -8.0), Vector3(15.0, 2.4, 5.0), gold)
-		_box(head, Vector3(0, 12.5, -2.6), Vector3(3.0, 4.6, 4.0), gold)
+		crown.add_child(hood)
+		_box(crown, Vector3(0, -3.0, 6.0), Vector3(22.0, 22.0, 8.0), stripes)
+		_box(crown, Vector3(0, 13.2, -8.0), Vector3(15.0, 2.4, 5.0), gold)
+		_box(crown, Vector3(0, 12.5, -2.6), Vector3(3.0, 4.6, 4.0), gold)
+		# commoner head cloth: a plain cap pulled over the skull
+		var cap := Node3D.new()
+		head.add_child(cap)
+		var capm := MeshInstance3D.new()
+		capm.mesh = _head_cap(12.5, 24, 8, 1.32)
+		capm.material_override = coarse
+		capm.position = Vector3(0, 7.8, -2.2)
+		cap.add_child(capm)
+		_cyl(cap, Vector3(0, 11.2, -2.2), 12.8, 12.8, 2.2, coarse_dark, 22)
+		wardrobe["common"].append(cap)
 	for side in [["mixamorig_LeftArm", -1.0], ["mixamorig_RightArm", 1.0]]:
 		var arm := Node3D.new()
 		if _attach(skel, side[0], arm):
@@ -324,6 +370,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 			t.material_override = gold
 			t.position = Vector3(0, 9.0, 0)
 			arm.add_child(t)
+			wardrobe["royal"].append(arm)
 
 	var skin := _mat(Color(0.50, 0.34, 0.24), 0.78, 0.0)
 	for side in [["mixamorig_LeftForeArm"], ["mixamorig_RightForeArm"]]:
@@ -338,6 +385,8 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		var ft := Node3D.new()
 		if _attach(skel, side[0], ft):
 			_box(ft, Vector3(0, 2.0, 5.0), Vector3(11.0, 4.0, 24.0), _mat(Color(0.35, 0.24, 0.15), 0.85, 0.0))
+	set_disguised(wardrobe, false)
+	return wardrobe
 
 	var hand := Node3D.new()
 	if _attach(skel, "mixamorig_RightHand", hand):
@@ -348,3 +397,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 		var fa := Node3D.new()
 		if _attach(skel, side[0], fa):
 			_cyl(fa, Vector3(0, 16.0, 0), 4.2, 4.6, 5.0, red, 12)
+
+
+static func set_disguised(wardrobe: Dictionary, on: bool) -> void:
+	for n in wardrobe.get("royal", []):
+		(n as Node3D).visible = not on
+	for n in wardrobe.get("common", []):
+		(n as Node3D).visible = on

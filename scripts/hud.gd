@@ -19,6 +19,8 @@ var _look_last := Vector2.ZERO
 var health := 100.0
 var disguise := 0.0
 var map_open := false
+var disguised_ui := false
+var disguise_queued := false
 var _jump_down := false
 var _sprint_down := false
 
@@ -54,7 +56,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	root.add_child(title)
 	hint = Label.new()
-	hint.text = "WASD للحركة   •   Shift للجري   •   Space للقفز   •   الفأرة للكاميرا"
+	hint.text = "WASD للحركة   •   Shift للجري   •   Space للقفز   •   G للتنكّر   •   الفأرة للكاميرا"
 	hint.add_theme_font_override("font", font)
 	hint.add_theme_font_size_override("font_size", 20)
 	hint.add_theme_color_override("font_color", Color(0.97, 0.92, 0.82, 0.92))
@@ -91,6 +93,22 @@ func _jump_center() -> Vector2:
 func _sprint_center() -> Vector2:
 	var s := _vp()
 	return Vector2(s.x - 108.0, s.y - 216.0)
+
+func _disguise_center() -> Vector2:
+	var s := _vp()
+	return Vector2(s.x - 108.0, s.y - 328.0)
+
+func set_disguise_hint(on: bool) -> void:
+	disguised_ui = on
+	if hint != null:
+		hint.text = ("متنكّر بزيّ عامي   •   G للعودة إلى الزيّ الملكي" if on else "WASD للحركة   •   Shift للجري   •   Space للقفز   •   G للتنكّر   •   الفأرة للكاميرا")
+	root.queue_redraw()
+
+func consume_disguise() -> bool:
+	if disguise_queued:
+		disguise_queued = false
+		return true
+	return false
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
@@ -220,6 +238,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_sprint_down = true
 				root.queue_redraw()
 				return
+			if p.distance_to(_disguise_center()) < BTN_R + 22.0:
+				disguise_queued = true
+				root.queue_redraw()
+				return
 			if p.x < _vp().x * 0.45 and p.y > _vp().y * 0.45:
 				_joy_id = event.index
 				_joy_start = p
@@ -295,6 +317,10 @@ func _on_draw() -> void:
 	var sb := _sprint_center()
 	root.draw_circle(sb, BTN_R, Color(0.10, 0.08, 0.06, 0.42) if not _sprint_down else Color(0.75, 0.55, 0.25, 0.65))
 	root.draw_arc(sb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
+	var db := _disguise_center()
+	root.draw_circle(db, BTN_R, Color(0.10, 0.08, 0.06, 0.42) if not disguised_ui else Color(0.35, 0.45, 0.30, 0.65))
+	root.draw_arc(db, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
 	if font != null:
 		root.draw_string(font, jb + Vector2(-9, 12), "⤒", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, sb + Vector2(-13, 11), "»", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.98, 0.93, 0.82))
+		root.draw_string(font, db + Vector2(-11, 13), "ز", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.98, 0.93, 0.82))
