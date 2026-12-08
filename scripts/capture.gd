@@ -1073,7 +1073,8 @@ func _do_bed() -> void:
 	var bd := MeshInstance3D.new()
 	bd.mesh = load("res://assets/father/mh_beard.obj")
 	var bm := StandardMaterial3D.new()
-	bm.vertex_color_use_as_albedo = true
+	bm.vertex_color_use_as_albedo = false
+	bm.albedo_texture = load("res://assets/father/T_BeardStrands.png")
 	bm.albedo_color = Color(1, 1, 1)
 	bm.roughness = 0.95
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED

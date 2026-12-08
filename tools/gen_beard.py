@@ -7,14 +7,14 @@ import math
 SEG = 120
 # (y, centre z, half width x, half depth z)
 KEY = [
-    (0.660, 0.054, 0.050, 0.038),
-    (0.646, 0.064, 0.064, 0.048),
-    (0.628, 0.074, 0.072, 0.054),
-    (0.600, 0.082, 0.070, 0.052),
-    (0.572, 0.090, 0.062, 0.045),
-    (0.545, 0.096, 0.050, 0.035),
-    (0.545, 0.098, 0.032, 0.022),
-    (0.522, 0.100, 0.012, 0.010),
+    (0.674, 0.048, 0.058, 0.056),
+    (0.656, 0.058, 0.066, 0.068),
+    (0.632, 0.070, 0.066, 0.070),
+    (0.600, 0.080, 0.062, 0.068),
+    (0.572, 0.090, 0.052, 0.058),
+    (0.548, 0.098, 0.038, 0.042),
+    (0.530, 0.104, 0.022, 0.024),
+    (0.516, 0.108, 0.008, 0.008),
 ]
 N = 36
 
@@ -28,6 +28,7 @@ def sample(t):
 
 verts = []
 cols = []
+uvs = []
 for k in range(N):
     t = k / (N - 1.0)
     y, cz, rx, rz = sample(t)
@@ -49,6 +50,7 @@ for k in range(N):
         g = base - 0.006 - dark + light * 0.95
         b = base - 0.030 - dark * 0.95 + light * 0.9
         cols.append((max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b))))
+        uvs.append((i / float(SEG), t))
 
 faces = []
 for k in range(N - 1):
@@ -65,10 +67,12 @@ y, cz, rx, rz = KEY[0]
 top = len(verts) + 1
 verts.append((0.0, y + 0.006, cz))
 cols.append((0.42, 0.41, 0.39))
+uvs.append((0.5, 0.0))
 y, cz, rx, rz = KEY[-1]
 bot = len(verts) + 1
 verts.append((0.0, y - 0.008, cz + 0.002))
 cols.append((0.42, 0.41, 0.39))
+uvs.append((0.5, 1.0))
 for i in range(SEG):
     faces.append((top, (i + 1) % SEG + 1, i + 1))
 base = (N - 1) * SEG
@@ -88,11 +92,13 @@ out = ['g beard', 's 1']
 for i, v in enumerate(verts):
     c = cols[i]
     out.append('v %.5f %.5f %.5f %.4f %.4f %.4f' % (v[0], v[1], v[2], c[0], c[1], c[2]))
+for t_ in uvs:
+    out.append('vt %.5f %.5f' % t_)
 for n_ in nrm:
     l = math.sqrt(sum(c * c for c in n_)) or 1.0
     out.append('vn %.4f %.4f %.4f' % (n_[0] / l, n_[1] / l, n_[2] / l))
 for f in faces:
-    out.append('f %d//%d %d//%d %d//%d' % (f[0], f[0], f[1], f[1], f[2], f[2]))
+    out.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (f[0], f[0], f[0], f[1], f[1], f[1], f[2], f[2], f[2]))
 open('assets/father/mh_beard.obj', 'w').write('\n'.join(out) + '\n')
 print('beard verts', len(verts), 'faces', len(faces),
       'y %.3f..%.3f' % (min(v[1] for v in verts), max(v[1] for v in verts)))
