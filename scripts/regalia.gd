@@ -109,7 +109,7 @@ static func _tri(st: SurfaceTool, a: Vector3, ua: Vector2, b: Vector3, ub: Vecto
 	st.set_uv(uc); st.add_vertex(c)
 
 # surface of revolution around Y over an angle arc; t = 0 points at +Z (the face)
-static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material) -> ArrayMesh:
+static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material, back_squash: float = 1.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := profile.size()
@@ -123,6 +123,13 @@ static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Materia
 			var v01 := Vector3(p0.x * sin(t1), p0.y, p0.x * cos(t1))
 			var v10 := Vector3(p1.x * sin(t0), p1.y, p1.x * cos(t0))
 			var v11 := Vector3(p1.x * sin(t1), p1.y, p1.x * cos(t1))
+			if back_squash != 1.0:
+				# the body is much shallower at the back than at the chest, so pull the rear
+				# half of the shell in against the shoulder blades instead of standing off
+				if v00.z < 0.0: v00.z *= back_squash
+				if v01.z < 0.0: v01.z *= back_squash
+				if v10.z < 0.0: v10.z *= back_squash
+				if v11.z < 0.0: v11.z *= back_squash
 			var u0 := float(s) / float(segs)
 			var u1 := float(s + 1) / float(segs)
 			var w0 := float(i) / float(n - 1)
@@ -192,16 +199,16 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# stops short of the shoulder joint, so it never cuts into the deltoid
 		var disc := []
 		var rx := 0.240
-		var ry := 0.460
-		var cy := 1.575
+		var ry := 0.365
+		var cy := 1.572
 		for k in 8:
 			var a: float = deg_to_rad(18.0 + (70.0 - 18.0) * float(k) / 7.0)
 			disc.append(Vector2(rx * sin(a), cy - ry * (1.0 - cos(a))))
-		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads, 0.55), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		cm.name = "Collar"
 		var last: Vector2 = disc[disc.size() - 1]
 		var rim := [Vector2(last.x, last.y), Vector2(last.x + 0.016, last.y - 0.014), Vector2(last.x + 0.004, last.y - 0.028)]
-		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold, 0.55), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		# a narrow gold band where the collar meets the neck
 		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
 		_add_mesh(collar, _lathe(neck_band, 0.0, TAU, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.88))
