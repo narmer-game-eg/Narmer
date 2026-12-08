@@ -787,17 +787,33 @@ func _nemes_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	# the cloth over the skull, brow band included
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_nemes_ring(st, _nemes_rows([
+	var dome := _nemes_rows([
 		[0.926, 0.030], [0.916, 0.072], [0.900, 0.106], [0.878, 0.126], [0.850, 0.136], [0.812, 0.140],
-	], false, 25), true)
+	], false, 25)
+	var brow: Array = dome[dome.size() - 1]
+	for i in 25:
+		var a0: float = TAU * float(i) / 24.0
+		var pv: Vector3 = brow[i]
+		pv.y = 0.792 - 0.020 * cos(a0) + 0.033 * cos(2.0 * a0)
+		brow[i] = pv
+	dome[dome.size() - 1] = brow
+	_nemes_ring(st, dome, true)
 	st.generate_normals()
 	st.commit(mesh)
 	# the panels hanging at the sides and the back, the face left open
 	st.clear()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_nemes_ring(st, _nemes_rows([
+	var pan := _nemes_rows([
 		[0.812, 0.140], [0.775, 0.144], [0.730, 0.150], [0.685, 0.160], [0.640, 0.172],
-	], true, 25), false)
+	], true, 25)
+	var top: Array = pan[0]
+	for i in 25:
+		var a1: float = deg_to_rad(50.0) + deg_to_rad(260.0) * float(i) / 24.0
+		var pv2: Vector3 = top[i]
+		pv2.y = 0.792 - 0.020 * cos(a1) + 0.033 * cos(2.0 * a1)
+		top[i] = pv2
+	pan[0] = top
+	_nemes_ring(st, pan, false)
 	st.generate_normals()
 	st.commit(mesh)
 	return mesh
@@ -823,7 +839,7 @@ func _do_nemes() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
 	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(26, 26, 26)
+	skin.uv1_scale = Vector3(58, 58, 58)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	mi.position = Vector3(0, 0, 13)
@@ -837,14 +853,35 @@ func _do_nemes() -> void:
 	cl.material_override = cm
 	cl.position = Vector3(0, 0, 13)
 	world.add_child(cl)
+	var bd := MeshInstance3D.new()
+	bd.mesh = load("res://assets/father/mh_beard.obj")
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.88, 0.86, 0.80)
+	bm.roughness = 0.96
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bd.material_override = bm
+	bd.position = Vector3(0, 0, 13)
+	world.add_child(bd)
+	var env2: Environment = get_viewport().world_3d.environment
+	if env2 != null:
+		env2.background_mode = Environment.BG_COLOR
+		env2.background_color = Color(0.010, 0.009, 0.008)
+		env2.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env2.ambient_light_color = Color(0.10, 0.09, 0.08)
+		env2.ambient_light_energy = 0.25
+	var mud2 := Color(0.17, 0.13, 0.09)
+	_boxmesh(Vector3(6.0, 0.2, 6.0), mud2, Vector3(0, 0.10, 13))
+	_boxmesh(Vector3(6.0, 3.0, 0.2), mud2, Vector3(0, 1.7, 15.4))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud2, Vector3(-2.6, 1.7, 13))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud2, Vector3(2.6, 1.7, 13))
 	var hp := Vector3(0, 0.78, 13.02)
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.72, 0.42)
-	lamp.light_energy = 2.2
-	lamp.omni_range = 3.0
+	lamp.light_color = Color(1.0, 0.66, 0.34)
+	lamp.light_energy = 1.1
+	lamp.omni_range = 1.9
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = hp + Vector3(-0.95, 0.16, -0.75)
+	lamp.global_position = hp + Vector3(-0.46, -0.22, 0.30)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	cam.near = 0.02
@@ -924,7 +961,7 @@ func _do_bed() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
 	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(26, 26, 26)
+	skin.uv1_scale = Vector3(58, 58, 58)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	mi.rotation = Vector3(-PI * 0.5, 0, 0)
@@ -980,7 +1017,7 @@ func _do_newhead() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = load("res://assets/father/T_MH_Skin.png")
 	skin.uv1_triplanar = true
-	skin.uv1_scale = Vector3(26, 26, 26)
+	skin.uv1_scale = Vector3(58, 58, 58)
 	skin.roughness = 0.62
 	mi.material_override = skin
 	mi.position = Vector3(0, 0, 13)
