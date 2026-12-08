@@ -427,6 +427,8 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 		_npc_sphere(root, Vector3(0.255 * s, 1.02, -0.03), 0.062, skin, 1.0)
 		_npc_part(root, Vector3(0.255 * s, 0.88, -0.03), 0.046, 0.054, 0.30, skin, Vector3(swing, 0, 0.02 * s))
 		_npc_box(root, Vector3(0.262 * s, 0.71, -0.04), Vector3(0.075, 0.11, 0.07), skin)
+		var nthumb := _npc_box(root, Vector3(0.234 * s, 0.734, -0.088), Vector3(0.040, 0.052, 0.036), skin)
+		nthumb.rotation.z = 0.30 * s
 	_npc_part(root, Vector3(0, 1.40, 0), 0.052, 0.058, 0.10, skin)
 	var head := MeshInstance3D.new()
 	head.mesh = head_mesh

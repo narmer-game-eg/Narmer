@@ -172,10 +172,22 @@ static func build(skel: Skeleton3D, body: Node = null) -> void:
 			sp.material_override = body_skin
 			ua.add_child(sp)
 			_cyl(ua, Vector3(0, 12.0, 0), 6.2, 5.6, 26.0, body_skin, 10)
+	# hands: palm, four fingers and a thumb, so they read as hands rather than stubs
 	for side in [["mixamorig_LeftHand"], ["mixamorig_RightHand"]]:
 		var hd := Node3D.new()
 		if _attach(skel, side[0], hd):
-			_box(hd, Vector3(0, 5.0, 0), Vector3(8.0, 11.0, 5.0), body_skin)
+			# thumb side: whichever local X points back toward the body
+			var bi := skel.find_bone(side[0])
+			var gr: Transform3D = skel.get_bone_global_rest(bi)
+			var to_body := Vector3(-gr.origin.x, 0.0, -gr.origin.z).normalized()
+			var sgn: float = 1.0 if gr.basis.x.normalized().dot(to_body) >= 0.0 else -1.0
+			_box(hd, Vector3(0, 4.4, 0), Vector3(8.4, 9.4, 4.6), body_skin)
+			var fx := [-3.05, -1.02, 1.02, 3.05]
+			var fl := [6.2, 7.4, 7.2, 5.8]
+			for k in 4:
+				_box(hd, Vector3(fx[k], 9.1 + fl[k] * 0.5, 0.15), Vector3(1.85, fl[k], 3.9), body_skin)
+			var th := _box(hd, Vector3(sgn * 4.4, 3.6, 1.0), Vector3(2.3, 6.2, 3.2), body_skin)
+			th.rotation_degrees = Vector3(0, 0, sgn * 34.0)
 	# joint spheres at every pivot so the limbs stay continuous when they bend
 	for jb in [["mixamorig_LeftForeArm", 6.1], ["mixamorig_RightForeArm", 6.1],
 			["mixamorig_LeftLeg", 6.3], ["mixamorig_RightLeg", 6.3],

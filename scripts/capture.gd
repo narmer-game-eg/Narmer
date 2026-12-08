@@ -26,6 +26,9 @@ func _ready() -> void:
 	elif mode == "throne":
 		set_process(false)
 		_do_throne()
+	elif mode == "hands":
+		set_process(false)
+		_do_hands()
 	else:
 		t = 0.0
 
@@ -151,6 +154,42 @@ func _do_body() -> void:
 		i += 1
 		img.save_png("/downloads/shots/body%d.png" % i)
 		print("BODY ", i)
+	get_tree().quit()
+
+func _do_hands() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	for k in 20:
+		await get_tree().process_frame
+	var sk: Skeleton3D = p._find_skel(p.model)
+	var hands := {}
+	for b in ["mixamorig_LeftHand", "mixamorig_RightHand"]:
+		var bi := sk.find_bone(b)
+		var gt: Transform3D = sk.global_transform * sk.get_bone_global_pose(bi)
+		hands[b] = gt
+		print("HAND ", b, " x=", gt.basis.x.normalized(), " y=", gt.basis.y.normalized(), " z=", gt.basis.z.normalized(), " o=", gt.origin)
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	var i := 0
+	for b in ["mixamorig_RightHand", "mixamorig_LeftHand"]:
+		var gt: Transform3D = hands[b]
+		var aim: Vector3 = gt.origin + gt.basis.y.normalized() * 0.085
+		for v in [Vector3(0.0, 0.04, -0.78), Vector3(0.74, 0.12, -0.30)]:
+			cam.global_position = aim + v
+			cam.look_at(aim, Vector3.UP)
+			for k in 8:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			i += 1
+			img.save_png("/downloads/shots/hand%d.png" % i)
+			print("HAND shot ", i)
 	get_tree().quit()
 
 func _do_throne() -> void:
