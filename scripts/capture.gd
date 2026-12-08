@@ -855,8 +855,9 @@ func _do_nemes() -> void:
 	var cl := MeshInstance3D.new()
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
-	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
-	cm.uv1_triplanar = true
+	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
+	cm.albedo_color = Color(0.85, 0.15, 0.15)
+	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
 	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -990,8 +991,9 @@ func _do_bed() -> void:
 	var cl := MeshInstance3D.new()
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
-	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
-	cm.uv1_triplanar = true
+	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
+	cm.albedo_color = Color(0.85, 0.15, 0.15)
+	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
 	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
