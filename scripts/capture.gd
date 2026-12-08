@@ -350,10 +350,12 @@ func _do_throne() -> void:
 
 # --- teaser: one continuous 24 s take for the WhatsApp clip ---
 var _cam2: Camera3D
+var _cam3: Camera3D
+var _cam4: Camera3D
 var _cut := -1
 
 var _t0 := 0.0
-var _tend := 20.2
+var _tend := 17.5
 
 func _teaser_setup() -> void:
 	t = float(OS.get_environment("TEASER_T0"))
@@ -411,7 +413,7 @@ func _teaser(delta: float) -> void:
 			var k: float = clampf((t - 2.0) / 3.6, 0.0, 1.0)
 			_cam2.global_position = Vector3(5.05, 1.62, -10.50).lerp(Vector3(4.30, 1.52, -10.36), k)
 			_cam2.look_at(Vector3(0.55, 1.26, -10.50), Vector3.UP)
-	elif t < 11.2:
+	elif t < 10.4:
 		# out of the gate of the palace front, across the courtyard, past the fallen column
 		if _cut < 2:
 			_cut = 2
@@ -423,26 +425,45 @@ func _teaser(delta: float) -> void:
 			p.cam_pitch = -0.10
 			p.snap_camera()
 		p.s_dir = Vector2(0, 1)
-		p.s_sprint = t > 7.0
-	elif t < 15.6:
-		# the street district
+		p.s_sprint = t > 6.6
+	elif t < 14.0:
+		# the street district, from the fixed camera that reads the houses, palms and stalls
 		if _cut < 3:
 			_cut = 3
-			p.global_position = Vector3(0.4, 1.4, -27.0)
+			p.global_position = Vector3(0.0, 1.4, -30.0)
 			p.cam_yaw = 0.0
 			p.snap_camera()
+			if _cam3 == null:
+				_cam3 = Camera3D.new()
+				_cam3.fov = 58.0
+				_cam3.near = 0.1
+				_cam3.far = 400.0
+				world.add_child(_cam3)
+			_cam3.current = true
 		p.s_dir = Vector2(0, 1)
 		p.s_sprint = false
-	elif t < 19.6:
-		# the disguise swap, camera swung round so the change is seen
+		if _cam3 != null:
+			var d: float = clampf((t - 10.4) / 3.6, 0.0, 1.0)
+			_cam3.global_position = Vector3(0.0, 2.2, -22.5).lerp(Vector3(0.0, 2.05, -25.5), d)
+			_cam3.look_at(Vector3(0.0, 1.4, -40.0).lerp(Vector3(0.0, 1.3, -44.0), d), Vector3.UP)
+	elif t < 17.5:
+		# end on the throne, the thing the chapter is about
 		if _cut < 4:
 			_cut = 4
 			p.global_position = Vector3(0.0, 1.4, 6.0)
-			p.cam_yaw = 3.0
-			p.cam_pitch = -0.06
+			p.cam_yaw = 0.0
 			p.snap_camera()
-			p.set_disguised(true)
-		p.cam_yaw = lerpf(3.0, 3.25, clampf((t - 15.6) / 4.0, 0.0, 1.0))
+			if _cam4 == null:
+				_cam4 = Camera3D.new()
+				_cam4.fov = 52.0
+				_cam4.near = 0.1
+				_cam4.far = 400.0
+				world.add_child(_cam4)
+			_cam4.current = true
+		if _cam4 != null:
+			var e: float = clampf((t - 14.0) / 3.5, 0.0, 1.0)
+			_cam4.global_position = Vector3(0.0, 3.1, 4.5).lerp(Vector3(0.0, 2.75, -1.5), e)
+			_cam4.look_at(Vector3(0.0, 2.6, -20.0), Vector3.UP)
 	else:
 		if t > _tend:
 			get_tree().quit()

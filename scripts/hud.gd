@@ -350,6 +350,17 @@ func _draw_title_card() -> void:
 func _on_draw() -> void:
 	if title_card > 0.01:
 		_draw_title_card()
+	if title_card > 0.5:
+		# a title card is the whole screen: no minimap, meters or labels over it
+		if hint != null:
+			hint.visible = false
+		if title != null:
+			title.visible = false
+		return
+	if hint != null:
+		hint.visible = line_text == ""
+	if title != null:
+		title.visible = true
 	_draw_minimap()
 	if line_text != "":
 		_draw_line()
