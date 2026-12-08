@@ -188,13 +188,19 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	# shoulders, flaring out and down from the neck, with a gold rim at its edge.
 	var collar := _mount(skel, "mixamorig_Spine2", Transform3D.IDENTITY)
 	if collar != null:
-		var disc := [
-			Vector2(0.088, 1.558), Vector2(0.145, 1.524), Vector2(0.212, 1.486),
-			Vector2(0.274, 1.444), Vector2(0.318, 1.398),
-		]
+		# a shallow dome that follows the chest: it grows out and down from the neck and
+		# stops short of the shoulder joint, so it never cuts into the deltoid
+		var disc := []
+		var rx := 0.240
+		var ry := 0.460
+		var cy := 1.575
+		for k in 8:
+			var a: float = deg_to_rad(18.0 + (70.0 - 18.0) * float(k) / 7.0)
+			disc.append(Vector2(rx * sin(a), cy - ry * (1.0 - cos(a))))
 		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
 		cm.name = "Collar"
-		var rim := [Vector2(0.318, 1.398), Vector2(0.336, 1.382), Vector2(0.320, 1.370)]
+		var last: Vector2 = disc[disc.size() - 1]
+		var rim := [Vector2(last.x, last.y), Vector2(last.x + 0.016, last.y - 0.014), Vector2(last.x + 0.004, last.y - 0.028)]
 		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
 		# a narrow gold band where the collar meets the neck
 		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
