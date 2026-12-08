@@ -856,7 +856,7 @@ func _do_nemes() -> void:
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
-	cm.albedo_color = Color(0.85, 0.15, 0.15)
+	cm.albedo_color = Color(0.85, 0.15, 0.15) if OS.get_environment("FLATMAT") != "" else Color(1, 1, 1)
 	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
 	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
@@ -992,7 +992,7 @@ func _do_bed() -> void:
 	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
-	cm.albedo_color = Color(0.85, 0.15, 0.15)
+	cm.albedo_color = Color(0.85, 0.15, 0.15) if OS.get_environment("FLATMAT") != "" else Color(1, 1, 1)
 	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
 	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
 	cm.roughness = 0.88
@@ -1017,6 +1017,7 @@ func _do_bed() -> void:
 	smat.roughness = 0.97
 	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sheet.material_override = smat
+	sheet.visible = OS.get_environment("SHEETOFF") == ""
 	world.add_child(sheet)
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
