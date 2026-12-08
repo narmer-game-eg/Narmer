@@ -166,22 +166,22 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# lower band: open around the face, from the brow down past the temples
 		var open := deg_to_rad(48.0)
 		var band_low := [
-			Vector2(0.132, 1.638), Vector2(0.146, 1.700), Vector2(0.150, 1.762),
-			Vector2(0.151, 1.800),
+			Vector2(0.112, 1.638), Vector2(0.122, 1.690), Vector2(0.126, 1.742),
+			Vector2(0.127, 1.778),
 		]
 		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# upper crown: closed over the top of the skull, bulbous then tapering to the tip
 		var dome := [
-			Vector2(0.151, 1.788), Vector2(0.148, 1.858), Vector2(0.132, 1.930),
-			Vector2(0.104, 2.000), Vector2(0.066, 2.062), Vector2(0.030, 2.112),
-			Vector2(0.0, 2.136),
+			Vector2(0.127, 1.768), Vector2(0.125, 1.822), Vector2(0.112, 1.878),
+			Vector2(0.090, 1.930), Vector2(0.058, 1.976), Vector2(0.026, 2.012),
+			Vector2(0.0, 2.030),
 		]
 		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# nape: closes the back of the head down to the neck so nothing reads as a hole
-		var nape := [Vector2(0.116, 1.392), Vector2(0.128, 1.470), Vector2(0.136, 1.556), Vector2(0.140, 1.644)]
+		var nape := [Vector2(0.100, 1.392), Vector2(0.110, 1.470), Vector2(0.118, 1.556), Vector2(0.120, 1.644)]
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 20, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# brow band
-		var band := [Vector2(0.146, 1.646), Vector2(0.148, 1.688)]
+		var band := [Vector2(0.122, 1.646), Vector2(0.124, 1.684)]
 		_add_mesh(crown, _lathe(band, open, TAU - open, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 
 	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
@@ -251,24 +251,26 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	# ---- stone mace in the right fist
 	var hand := _mount(skel, "mixamorig_RightHand", Transform3D(Basis.IDENTITY, Vector3.ZERO))
 	if hand != null:
+		# the fist closes at about x -0.79 on this rig; the shaft runs through it so the
+		# mace is held rather than floating beside the hand
 		var shaft := CylinderMesh.new()
-		shaft.top_radius = 0.017
-		shaft.bottom_radius = 0.019
-		shaft.height = 0.62
+		shaft.top_radius = 0.016
+		shaft.bottom_radius = 0.018
+		shaft.height = 0.40
 		shaft.radial_segments = 12
-		_add_mesh(hand, shaft, _stone(), Vector3(-0.865, 1.4555, -0.065), Vector3(0, 0, 90))
+		_add_mesh(hand, shaft, _stone(), Vector3(-0.910, 1.4555, -0.065), Vector3(0, 0, 90))
+		var grip := CylinderMesh.new()
+		grip.top_radius = 0.022
+		grip.bottom_radius = 0.022
+		grip.height = 0.115
+		grip.radial_segments = 12
+		_add_mesh(hand, grip, gold, Vector3(-0.790, 1.4555, -0.065), Vector3(0, 0, 90))
 		var head := SphereMesh.new()
-		head.radius = 0.062
-		head.height = 0.135
+		head.radius = 0.058
+		head.height = 0.125
 		head.radial_segments = 14
 		head.rings = 8
-		_add_mesh(hand, head, _stone(), Vector3(-1.155, 1.4555, -0.065), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
-		var knob := SphereMesh.new()
-		knob.radius = 0.026
-		knob.height = 0.05
-		knob.radial_segments = 10
-		knob.rings = 6
-		_add_mesh(hand, knob, gold, Vector3(-0.700, 1.4555, -0.065))
+		_add_mesh(hand, head, _stone(), Vector3(-1.130, 1.4555, -0.065), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
 		w["mace"] = head
 	return w
 
