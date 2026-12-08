@@ -20,6 +20,8 @@ var map_rects: Array = []
 var map_cols: Array = []
 var m_blue: StandardMaterial3D
 var m_red: StandardMaterial3D
+var father: Node3D
+var father_mouth: Node3D
 
 func _ready() -> void:
 	_setup_env()
@@ -37,9 +39,14 @@ func _ready() -> void:
 	_build_props()
 	_build_street()
 	_build_npcs()
+	_build_intro()
 	_build_map_data()
 	_spawn_player()
 	_setup_hud()
+	var intro := Node.new()
+	intro.set_script(load("res://scripts/intro.gd"))
+	intro.name = "Intro"
+	add_child(intro)
 	var cap := Node.new()
 	cap.set_script(load("res://scripts/capture.gd"))
 	cap.name = "Capture"
@@ -409,7 +416,7 @@ func _npc_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> Mes
 	return mi
 
 # one low-poly Egyptian figure: skin, linen kilt, arms, head with painted face
-func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, head_mesh: Mesh, rnd: RandomNumberGenerator, guard: bool, stone: bool = false) -> void:
+func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, head_mesh: Mesh, rnd: RandomNumberGenerator, guard: bool, stone: bool = false, mouth: bool = false) -> void:
 	var leather := _npc_mat(Color(0.30, 0.21, 0.14), 0.9)
 	var hair := _npc_mat(Color(0.09, 0.07, 0.06), 0.95)
 	var tall: float = rnd.randf_range(0.95, 1.05)
@@ -438,6 +445,16 @@ func _humanoid(root: Node3D, skin: Material, cloth: Material, face: Material, he
 	head.position = Vector3(0, 1.55, 0)
 	head.rotation.y = rnd.randf_range(-0.25, 0.25)
 	root.add_child(head)
+	if mouth:
+		# a small dark mouth piece the opening scene opens and closes while he speaks
+		var mbox := MeshInstance3D.new()
+		var mbm := BoxMesh.new()
+		mbm.size = Vector3(0.052, 0.014, 0.02)
+		mbox.mesh = mbm
+		mbox.material_override = _npc_mat(Color(0.22, 0.11, 0.09), 0.9)
+		mbox.position = Vector3(0, -0.028, -0.108)
+		head.add_child(mbox)
+		root.set_meta("mouth", mbox)
 	if guard:
 		var hood := MeshInstance3D.new()
 		var hm := SphereMesh.new()
@@ -532,6 +549,25 @@ func _build_props() -> void:
 	# palms outside the walls
 	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
 		_palm(pos)
+
+# the opening scene: the father standing before the throne, facing his son
+func _build_intro() -> void:
+	var cs = load("res://scripts/costume.gd")
+	var head_mesh: Mesh = cs._head_sphere(1.0, 18, 12)
+	var face: StandardMaterial3D = cs._face_mat()
+	face.albedo_color = Color(1.02, 0.98, 0.94)
+	var skin := _npc_mat(Color(0.52, 0.35, 0.24), 0.8)
+	var cloth := _npc_mat(Color(0.88, 0.85, 0.74), 0.9)
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 5150
+	father = Node3D.new()
+	father.position = Vector3(0, 0, -15.4)
+	father.rotation.y = PI
+	_humanoid(father, skin, cloth, face, head_mesh, rnd, false, false, true)
+	level.add_child(father)
+	var m = father.get_meta("mouth", null)
+	if m != null:
+		father_mouth = m as Node3D
 
 # the street outside the gate: mudbrick houses, stalls and palms along a packed-earth road
 func _build_street() -> void:

@@ -1,0 +1,71 @@
+extends Node
+
+# the opening scene: Narmer and his father before the throne, three spoken lines
+
+var world: Node3D
+var cam: Camera3D
+var t := 0.0
+var idx := 0
+var done := false
+
+const LINE_TIME := 3.8
+const LINES := [
+	["الأب", "يا نعرمر، القطران صارا أرضاً واحدة، لكنهما ما زالا شطرين: تاج في الشمال، وتاج في الجنوب."],
+	["نعرمر", "أبي، إن كان لا بد من جمعهما، فليكن بالعدل قبل الحرب."],
+	["الأب", "من يوحّد القطرين يحمل تاجين وقلباً واحداً. فإن لم يكفِ القلب، ضاع القطران."],
+]
+
+func _ready() -> void:
+	world = get_parent()
+	if OS.get_environment("INTRO") == "0":
+		done = true
+		set_process(false)
+		return
+	var p = world.player
+	p.scripted = true
+	p.s_dir = Vector2.ZERO
+	p.s_sprint = false
+	p.global_position = Vector3(0.7, 0.0, -12.6)
+	p.cam_yaw = 0.0
+	cam = Camera3D.new()
+	cam.fov = 46.0
+	cam.near = 0.08
+	cam.far = 300.0
+	world.add_child(cam)
+	cam.global_position = Vector3(2.6, 1.72, -10.4)
+	cam.look_at(Vector3(0.2, 1.22, -14.8), Vector3.UP)
+	cam.current = true
+	_show()
+
+func _show() -> void:
+	if idx >= LINES.size():
+		_end()
+		return
+	if world.hud != null:
+		world.hud.show_line(LINES[idx][0], LINES[idx][1])
+	t = 0.0
+
+func _process(delta: float) -> void:
+	if done:
+		return
+	t += delta
+	var fm = world.father_mouth
+	if fm != null:
+		if idx % 2 == 0 and idx < LINES.size():
+			var o: float = 0.5 + 0.5 * sin(t * 19.0)
+			fm.scale = Vector3(1.0, 0.7 + 1.7 * o, 1.0)
+		else:
+			fm.scale = Vector3(1.0, 1.0, 1.0)
+	if t >= LINE_TIME:
+		idx += 1
+		_show()
+
+func _end() -> void:
+	done = true
+	if world.hud != null:
+		world.hud.clear_line()
+	var p = world.player
+	p.scripted = false
+	if p.cam != null:
+		p.cam.current = true
+	set_process(false)

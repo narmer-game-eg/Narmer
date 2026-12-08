@@ -20,6 +20,8 @@ var health := 100.0
 var disguise := 0.0
 var map_open := false
 var disguised_ui := false
+var line_speaker := ""
+var line_text := ""
 var disguise_queued := false
 var _jump_down := false
 var _sprint_down := false
@@ -303,8 +305,34 @@ func _meter(pos: Vector2, value: float, col: Color, label: String) -> void:
 	if font != null:
 		root.draw_string(font, pos + Vector2(w + 12.0, h - 1.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.98, 0.93, 0.82))
 
+func show_line(who: String, text: String) -> void:
+	line_speaker = who
+	line_text = text
+	if hint != null:
+		hint.visible = false
+	root.queue_redraw()
+
+func clear_line() -> void:
+	line_speaker = ""
+	line_text = ""
+	if hint != null:
+		hint.visible = true
+	root.queue_redraw()
+
+func _draw_line() -> void:
+	var s := _vp()
+	var w: float = min(s.x - 160.0, 980.0)
+	var box := Rect2(Vector2((s.x - w) * 0.5, s.y - 168.0), Vector2(w, 116.0))
+	root.draw_rect(box, Color(0.04, 0.03, 0.02, 0.72), true)
+	root.draw_rect(box, Color(0.90, 0.80, 0.56, 0.45), false, 1.6)
+	if font != null:
+		root.draw_string(font, Vector2(box.position.x + w - 22.0, box.position.y + 34.0), line_speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.92, 0.80, 0.50))
+		root.draw_multiline_string(font, Vector2(box.position.x + w - 22.0, box.position.y + 72.0), line_text, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, 2, Color(0.98, 0.95, 0.89))
+
 func _on_draw() -> void:
 	_draw_minimap()
+	if line_text != "":
+		_draw_line()
 	if not touch_ui:
 		return
 	var jc := _joy_center()

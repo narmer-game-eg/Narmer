@@ -26,6 +26,9 @@ func _ready() -> void:
 	elif mode == "throne":
 		set_process(false)
 		_do_throne()
+	elif mode == "intro":
+		set_process(false)
+		_do_intro()
 	elif mode == "street":
 		set_process(false)
 		_do_street()
@@ -157,6 +160,19 @@ func _do_body() -> void:
 		i += 1
 		img.save_png("/downloads/shots/body%d.png" % i)
 		print("BODY ", i)
+	get_tree().quit()
+
+func _do_intro() -> void:
+	for k in 70:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro1.png")
+	print("INTRO 1")
+	for k in 200:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro2.png")
+	print("INTRO 2")
 	get_tree().quit()
 
 func _do_street() -> void:
