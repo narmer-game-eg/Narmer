@@ -654,15 +654,7 @@ func _build_street() -> void:
 			var d: float = 6.6
 			var h: float = 3.5 + float((i * 5) % 3) * 0.55
 			var x: float = s * (9.3 + d * 0.5)
-			_box(Vector3(x, h * 0.5, z), Vector3(d, h, w), m_wall)
-			map_rects.append(Rect2(x - d * 0.5, z - w * 0.5, d, w))
-			_box(Vector3(x, h + 0.2, z), Vector3(d + 0.35, 0.4, w + 0.35), m_wall, false)
-			_box(Vector3(x - s * (d * 0.5 + 0.07), 1.05, z), Vector3(0.16, 2.1, 1.25), m_dark, false)
-			_box(Vector3(x - s * (d * 0.5 + 0.07), 2.55, z + w * 0.27), Vector3(0.14, 0.75, 0.85), m_dark, false)
-			if i % 3 == 1:
-				_box(Vector3(x, h + 1.55, z), Vector3(d * 0.72, 3.0, w * 0.62), m_wall)
-				_box(Vector3(x, h + 3.15, z), Vector3(d * 0.78, 0.28, w * 0.68), m_wall, false)
-				_box(Vector3(x - s * (d * 0.36 + 0.06), h + 1.9, z), Vector3(0.14, 1.0, 0.8), m_dark, false)
+			_house(x, z, d, w, h, s, i + (0 if s < 0.0 else 1))
 	# market stalls down the road
 	var stalls := [[-1.0, -30.0, 0], [1.0, -37.0, 1], [-1.0, -44.0, 2], [1.0, -51.0, 1], [-1.0, -58.0, 0]]
 	for st in stalls:
@@ -695,6 +687,51 @@ func _build_street() -> void:
 	_palm(Vector3(8.4, 0, -33.5))
 	_palm(Vector3(-8.4, 0, -46.5))
 	_palm(Vector3(8.4, 0, -59.5))
+
+# a mudbrick house: battered walls, a roof parapet, palm-beam ends under the eaves, a roof
+# stair and a little roof clutter, so the street reads as built rather than extruded
+func _house(x: float, z: float, d: float, w: float, h: float, s: float, variant: int) -> void:
+	var inset := 0.17
+	var hb: float = h * 0.42
+	var hu: float = h - hb
+	_box(Vector3(x, hb * 0.5, z), Vector3(d, hb, w), m_wall)
+	_box(Vector3(x, hb + hu * 0.5, z), Vector3(d - inset * 2.0, hu, w - inset * 2.0), m_wall)
+	map_rects.append(Rect2(x - d * 0.5, z - w * 0.5, d, w))
+	var rd: float = d - inset * 2.0
+	var rw: float = w - inset * 2.0
+	# parapet ring: the strongest read of an Egyptian roof line
+	var pw := 0.24
+	var ph := 0.58
+	for pz in [-1.0, 1.0]:
+		_box(Vector3(x, h + ph * 0.5, z + pz * (rw * 0.5 - pw * 0.5)), Vector3(rd, ph, pw), m_wall, false)
+	for px in [-1.0, 1.0]:
+		_box(Vector3(x + px * (rd * 0.5 - pw * 0.5), h + ph * 0.5, z), Vector3(pw, ph, rw - pw * 2.0), m_wall, false)
+	# door and one high window on the street face
+	var fx: float = x - s * (d * 0.5)
+	_box(Vector3(fx - s * 0.06, 1.05, z), Vector3(0.18, 2.1, 1.25), m_dark, false)
+	_box(Vector3(fx - s * 0.06, 2.55, z + w * 0.27), Vector3(0.16, 0.75, 0.85), m_dark, false)
+	# palm-beam ends poking out under the eaves
+	var beams := int(w / 0.62)
+	for b in beams:
+		var bz: float = z - w * 0.5 + 0.5 + float(b) * 0.62
+		_box(Vector3(fx - s * 0.19, h - 0.30, bz), Vector3(0.52, 0.17, 0.17), m_dark, false)
+	# roof stair up one end
+	var sz: float = z + (1.0 if variant % 2 == 0 else -1.0) * (w * 0.5 - 1.35)
+	_box(Vector3(x, h + 0.55, sz), Vector3(2.3, 1.1, 1.5), m_wall)
+	for st in 3:
+		_box(Vector3(x + s * 0.5, h + 0.16 + float(st) * 0.32, sz + (0.95 - float(st) * 0.32)), Vector3(1.5, 0.32, 0.3), m_wall, false)
+	if variant % 3 == 1:
+		# upper room with its own parapet
+		_box(Vector3(x, h + 1.55, z - w * 0.10), Vector3(d * 0.70, 3.0, w * 0.60), m_wall)
+		_box(Vector3(x, h + 3.18, z - w * 0.10), Vector3(d * 0.76, 0.30, w * 0.66), m_wall, false)
+		_box(Vector3(fx - s * 0.05, h + 1.9, z - w * 0.10), Vector3(0.16, 1.0, 0.8), m_dark, false)
+	if variant % 3 == 2:
+		# roof jars and a mat awning on poles
+		_cyl(Vector3(x + 0.95, h + 0.5, z - w * 0.18), 0.26, 0.62, m_wall, false)
+		_cyl(Vector3(x + 0.35, h + 0.4, z - w * 0.18 - 0.75), 0.22, 0.44, m_wall, false)
+		_box(Vector3(x - 1.15, h + 1.55, z + w * 0.22), Vector3(1.9, 0.08, 2.1), m_red, false)
+		for px in [-1.0, 1.0]:
+			_box(Vector3(x - 1.15 + px * 0.85, h + 0.85, z + w * 0.22), Vector3(0.1, 1.35, 0.1), m_dark, false)
 
 func _palm(base: Vector3) -> void:
 	var bark := _npc_mat(Color(0.36, 0.29, 0.21), 0.95)
