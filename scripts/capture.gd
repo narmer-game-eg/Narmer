@@ -55,6 +55,12 @@ func _ready() -> void:
 	elif mode == "views":
 		set_process(false)
 		_do_views()
+	elif mode == "bed":
+		set_process(false)
+		_do_bed()
+	elif mode == "newhead":
+		set_process(false)
+		_do_newhead()
 	elif mode == "lamp":
 		set_process(false)
 		_do_lamp()
@@ -736,6 +742,168 @@ func _do_hs() -> void:
 		print("HS MESH ", mi.name, " posed_aabb=", a.position, " size=", a.size)
 	get_tree().quit()
 
+
+
+func _boxmesh(size: Vector3, col: Color, pos: Vector3, rough: float = 0.95) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	m.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = rough
+	m.material_override = mat
+	m.position = pos
+	world.add_child(m)
+	return m
+
+
+# the dying father on his bed in the dark king's chamber: the MakeHuman head,
+# a thin body under a linen sheet, one warm lamp
+func _do_bed() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	if world.player != null:
+		world.player.visible = false
+	if world.level != null:
+		world.level.visible = false
+	if world.sun != null:
+		world.sun.light_energy = 0.0
+	var env: Environment = get_viewport().world_3d.environment
+	if env != null:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.012, 0.010, 0.008)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.10, 0.09, 0.08)
+		env.ambient_light_energy = 0.35
+	var mud := Color(0.20, 0.15, 0.10)
+	var wood := Color(0.15, 0.10, 0.06)
+	var linen := Color(0.62, 0.60, 0.53)
+	# chamber shell
+	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, -0.1, 0))
+	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.5, -2.9))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(-2.9, 1.5, 0))
+	_boxmesh(Vector3(0.2, 3.0, 6.0), mud, Vector3(2.9, 1.5, 0))
+	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 3.0, 0))
+	# bed
+	_boxmesh(Vector3(1.05, 0.34, 2.20), wood, Vector3(0, 0.17, -0.10))
+	_boxmesh(Vector3(1.00, 0.16, 2.10), Color(0.55, 0.53, 0.46), Vector3(0, 0.42, -0.10))
+	var mtop := 0.50
+	_boxmesh(Vector3(0.46, 0.12, 0.36), linen, Vector3(0, mtop + 0.06, -0.90))
+	# the body, laid on its back, head toward -z
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/father/mh_torso.obj")
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.74, 0.58, 0.50)
+	skin.roughness = 0.72
+	mi.material_override = skin
+	mi.rotation = Vector3(-PI * 0.5, 0, 0)
+	mi.position = Vector3(0, mtop + 0.135, -0.10)
+	world.add_child(mi)
+	# sheet over the chest down to the feet, head and neck left out
+	_boxmesh(Vector3(0.72, 0.34, 1.02), linen, Vector3(0, mtop + 0.17, 0.42))
+	# warm lamp at the bedside, low and close, so the face sits in its falloff
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.70, 0.40)
+	lamp.light_energy = 1.5
+	lamp.omni_range = 2.4
+	lamp.shadow_enabled = true
+	world.add_child(lamp)
+	lamp.global_position = Vector3(-0.72, 1.30, -1.18)
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var aim := Vector3(0, mtop + 0.13, -0.62)
+	var shots := [
+		["bed_wide", Vector3(1.30, 1.06, -1.42)],
+		["bed_head", Vector3(0.46, 0.90, -1.58)],
+	]
+	for sh in shots:
+		cam.global_position = sh[1]
+		cam.look_at(Vector3(0, mtop + 0.16, -0.62) if str(sh[0]) == "bed_wide" else Vector3(0, mtop + 0.24, -0.98), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("BED ", sh[0])
+	get_tree().quit()
+
+
+func _do_newhead() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	if world.player != null:
+		world.player.visible = false
+	if world.sun != null:
+		world.sun.light_energy = 0.06
+	var mi := MeshInstance3D.new()
+	mi.mesh = load("res://assets/father/mh_torso.obj")
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.80, 0.64, 0.55)
+	skin.roughness = 0.75
+	mi.material_override = skin
+	mi.position = Vector3(0, 0, 13)
+	world.add_child(mi)
+	if world.level != null:
+		world.level.visible = false
+	var mpos := Vector3(0, 0.78, 13)
+	for n2 in world.find_children("*", "MeshInstance3D", true, false):
+		var m2 := n2 as MeshInstance3D
+		if m2 == mi or m2.mesh == null:
+			continue
+		var c2: Vector3 = m2.global_transform.origin
+		if c2.distance_to(mpos) < 4.0:
+			print("NEARBY ", m2.name, " at ", c2, " vis=", m2.visible)
+			if m2.is_visible_in_tree():
+				m2.visible = false
+	if mi.mesh == null:
+		print("NEWHEAD mesh failed to load")
+		get_tree().quit()
+		return
+	var ab: AABB = mi.mesh.get_aabb()
+	var top: float = ab.end.y
+	var hp := Vector3(0, top - 0.13, 13.02)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.72, 0.42)
+	lamp.light_energy = 2.2
+	lamp.omni_range = 3.0
+	lamp.shadow_enabled = true
+	world.add_child(lamp)
+	lamp.global_position = hp + Vector3(-0.95, 0.16, -0.75)
+	var cam := Camera3D.new()
+	cam.fov = 26.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var shots := [
+		["mh_head_34", Vector3(0.60, 0.07, 1.00)],
+		["mh_head_front", Vector3(0.03, 0.01, 1.15)],
+	]
+	for sh in shots:
+		cam.global_position = hp + (sh[1] as Vector3)
+		cam.look_at(hp + Vector3(0, 0.01, 0), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("NEWHEAD ", sh[0], " top=", top)
+	get_tree().quit()
 
 
 func _do_lamp() -> void:
