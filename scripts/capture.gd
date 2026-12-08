@@ -690,10 +690,10 @@ func _do_crown() -> void:
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var base: Vector3 = p.global_position
-	var eye: Vector3 = base + Vector3(0, 1.88, 0)
+	var eye: Vector3 = base + Vector3(0, 1.98, 0)
 	var shots := [
-		["crown_front", Vector3(0.0, 1.88, -3.00), eye],
-		["crown_34", Vector3(1.90, 1.92, -1.85), eye],
+		["crown_front", Vector3(0.0, 1.98, -3.00), eye],
+		["crown_34", Vector3(1.90, 2.02, -1.85), eye],
 	]
 	for sh in shots:
 		cam.global_position = base + (sh[1] as Vector3)
