@@ -918,7 +918,7 @@ func _do_nemes() -> void:
 	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
 	cm.albedo_color = Color(0.85, 0.15, 0.15) if OS.get_environment("FLATMAT") != "" else Color(1, 1, 1)
 	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
-	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
+	cm.uv1_scale = Vector3(16.0, 16.0, 16.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cl.material_override = cm
@@ -948,7 +948,7 @@ func _do_nemes() -> void:
 	_boxmesh(Vector3(0.2, 3.0, 6.0), mud2, Vector3(2.6, 1.7, 13))
 	var hp := Vector3(0, 0.78, 13.02)
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.66, 0.34)
+	lamp.light_color = Color(1.0, 0.80, 0.58)
 	lamp.light_energy = 1.1
 	lamp.omni_range = 1.9
 	lamp.shadow_enabled = true
@@ -1011,8 +1011,8 @@ func _do_bed() -> void:
 		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color(0.010, 0.009, 0.008)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.14, 0.11, 0.09)
-		env.ambient_light_energy = 0.30
+		env.ambient_light_color = Color(0.16, 0.15, 0.15)
+		env.ambient_light_energy = 0.20
 	var mud := Color(0.17, 0.13, 0.09)
 	var wood := Color(0.16, 0.10, 0.06)
 	var linen := Color(0.62, 0.59, 0.52)
@@ -1053,7 +1053,7 @@ func _do_bed() -> void:
 	cm.albedo_texture = null if OS.get_environment("FLATMAT") != "" else load("res://assets/father/T_Nemes.png")
 	cm.albedo_color = Color(0.85, 0.15, 0.15) if OS.get_environment("FLATMAT") != "" else Color(1, 1, 1)
 	cm.uv1_triplanar = OS.get_environment("FLATMAT") == ""
-	cm.uv1_scale = Vector3(9.0, 9.0, 9.0)
+	cm.uv1_scale = Vector3(16.0, 16.0, 16.0)
 	cm.roughness = 0.88
 	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cl.material_override = cm
@@ -1080,12 +1080,12 @@ func _do_bed() -> void:
 	world.add_child(sheet)
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.66, 0.34)
+	lamp.light_color = Color(1.0, 0.80, 0.58)
 	lamp.light_energy = 1.15
 	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(0.62, 1.30, -1.30)
+	lamp.global_position = Vector3(0.55, 1.42, -0.60)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.74, 0.50)
 	fill.light_energy = 0.22
@@ -1127,15 +1127,13 @@ func _do_bed() -> void:
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
-		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_face", Vector3(0.26, 1.02, -1.34), Vector3(0, 0.800, -0.90), 34.0],
-		["bed_side", Vector3(0.86, 0.84, -0.92), Vector3(0, 0.800, -0.90), 34.0],
-		["bed_close", Vector3(0.16, 1.00, -1.22), Vector3(0, 0.790, -0.92), 26.0],
+		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0, Vector3.UP],
+		["bed_close", Vector3(0.05, 1.24, -0.70), Vector3(0, 0.925, -0.900), 40.0, Vector3(0, 0, -1)],
 	]
 	for shot in shots:
 		cam.fov = shot[3]
 		cam.global_position = shot[1]
-		cam.look_at(shot[2], Vector3.UP)
+		cam.look_at(shot[2], shot[4])
 		for k in 10:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

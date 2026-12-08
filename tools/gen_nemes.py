@@ -7,11 +7,11 @@ CX, CZ = 0.0, 0.02          # skull axis in head-local coords
 OUT = 0.014                 # cloth clearance over the skull
 SEG = 28
 
-def ring(y, r, a0, a1, n=SEG):
+def ring(y, r, a0, a1, n=SEG, dz=0.0):
     pts = []
     for i in range(n + 1):
         a = math.radians(a0 + (a1 - a0) * i / n)
-        pts.append((CX + (r + OUT) * math.sin(a), y, CZ + (r + OUT) * math.cos(a)))
+        pts.append((CX + (r + OUT) * math.sin(a), y, CZ + dz + (r + OUT) * math.cos(a)))
     return pts
 
 def strip(rows):
@@ -36,35 +36,43 @@ def add(rows):
     verts.extend(v)
     faces.extend([(a + off, b + off, c + off) for a, b, c in f])
 
-# cap over the skull, closed all the way round, down to the brow band
-add([
-    ring(0.926, 0.014, 0, 360),
-    ring(0.916, 0.040, 0, 360),
-    ring(0.906, 0.058, 0, 360),
-    ring(0.896, 0.074, 0, 360),
-    ring(0.885, 0.086, 0, 360),
-])
+# cap over the skull, closed all the way round, sized off the actual skull so it
+# sits outside the head instead of sinking into it
+SK = []
+for ln in open('assets/father/mh_head.obj'):
+    q = ln.split()
+    if q and q[0] == 'v':
+        SK.append((float(q[1]), float(q[2]), float(q[3])))
+
+def skull_r(y, tol=0.008):
+    rr = [math.hypot(v[0] - CX, v[2] - CZ) for v in SK if abs(v[1] - y) < tol]
+    return max(rr) + 0.006 if rr else 0.05
+
+CAP = [0.930, 0.918, 0.904, 0.890, 0.878]
+add([ring(y, skull_r(y), 0, 360) for y in CAP])
 # the band across the forehead: a second ring just under the cap edge
 add([
-    ring(0.885, 0.086, 0, 360),
-    ring(0.858, 0.098, 0, 360),
+    ring(0.878, skull_r(0.878), 0, 360),
+    ring(0.858, skull_r(0.858) + 0.004, 0, 360),
 ])
 # lappets falling past the jaw toward the chest, face left open between them
 add([
-    ring(0.858, 0.098, 56, 130),
-    ring(0.745, 0.118, 56, 130),
-    ring(0.672, 0.130, 56, 130),
-    ring(0.600, 0.140, 56, 130),
+    ring(0.858, skull_r(0.858) + 0.004, 52, 132),
+    ring(0.760, 0.114, 52, 132, dz=0.014),
+    ring(0.672, 0.126, 52, 132, dz=0.038),
+    ring(0.586, 0.134, 52, 132, dz=0.070),
+    ring(0.508, 0.140, 52, 132, dz=0.100),
 ])
 add([
-    ring(0.858, 0.098, 230, 304),
-    ring(0.745, 0.118, 230, 304),
-    ring(0.672, 0.130, 230, 304),
-    ring(0.600, 0.140, 230, 304),
+    ring(0.858, skull_r(0.858) + 0.004, 228, 308),
+    ring(0.760, 0.114, 228, 308, dz=0.014),
+    ring(0.672, 0.126, 228, 308, dz=0.038),
+    ring(0.586, 0.134, 228, 308, dz=0.070),
+    ring(0.508, 0.140, 228, 308, dz=0.100),
 ])
 # the back of the cloth, down over the nape
 add([
-    ring(0.858, 0.098, 130, 230),
+    ring(0.858, skull_r(0.858) + 0.004, 130, 230),
     ring(0.750, 0.120, 130, 230),
     ring(0.686, 0.132, 130, 230),
 ])
