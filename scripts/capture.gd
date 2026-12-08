@@ -163,12 +163,12 @@ func _do_body() -> void:
 	get_tree().quit()
 
 func _do_intro() -> void:
-	for k in 70:
+	for k in 40:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro1.png")
 	print("INTRO 1")
-	for k in 200:
+	for k in 80:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/intro2.png")

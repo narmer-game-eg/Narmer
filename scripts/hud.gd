@@ -326,8 +326,8 @@ func _draw_line() -> void:
 	root.draw_rect(box, Color(0.04, 0.03, 0.02, 0.72), true)
 	root.draw_rect(box, Color(0.90, 0.80, 0.56, 0.45), false, 1.6)
 	if font != null:
-		root.draw_string(font, Vector2(box.position.x + w - 22.0, box.position.y + 34.0), line_speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.92, 0.80, 0.50))
-		root.draw_multiline_string(font, Vector2(box.position.x + w - 22.0, box.position.y + 72.0), line_text, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, 2, Color(0.98, 0.95, 0.89))
+		root.draw_string(font, Vector2(box.position.x + 22.0, box.position.y + 34.0), line_speaker, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, Color(0.92, 0.80, 0.50))
+		root.draw_multiline_string(font, Vector2(box.position.x + 22.0, box.position.y + 70.0), line_text, HORIZONTAL_ALIGNMENT_RIGHT, w - 44.0, 24, 2, Color(0.98, 0.95, 0.89))
 
 func _on_draw() -> void:
 	_draw_minimap()
