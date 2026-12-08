@@ -685,15 +685,16 @@ func _do_crown() -> void:
 				n.visible = false
 	var cam := Camera3D.new()
 	cam.fov = 26.0
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.near = 0.02
 	world.add_child(cam)
 	cam.current = true
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var base: Vector3 = p.global_position
-	var eye: Vector3 = base + Vector3(0, 1.75, 0)
+	var eye: Vector3 = base + Vector3(0, 1.94, 0)
 	var shots := [
-		["crown_front", Vector3(0.0, 1.76, -2.35), eye],
-		["crown_34", Vector3(1.55, 1.80, -1.45), eye],
+		["crown_front", Vector3(0.0, 1.94, -2.25), eye],
+		["crown_34", Vector3(1.42, 1.98, -1.35), eye],
 	]
 	for sh in shots:
 		cam.global_position = base + (sh[1] as Vector3)

@@ -125,7 +125,7 @@ static func _tri(st: SurfaceTool, a: Vector3, ua: Vector2, b: Vector3, ub: Vecto
 	st.set_uv(uc); st.add_vertex(c)
 
 # surface of revolution around Y over an angle arc; t = 0 points at +Z (the face)
-static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material, back_squash: float = 1.0, pleat_amp: float = 0.0, pleat_freq: int = 12) -> ArrayMesh:
+static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material, back_squash: float = 1.0, pleat_amp: float = 0.0, pleat_freq: int = 12, lean_pivot: float = 0.0, lean_slope: float = 0.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := profile.size()
@@ -150,6 +150,12 @@ static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Materia
 				if v01.z < 0.0: v01.z *= back_squash
 				if v10.z < 0.0: v10.z *= back_squash
 				if v11.z < 0.0: v11.z *= back_squash
+			if lean_slope != 0.0:
+				# the White Crown tips back off the brow; shift each ring back in proportion to its height
+				v00.z -= (v00.y - lean_pivot) * lean_slope
+				v01.z -= (v01.y - lean_pivot) * lean_slope
+				v10.z -= (v10.y - lean_pivot) * lean_slope
+				v11.z -= (v11.y - lean_pivot) * lean_slope
 			var u0 := float(s) / float(segs)
 			var u1 := float(s + 1) / float(segs)
 			var w0 := float(i) / float(n - 1)
@@ -197,15 +203,16 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			Vector2(0.092, 1.784), Vector2(0.097, 1.804), Vector2(0.102, 1.824),
 			Vector2(0.106, 1.844),
 		]
-		_add_mesh(crown, _lathe(band_low, open, TAU - open, 72, cloth, 1.0, 0.014, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		_add_mesh(crown, _lathe(band_low, open, TAU - open, 80, cloth, 1.0, 0.013, 20), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# closed shell above the brow: bulge, then a rounded tip
 		var dome := [
-			Vector2(0.105, 1.834), Vector2(0.110, 1.858), Vector2(0.116, 1.886),
-			Vector2(0.119, 1.916), Vector2(0.116, 1.948), Vector2(0.104, 1.978),
-			Vector2(0.082, 2.004), Vector2(0.052, 2.024), Vector2(0.026, 2.036),
-			Vector2(0.0, 2.042),
+			Vector2(0.104, 1.832), Vector2(0.105, 1.868), Vector2(0.108, 1.902),
+			Vector2(0.114, 1.938), Vector2(0.120, 1.974),
+			Vector2(0.118, 2.012), Vector2(0.110, 2.052), Vector2(0.097, 2.092),
+			Vector2(0.079, 2.130), Vector2(0.058, 2.162), Vector2(0.035, 2.186),
+			Vector2(0.016, 2.202), Vector2(0.0, 2.210),
 		]
-		_add_mesh(crown, _lathe(dome, 0.0, TAU, 72, cloth, 1.0, 0.017, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.846, 0.0875), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind
 		var nape := [Vector2(0.088, 1.610), Vector2(0.096, 1.690), Vector2(0.098, 1.786)]
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 40, cloth, 1.0, 0.012, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
