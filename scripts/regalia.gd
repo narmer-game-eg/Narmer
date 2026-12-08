@@ -100,6 +100,22 @@ static func _crown_mat() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
+static func _red_mat() -> StandardMaterial3D:
+	# the red half of the double crown: dull oxblood linen with the same fine folds
+	var w := 160
+	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
+	for x in w:
+		var ph := float(x % 20) / 20.0
+		var shade := 0.82 + 0.16 * sin(ph * TAU)
+		for y in 8:
+			img.set_pixel(x, y, Color(0.34 * shade, 0.075 * shade, 0.062 * shade))
+	img.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.roughness = 0.9
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
 static func _pleats() -> StandardMaterial3D:
 	var w := 128
 	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
@@ -224,10 +240,15 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			Vector2(0.118, 1.696), Vector2(0.125, 1.648), Vector2(0.133, 1.600),
 			Vector2(0.140, 1.558),
 		]
+		var red := _red_mat()
 		for side in [1, -1]:
 			var a0: float = deg_to_rad(34.0) * side
 			var a1: float = deg_to_rad(104.0) * side
-			_add_mesh(crown, _lathe(lap, a0, a1, 18, cloth, 1.0, 0.008, 9), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
+			_add_mesh(crown, _lathe(lap, a0, a1, 18, red, 1.0, 0.008, 9), red, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
+		# the red half of the double crown: a band of red cloth between the gold brow band
+		# and the white crown above it
+		var redband := [Vector2(0.106, 1.845), Vector2(0.109, 1.864), Vector2(0.110, 1.884), Vector2(0.109, 1.897)]
+		_add_mesh(crown, _lathe(redband, 0.0, TAU, 72, red, 1.0, 0.009, 18), red, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.096, 1.784), Vector2(0.104, 1.800), Vector2(0.109, 1.818), Vector2(0.109, 1.840), Vector2(0.104, 1.846)]
 		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
