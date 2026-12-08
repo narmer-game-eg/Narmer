@@ -164,14 +164,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if crown != null:
 		w["crown"] = crown
 		var prof := [
-			Vector2(0.126, 1.638), Vector2(0.138, 1.700), Vector2(0.136, 1.762),
-			Vector2(0.124, 1.842), Vector2(0.104, 1.922), Vector2(0.064, 1.978),
-			Vector2(0.0, 2.004),
+			Vector2(0.130, 1.640), Vector2(0.142, 1.706), Vector2(0.140, 1.790),
+			Vector2(0.128, 1.880), Vector2(0.108, 1.968), Vector2(0.072, 2.048),
+			Vector2(0.032, 2.108), Vector2(0.0, 2.136),
 		]
-		var open := deg_to_rad(27.0)
+		var open := deg_to_rad(46.0)
 		_add_mesh(crown, _lathe(prof, open, TAU - open, 36, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# nape: closes the back of the head down to the neck so nothing reads as a hole
-		var nape := [Vector2(0.108, 1.500), Vector2(0.126, 1.560), Vector2(0.134, 1.640)]
+		var nape := [Vector2(0.116, 1.392), Vector2(0.128, 1.470), Vector2(0.136, 1.556), Vector2(0.140, 1.644)]
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 20, linen), linen, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# brow band
 		var band := [Vector2(0.140, 1.646), Vector2(0.142, 1.684)]
