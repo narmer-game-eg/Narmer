@@ -247,25 +247,27 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 
 	var hips := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", hips):
-		_cyl(hips, Vector3(0, -20, 0), 20.0, 27.0, 46.0, linen, 20)
-		_cyl(hips, Vector3(0, 2.0, 0), 21.0, 21.0, 8.0, gold, 20)
-		_box(hips, Vector3(0, -2.0, -15.0), Vector3(12.0, 14.0, 4.0), gold)
-		_cyl(hips, Vector3(0, -44, 0), 28.0, 27.0, 4.0, linen_dark, 20)
+		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
+		# swinging thigh never breaks through the cloth
+		_cyl(hips, Vector3(0, -20, 0), 22.5, 30.0, 46.0, linen, 20)
+		_cyl(hips, Vector3(0, 2.0, 0), 23.5, 23.5, 8.0, gold, 20)
+		_box(hips, Vector3(0, -2.0, -21.5), Vector3(12.0, 14.0, 4.0), gold)
+		_cyl(hips, Vector3(0, -44, 0), 31.0, 30.0, 4.0, linen_dark, 20)
 		# pleated apron panel down the front of the kilt
-		var apron := _box(hips, Vector3(0, -24.0, -24.5), Vector3(17.0, 38.0, 5.0), linen_dark)
+		var apron := _box(hips, Vector3(0, -24.0, -27.5), Vector3(17.0, 38.0, 5.0), linen_dark)
 		apron.rotation.x = 0.10
 		# thin gold hem on the apron
-		_box(hips, Vector3(0, -41.5, -26.6), Vector3(16.0, 2.0, 2.0), gold)
+		_box(hips, Vector3(0, -41.5, -29.6), Vector3(16.0, 2.0, 2.0), gold)
 		# red sash hanging at the left hip
-		var sash := _box(hips, Vector3(-14.0, -22.0, -20.0), Vector3(7.0, 34.0, 4.0), red)
+		var sash := _box(hips, Vector3(-19.0, -22.0, -19.0), Vector3(7.0, 34.0, 4.0), red)
 		sash.rotation.x = 0.08
 	wardrobe["royal"].append(hips)
 	# commoner kilt: plain undyed linen, shorter, no gold
 	var ck := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", ck):
-		_cyl(ck, Vector3(0, -21.0, 0), 19.5, 25.5, 42.0, coarse, 20)
-		_cyl(ck, Vector3(0, -1.5, 0), 20.8, 20.8, 5.0, coarse_dark, 20)
-		_cyl(ck, Vector3(0, -40.0, 0), 25.6, 25.0, 3.5, coarse_dark, 20)
+		_cyl(ck, Vector3(0, -21.0, 0), 21.5, 29.0, 42.0, coarse, 20)
+		_cyl(ck, Vector3(0, -1.5, 0), 22.8, 22.8, 5.0, coarse_dark, 20)
+		_cyl(ck, Vector3(0, -40.0, 0), 29.6, 29.0, 3.5, coarse_dark, 20)
 		wardrobe["common"].append(ck)
 
 	var chest := Node3D.new()
@@ -391,7 +393,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	for side in [["mixamorig_LeftUpLeg"], ["mixamorig_RightUpLeg"]]:
 		var th2 := Node3D.new()
 		if _attach(skel, side[0], th2):
-			_cyl(th2, Vector3(0, 16.0, 0), 8.6, 7.0, 34.0, skin, 12)
+			_cyl(th2, Vector3(0, 17.5, 0), 7.4, 6.6, 31.0, skin, 12)
 	for side in [["mixamorig_LeftLeg"], ["mixamorig_RightLeg"]]:
 		var sh := Node3D.new()
 		if _attach(skel, side[0], sh):
