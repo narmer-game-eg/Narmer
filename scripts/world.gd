@@ -638,37 +638,63 @@ func _build_street() -> void:
 	_palm(Vector3(8.4, 0, -59.5))
 
 func _palm(base: Vector3) -> void:
-	var h := 7.0
-	var segs := 6
-	var lean := 0.10
+	var bark := _npc_mat(Color(0.36, 0.29, 0.21), 0.95)
+	var leaf := _npc_mat(Color(0.24, 0.30, 0.17), 0.9)
+	var date := _npc_mat(Color(0.52, 0.34, 0.14), 0.85)
+	var h := 7.4
+	var segs := 8
 	for i in segs:
-		var t := float(i) / float(segs)
-		var r := 0.26 - 0.10 * t
-		var pos := base + Vector3(lean * float(i) * 0.55, h * (t + 0.5 / float(segs)), 0.0)
-		var seg := _cyl(pos, r, h / float(segs) + 0.05, m_dark, i == 0)
-		seg.rotation.z = -0.06
-	var top := base + Vector3(lean * float(segs) * 0.55, h, 0.0)
+		var t: float = float(i) / float(segs)
+		var r: float = 0.30 - 0.15 * t
+		var pos: Vector3 = base + Vector3(0.05 * float(i) * float(i) * 0.14, h * (t + 0.5 / float(segs)), 0.0)
+		var seg := _cyl(pos, r, h / float(segs) + 0.06, bark, i == 0)
+		seg.rotation.z = -0.045
+		if i % 2 == 1:
+			var ring := _cyl(pos, r * 1.14, 0.13, bark, false)
+			ring.rotation.z = -0.045
+	var top: Vector3 = base + Vector3(0.05 * float(segs) * float(segs) * 0.14, h, 0.0)
 	var crown := MeshInstance3D.new()
 	var cm := SphereMesh.new()
-	cm.radius = 0.34
-	cm.height = 0.5
+	cm.radius = 0.30
+	cm.height = 0.44
+	cm.radial_segments = 10
+	cm.rings = 6
 	crown.mesh = cm
-	crown.material_override = m_dark
-	crown.position = top + Vector3(0, 0.1, 0)
+	crown.material_override = bark
+	crown.position = top
 	level.add_child(crown)
-	var i2 := 0
-	while i2 < 11:
-		var a := TAU * float(i2) / 11.0
-		var frond := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.30, 0.05, 3.0)
-		frond.mesh = bm
-		frond.material_override = m_dark
-		frond.position = top + Vector3(cos(a) * 1.3, 0.25 - 0.12 * float(i2 % 3), sin(a) * 1.3)
-		frond.rotation.y = -a + PI * 0.5
-		frond.rotation.x = -0.42 - 0.10 * float(i2 % 3)
-		level.add_child(frond)
-		i2 += 1
+	for d in 6:
+		var a2: float = TAU * float(d) / 6.0
+		var berry := MeshInstance3D.new()
+		var bms := SphereMesh.new()
+		bms.radius = 0.10
+		bms.height = 0.20
+		bms.radial_segments = 8
+		bms.rings = 5
+		berry.mesh = bms
+		berry.material_override = date
+		berry.position = top + Vector3(cos(a2) * 0.28, -0.24, sin(a2) * 0.28)
+		level.add_child(berry)
+	# fronds: three tapered segments each, arcing up out of the crown and drooping at the tip
+	var n := 9
+	for f in n:
+		var a3: float = TAU * float(f) / float(n) + 0.25
+		var dir := Vector3(cos(a3), 0.0, sin(a3))
+		var p: Vector3 = top + Vector3(0, 0.16, 0)
+		var pitch: float = 0.62 if f % 2 == 0 else 0.48
+		for k in 3:
+			var l: float = [1.30, 1.20, 1.00][k]
+			var seg2 := MeshInstance3D.new()
+			var bm2 := BoxMesh.new()
+			bm2.size = Vector3(0.36 - 0.07 * float(k), 0.055, l)
+			seg2.mesh = bm2
+			seg2.material_override = leaf
+			seg2.position = p + dir * (l * 0.5 * cos(pitch)) + Vector3(0, l * 0.5 * sin(pitch), 0)
+			seg2.rotation.y = -a3 + PI * 0.5
+			seg2.rotation.x = -pitch
+			level.add_child(seg2)
+			p = p + dir * (l * cos(pitch)) + Vector3(0, l * sin(pitch), 0)
+			pitch -= 0.42
 
 func _build_map_data() -> void:
 	# keep whatever the street already registered, then add the palace compound
