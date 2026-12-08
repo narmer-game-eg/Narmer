@@ -688,6 +688,71 @@ const CAST_PLACEMENT := [
 
 
 
+# bone targets in skeleton space: +Z is the way the model faces, +Y up, +X the model's left.
+# each entry aims UpperArm and LowerArm so the arms hang with a bend instead of the A-pose.
+const CAST_POSE := {
+	"guard": {
+		"UpperArm.L": Vector3(0.17, -0.98, 0.04), "LowerArm.L": Vector3(0.10, -0.97, 0.16),
+		"UpperArm.R": Vector3(-0.13, -0.97, 0.18), "LowerArm.R": Vector3(-0.08, -0.95, 0.28),
+	},
+	"priest": {
+		"UpperArm.L": Vector3(0.15, -0.98, 0.10), "LowerArm.L": Vector3(-0.50, -0.42, 0.75),
+		"UpperArm.R": Vector3(-0.15, -0.98, 0.10), "LowerArm.R": Vector3(0.50, -0.42, 0.75),
+	},
+	"vendor": {
+		"UpperArm.L": Vector3(0.22, -0.94, 0.26), "LowerArm.L": Vector3(-0.78, 0.18, 0.60),
+		"UpperArm.R": Vector3(-0.22, -0.94, 0.26), "LowerArm.R": Vector3(0.78, 0.18, 0.60),
+	},
+	"noblewoman": {
+		"UpperArm.L": Vector3(0.16, -0.98, 0.04), "LowerArm.L": Vector3(0.10, -0.97, 0.18),
+		"UpperArm.R": Vector3(-0.20, -0.95, 0.16), "LowerArm.R": Vector3(0.62, 0.30, 0.44),
+	},
+	"labourer": {
+		"UpperArm.L": Vector3(0.20, -0.97, 0.06), "LowerArm.L": Vector3(0.14, -0.96, 0.20),
+		"UpperArm.R": Vector3(-0.16, -0.98, 0.02), "LowerArm.R": Vector3(-0.12, -0.97, 0.16),
+	},
+}
+
+
+func _aim_bone(sk: Skeleton3D, bone: String, dir: Vector3) -> void:
+	var idx := sk.find_bone(bone)
+	if idx < 0:
+		return
+	# the limb direction is where the child bone sits, whatever the bone's own axes are
+	var child := -1
+	for i in sk.get_bone_count():
+		if sk.get_bone_parent(i) == idx:
+			child = i
+			break
+	if child < 0:
+		return
+	var gp := sk.get_bone_global_pose(idx)
+	var cur := (sk.get_bone_global_pose(child).origin - gp.origin).normalized()
+	var want := dir.normalized()
+	if cur.length() < 0.001 or cur.dot(want) > 0.9995:
+		return
+	var q := Quaternion(cur, want)
+	sk.set_bone_global_pose(idx, Transform3D(Basis(q) * gp.basis, gp.origin))
+	sk.force_update_all_bone_transforms()
+
+
+func _pose_cast(node: Node3D, tag: String) -> void:
+	if not CAST_POSE.has(tag):
+		return
+	var pose: Dictionary = CAST_POSE[tag]
+	for c in node.find_children("*", "Skeleton3D", true, false):
+		var sk := c as Skeleton3D
+		# bind every skinned mesh to this skeleton explicitly: the imported path does not
+		# always resolve, and an unbound skin keeps the rest pose whatever the bones do
+		for mc in node.find_children("*", "MeshInstance3D", true, false):
+			var mi := mc as MeshInstance3D
+			if mi.skin != null:
+				mi.skeleton = mi.get_path_to(sk)
+		for bone in ["UpperArm.L", "UpperArm.R", "LowerArm.L", "LowerArm.R"]:
+			if pose.has(bone):
+				_aim_bone(sk, bone, pose[bone])
+
+
 func _cast_aabb(n: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
@@ -715,6 +780,7 @@ func _ground_y(x: float, z: float) -> float:
 
 # the cast the parent sent: the king and five, at scale 1, feet on the ground.
 func _build_cast() -> void:
+	var posed: Array = []
 	for entry in CAST_PLACEMENT:
 		var doc := GLTFDocument.new()
 		var st := GLTFState.new()
@@ -731,10 +797,17 @@ func _build_cast() -> void:
 		node.position = Vector3.ZERO
 		level.add_child(node)
 		node.rotation_degrees = Vector3(0, float(entry[2]), 0)
+		posed.append([node, String(entry[3])])
 		var box := _cast_aabb(node)
 		var gy := _ground_y(p.x, p.z)
 		node.position = Vector3(p.x, gy - box.position.y, p.z)
 		print("CAST ", entry[3], " box_min_y ", box.position.y, " size ", box.size, " ground ", gy)
+	# the skin binds its skeleton on the first frame, so pose once that has happened
+	await get_tree().process_frame
+	for p in posed:
+		_pose_cast(p[0], p[1])
+		var b2 := _cast_aabb(p[0])
+		print("POSED ", p[1], " aabb ", b2.position, " size ", b2.size)
 
 
 func _build_deathbed() -> void:

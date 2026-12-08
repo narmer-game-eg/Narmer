@@ -67,6 +67,12 @@ func _ready() -> void:
 	elif mode == "bedroom":
 		set_process(false)
 		_do_bedroom()
+	elif mode == "bones":
+		set_process(false)
+		_do_bones()
+	elif mode == "route":
+		set_process(false)
+		_do_route()
 	elif mode == "cast":
 		set_process(false)
 		_do_cast()
@@ -1246,6 +1252,50 @@ func _do_bedroom() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % shot[0])
 		print("ROOM ", shot[0])
+	get_tree().quit()
+
+
+func _do_bones() -> void:
+	for k in 10:
+		await get_tree().process_frame
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	doc.append_from_file("res://assets/cast/guard_lod-72404fcc.glb", st)
+	var node: Node3D = doc.generate_scene(st)
+	world.add_child(node)
+	for c in node.find_children("*", "Skeleton3D", true, false):
+		var sk := c as Skeleton3D
+		print("BONES count ", sk.get_bone_count())
+		for i in sk.get_bone_count():
+			print("BONE ", i, " ", sk.get_bone_name(i), " parent ", sk.get_bone_parent(i))
+	for c in node.find_children("*", "MeshInstance3D", true, false):
+		var m := c as MeshInstance3D
+		print("MESH ", m.name, " skin ", m.skin != null, " skel ", m.skeleton, " surf0 bones ", (m.mesh.get_surface_count() > 0 and m.mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES] != null))
+	get_tree().quit()
+
+
+func _do_route() -> void:
+	# walk-in check: sample the ground along the path from the court into the chamber
+	# and shoot a ray through the doorway, so the step and the opening are measured
+	for k in 20:
+		await get_tree().process_frame
+	var space := world.get_world_3d().direct_space_state
+	var prev := -99.0
+	var z := -12.0
+	while z > -19.5:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(-14.0, 4.0, z), Vector3(-14.0, -2.0, z))
+		var hit := space.intersect_ray(q)
+		var gy: float = hit.position.y if not hit.is_empty() else -99.0
+		if absf(gy - prev) > 0.002:
+			print("ROUTE z ", snappedf(z, 0.01), " ground ", snappedf(gy, 0.001))
+			prev = gy
+		z -= 0.05
+	var q2 := PhysicsRayQueryParameters3D.create(Vector3(-14.0, 1.2, -13.0), Vector3(-14.0, 1.2, -20.5))
+	var h2 := space.intersect_ray(q2)
+	if h2.is_empty():
+		print("ROUTE door clear at chest height")
+	else:
+		print("ROUTE door blocked at ", h2.position)
 	get_tree().quit()
 
 
