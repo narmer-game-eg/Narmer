@@ -788,7 +788,7 @@ func _nemes_mesh() -> ArrayMesh:
 	# the cloth over the skull, brow band included
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dome := _nemes_rows([
-		[0.926, 0.030], [0.916, 0.072], [0.900, 0.106], [0.878, 0.126], [0.850, 0.136], [0.812, 0.140],
+		[0.926, 0.026], [0.916, 0.062], [0.900, 0.094], [0.878, 0.114], [0.850, 0.124], [0.812, 0.128],
 	], false, 25)
 	var brow: Array = dome[dome.size() - 1]
 	for i in 25:
@@ -845,7 +845,7 @@ func _do_nemes() -> void:
 	mi.position = Vector3(0, 0, 13)
 	world.add_child(mi)
 	var cl := MeshInstance3D.new()
-	cl.mesh = _nemes_mesh()
+	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
 	cm.roughness = 0.88
@@ -977,7 +977,7 @@ func _do_bed() -> void:
 	body.transform = lie
 	world.add_child(body)
 	var cl := MeshInstance3D.new()
-	cl.mesh = _nemes_mesh()
+	cl.mesh = load("res://assets/father/mh_nemes.obj")
 	var cm := StandardMaterial3D.new()
 	cm.albedo_texture = load("res://assets/father/T_Nemes.png")
 	cm.roughness = 0.88
@@ -1006,17 +1006,17 @@ func _do_bed() -> void:
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.66, 0.34)
-	lamp.light_energy = 2.2
-	lamp.omni_range = 3.0
+	lamp.light_energy = 2.6
+	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(-0.62, 1.05, -1.02)
+	lamp.global_position = Vector3(0.62, 1.30, -1.30)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.74, 0.50)
-	fill.light_energy = 0.55
+	fill.light_energy = 0.35
 	fill.omni_range = 1.9
 	world.add_child(fill)
-	fill.global_position = Vector3(0.62, 1.05, -1.45)
+	fill.global_position = Vector3(-0.40, 0.95, -0.75)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.02
@@ -1025,7 +1025,7 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_head", Vector3(0.34, 1.26, -1.12), Vector3(0, 0.80, -0.90), 40.0],
+		["bed_face", Vector3(0.44, 1.22, -1.52), Vector3(0, 0.800, -0.86), 34.0],
 	]
 	for shot in shots:
 		cam.fov = shot[3]
@@ -1081,8 +1081,8 @@ func _do_newhead() -> void:
 	var hp := Vector3(0, top - 0.13, 13.02)
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)
-	lamp.light_energy = 2.2
-	lamp.omni_range = 3.0
+	lamp.light_energy = 2.6
+	lamp.omni_range = 2.4
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
 	lamp.global_position = hp + Vector3(-0.95, 0.16, -0.75)
