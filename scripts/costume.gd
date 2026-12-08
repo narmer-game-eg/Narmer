@@ -100,17 +100,17 @@ static func _face_mat() -> StandardMaterial3D:
 	return m
 
 static func _stripe_mat(c1: Color, c2: Color, bands: int) -> StandardMaterial3D:
-	var img := Image.create(8, 64, false, Image.FORMAT_RGB8)
+	var img := Image.create(8, 256, false, Image.FORMAT_RGB8)
 	var rows: int = max(2, bands)
-	for y in 64:
-		var t: int = int(float(y) / 64.0 * float(rows))
+	for y in 256:
+		var t: int = int(float(y) / 256.0 * float(rows))
 		var col: Color = c1 if t % 2 == 0 else c2
 		for x in 8:
 			img.set_pixel(x, y, col)
 	img.generate_mipmaps()
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.roughness = 0.72
+	m.roughness = 0.78
 	return m
 
 static func _attach(skel: Skeleton3D, bone: String, n: Node3D) -> bool:
@@ -157,6 +157,56 @@ static func _pleat_mat(a: Color, b: Color, pleats: int) -> StandardMaterial3D:
 	m.albedo_texture = ImageTexture.create_from_image(img)
 	m.roughness = 0.9
 	return m
+
+static func _limb(parent: Node3D, a: Vector3, b: Vector3, r_a: float, r_b: float, mat: Material) -> void:
+	# a segment that runs from joint a to joint b in a world-aligned frame, so the two ends
+	# land exactly on the joints and the limb cannot come apart at the knee or ankle
+	var d: Vector3 = b - a
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.height = d.length()
+	cm.top_radius = r_b
+	cm.bottom_radius = r_a
+	cm.radial_segments = 16
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), (a + b) * 0.5)
+	parent.add_child(mi)
+
+static func _joint(parent: Node3D, at: Vector3, r: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.7
+	sm.radial_segments = 14
+	sm.rings = 8
+	mi.mesh = sm
+	mi.material_override = mat
+	mi.position = at
+	parent.add_child(mi)
+
+static func _hood_mesh(radius: float, segs: int, rings: int, cut_z: float) -> ArrayMesh:
+	# a sphere with an oval opening cut out of the front, so the headdress covers the crown,
+	# the sides and the whole back while the face shows through
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rings:
+		var t0: float = PI * (float(i) / float(rings))
+		var t1: float = PI * (float(i + 1) / float(rings))
+		for j in segs:
+			var u0: float = float(j) / float(segs)
+			var u1: float = float(j + 1) / float(segs)
+			var p00 := _sp(t0, u0, radius)
+			var p01 := _sp(t0, u1, radius)
+			var p10 := _sp(t1, u0, radius)
+			var p11 := _sp(t1, u1, radius)
+			var d: Vector3 = ((p00 + p01 + p10 + p11) * 0.25).normalized()
+			if d.z < cut_z and d.y < 0.74 and d.y > -0.86:
+				continue
+			_tri(st, p00, Vector2(u0, 0), p10, Vector2(u0, 1), p01, Vector2(u1, 0))
+			_tri(st, p01, Vector2(u1, 0), p10, Vector2(u0, 1), p11, Vector2(u1, 1))
+	st.generate_normals()
+	return st.commit()
 
 static func _box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -343,10 +393,10 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
 		# wide usekh collar: a beaded cone in gold, lapis, carnelian and turquoise rows
-		var ucone := _cyl(chest, Vector3(0, 2.0, 3.0), 8.5, 23.5, 20.0, beads, 32)
-		ucone.scale = Vector3(1.0, 1.0, 0.86)
-		var urim := _cyl(chest, Vector3(0, -8.2, 3.0), 23.6, 24.0, 1.6, gold, 32)
-		urim.scale = Vector3(1.0, 1.0, 0.86)
+		var ucone := _cyl(chest, Vector3(0, 3.6, 2.0), 9.5, 21.0, 21.0, beads, 36)
+		ucone.scale = Vector3(1.0, 1.0, 0.96)
+		var urim := _cyl(chest, Vector3(0, -6.9, 2.0), 21.2, 21.6, 2.0, gold, 36)
+		urim.scale = Vector3(1.0, 1.0, 0.96)
 		# falcon-head terminals where the collar meets the shoulders
 		for fx in [-1.0, 1.0]:
 			_box(chest, Vector3(fx * 15.0, 6.0, -4.0), Vector3(4.0, 5.0, 2.4), gold)
@@ -360,11 +410,11 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Head", head):
 		# the head bone's local -Z points out the back of the skull, so the face was ending up
 		# on the wrong side. yaw the assembly half a turn about the bone's up axis to match the body.
-		head.scale = Vector3(25.0, 25.0, 25.0)
+		head.scale = Vector3(27.5, 27.5, 27.5)
 		var skull := MeshInstance3D.new()
-		skull.mesh = _head_sphere(11.8, 28, 18)
+		skull.mesh = _head_sphere(11.4, 28, 18)
 		skull.material_override = _face_mat()
-		skull.position = Vector3(0, 7.8, -2.2)
+		skull.position = Vector3(0, 7.4, -4.2)
 		skull.scale = Vector3(0.94, 1.0, 1.0)
 		head.add_child(skull)
 		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
@@ -372,28 +422,40 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var crown := Node3D.new()
 		head.add_child(crown)
 		wardrobe["royal"].append(crown)
-		# the nemes is cloth, not a helmet: a striped cap over the skull, a gold brow band,
-		# two lappets falling beside the face, and a queue down the back of the neck
-		var nemes_cap := MeshInstance3D.new()
-		nemes_cap.mesh = _head_cap(13.4, 28, 8, 1.02)
-		nemes_cap.material_override = stripes_cap
-		nemes_cap.position = Vector3(0, 7.8, -2.2)
-		nemes_cap.scale = Vector3(1.0, 1.02, 1.02)
-		crown.add_child(nemes_cap)
-		var back_panel := _box(crown, Vector3(0, 6.2, 7.2), Vector3(16.5, 18.0, 5.5), stripes)
-		back_panel.rotation.x = -0.10
-		var queue := _box(crown, Vector3(0, -2.4, 7.6), Vector3(11.5, 8.0, 4.6), stripes)
-		queue.rotation.x = 0.16
+		# the nemes is a closed hood over the crown, the sides and the whole back of the head;
+		# the only opening is an oval at the front where the face shows
+		var hood := MeshInstance3D.new()
+		hood.mesh = _hood_mesh(12.4, 36, 22, -0.30)
+		hood.material_override = stripes_cap
+		hood.position = Vector3(0, 7.4, -1.4)
+		hood.scale = Vector3(1.16, 1.06, 1.08)
+		crown.add_child(hood)
+		# the headdress closes into one mass down the back of the head and the nape
+		var back_mass := MeshInstance3D.new()
+		var bsm := SphereMesh.new()
+		bsm.radius = 1.0
+		bsm.height = 2.0
+		bsm.radial_segments = 24
+		bsm.rings = 14
+		back_mass.mesh = bsm
+		back_mass.material_override = stripes
+		back_mass.position = Vector3(0, 2.6, 5.0)
+		back_mass.scale = Vector3(12.6, 10.6, 8.2)
+		crown.add_child(back_mass)
+		var queue := _box(crown, Vector3(0, -6.6, 6.4), Vector3(13.0, 12.0, 6.2), stripes)
+		queue.rotation.x = 0.10
+		# lappets hanging beside the face, joined to the hood
 		for sx in [-1.0, 1.0]:
-			var lap := _box(crown, Vector3(sx * 9.2, 3.4, -7.2), Vector3(3.4, 14.0, 7.6), stripes)
-			lap.rotation.z = sx * 0.08
-		# the band follows the curve of the brow instead of cutting across it as one flat bar
-		_box(crown, Vector3(0, 14.4, -12.6), Vector3(11.0, 1.8, 2.6), gold)
+			var lap := _box(crown, Vector3(sx * 11.2, 1.2, -5.2), Vector3(4.8, 18.0, 10.4), stripes)
+			lap.rotation.z = sx * 0.05
+			lap.rotation.x = 0.05
+		# gold brow band along the front edge of the headdress
+		_box(crown, Vector3(0, 15.6, -10.0), Vector3(12.6, 2.0, 3.0), gold)
 		for sx in [-1.0, 1.0]:
-			var wing := _box(crown, Vector3(sx * 6.9, 14.4, -10.9), Vector3(6.0, 1.8, 2.4), gold)
+			var wing := _box(crown, Vector3(sx * 7.8, 15.2, -8.2), Vector3(6.6, 2.0, 2.6), gold)
 			wing.rotation.y = -sx * 0.62
-		_box(crown, Vector3(0, 16.3, -13.2), Vector3(2.2, 3.2, 2.2), gold)
-		_box(crown, Vector3(0, 17.8, -13.4), Vector3(2.2, 1.2, 2.2), gold)
+		_box(crown, Vector3(0, 15.8, -12.0), Vector3(2.6, 3.6, 2.2), gold)
+		_box(crown, Vector3(0, 17.4, -10.2), Vector3(1.6, 1.2, 1.6), gold)
 		# commoner head cloth: a plain cap pulled over the skull
 		var cap := Node3D.new()
 		head.add_child(cap)
@@ -452,37 +514,53 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			el.material_override = skin
 			el.position = Vector3(0, 0.4, 0)
 			fa2.add_child(el)
-	# thighs: the placeholder mesh was the only thing there, so the legs read as sticks
-	for side in [["mixamorig_LeftUpLeg"], ["mixamorig_RightUpLeg"]]:
-		var th2 := Node3D.new()
-		if _attach(skel, side[0], th2):
-			_cyl(th2, Vector3(0, 17.5, 0), 7.4, 6.6, 31.0, skin, 12)
-	for side in [["mixamorig_LeftLeg"], ["mixamorig_RightLeg"]]:
-		var sh := Node3D.new()
-		if _attach(skel, side[0], sh):
-			_cyl(sh, Vector3(0, 19.0, 0), 7.0, 5.6, 39.0, skin, 12)
-	# the foot bone's own axes are not the world's, so the old box sank into the paving and
-	# the shin stopped at a stump above it. cancel the bone basis and build the foot in a
-	# frame where +Z is up and +Y runs forward along the ground (the skeleton is Z-up),
-	# sizing it from the ankle's own rest height so the sole lands on the floor.
+	# legs: one continuous chain, each segment built in a world-aligned frame on its own bone
+	# and sized from the rest positions of the joints, so hip, knee and ankle always meet.
+	var leg_rest := {}
+	for b in ["LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]:
+		var bi: int = skel.find_bone("mixamorig_" + b)
+		if bi >= 0:
+			leg_rest[b] = skel.get_bone_global_rest(bi)
 	var sole_mat := _mat(Color(0.34, 0.23, 0.14), 0.9, 0.0)
-	for side in [["mixamorig_LeftFoot"], ["mixamorig_RightFoot"]]:
-		var ft := Node3D.new()
-		if _attach(skel, side[0], ft):
-			var fbi: int = skel.find_bone(side[0])
-			var fgr: Transform3D = skel.get_bone_global_rest(fbi)
-			var fframe := Node3D.new()
-			fframe.transform = Transform3D(fgr.basis.inverse(), Vector3.ZERO)
-			ft.add_child(fframe)
-			var ah: float = fgr.origin.z
-			var bot: float = -ah + 0.5
-			var fh: float = 2.4 - bot
-			var fc: float = (2.4 + bot) * 0.5
-			_box(fframe, Vector3(0, 6.0, fc), Vector3(9.6, 24.0, fh), skin)
-			_box(fframe, Vector3(0, 6.6, bot + 0.8), Vector3(10.6, 25.2, 1.6), sole_mat)
-			# two straps over the instep so it reads as a sandal, not a boot
-			for sy in [1.0, 11.0]:
-				_box(fframe, Vector3(0, sy, bot + fh * 0.55), Vector3(10.2, 2.4, 1.2), gold)
+	for side in ["Left", "Right"]:
+		if not (leg_rest.has(side + "UpLeg") and leg_rest.has(side + "Leg") and leg_rest.has(side + "Foot")):
+			continue
+		var hip: Transform3D = leg_rest[side + "UpLeg"]
+		var knee: Transform3D = leg_rest[side + "Leg"]
+		var ankle: Transform3D = leg_rest[side + "Foot"]
+		# thigh: from the hip joint to the knee joint
+		var th3 := Node3D.new()
+		if _attach(skel, "mixamorig_" + side + "UpLeg", th3):
+			var fr := Node3D.new()
+			fr.transform = Transform3D(hip.basis.inverse(), Vector3.ZERO)
+			th3.add_child(fr)
+			var k: Vector3 = knee.origin - hip.origin
+			_joint(fr, Vector3.ZERO, 9.4, skin)
+			_limb(fr, Vector3.ZERO, k, 9.2, 7.4, skin)
+			_joint(fr, k, 7.6, skin)
+		# shin: from the knee joint to the ankle joint, on the shin bone so it bends at the knee
+		var sh3 := Node3D.new()
+		if _attach(skel, "mixamorig_" + side + "Leg", sh3):
+			var fr2 := Node3D.new()
+			fr2.transform = Transform3D(knee.basis.inverse(), Vector3.ZERO)
+			sh3.add_child(fr2)
+			var a: Vector3 = ankle.origin - knee.origin
+			_limb(fr2, Vector3.ZERO, a, 7.4, 5.2, skin)
+			_joint(fr2, a, 5.4, skin)
+		# foot: ankle down to the sole and forward to the toes, flat on the ground
+		var ft2 := Node3D.new()
+		if _attach(skel, "mixamorig_" + side + "Foot", ft2):
+			var fr3 := Node3D.new()
+			fr3.transform = Transform3D(ankle.basis.inverse(), Vector3.ZERO)
+			ft2.add_child(fr3)
+			var ah: float = ankle.origin.z
+			var bot: float = -ah + 0.4
+			var fh: float = 3.0 - bot
+			var fc: float = (3.0 + bot) * 0.5
+			_box(fr3, Vector3(0, 5.0, fc), Vector3(10.0, 26.0, fh), skin)
+			_box(fr3, Vector3(0, 5.6, bot + 0.7), Vector3(10.0, 26.0, 1.4), sole_mat)
+			for sy in [1.0, 10.0]:
+				_box(fr3, Vector3(0, sy, bot + fh * 0.55), Vector3(9.6, 2.2, 1.2), gold)
 	set_disguised(wardrobe, false)
 	return wardrobe
 

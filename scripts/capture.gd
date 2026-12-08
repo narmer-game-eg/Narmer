@@ -44,6 +44,9 @@ func _ready() -> void:
 	elif mode == "probe":
 		set_process(false)
 		_do_probe()
+	elif mode == "views":
+		set_process(false)
+		_do_views()
 	elif mode == "poses":
 		set_process(false)
 		_do_poses()
@@ -176,7 +179,7 @@ func _do_facing() -> void:
 func _do_body() -> void:
 	var p = world.player
 	p.scripted = true
-	p.global_position = Vector3(0, 0, 13)
+	p.global_position = Vector3(0, 0, 12)
 	p.cam_yaw = 0.0
 	p.cam_pitch = 0.0
 	p.snap_camera()
@@ -538,7 +541,7 @@ func _do_probe() -> void:
 	print("PROBE player_fwd=", -p.global_transform.basis.z)
 	var skel: Skeleton3D = p._skel
 	if skel != null:
-		for b in ["mixamorig_Hips","mixamorig_Spine","mixamorig_Spine1","mixamorig_Spine2","mixamorig_Neck","mixamorig_LeftShoulder","mixamorig_LeftArm","mixamorig_RightArm","mixamorig_LeftUpLeg","mixamorig_RightUpLeg"]:
+		for b in ["mixamorig_Hips","mixamorig_Spine","mixamorig_Spine1","mixamorig_Spine2","mixamorig_Neck","mixamorig_LeftShoulder","mixamorig_LeftArm","mixamorig_RightArm","mixamorig_LeftUpLeg","mixamorig_RightUpLeg","mixamorig_LeftLeg","mixamorig_RightLeg","mixamorig_LeftFoot","mixamorig_RightFoot","mixamorig_LeftToeBase","mixamorig_RightToeBase","mixamorig_Head"]:
 			var i: int = skel.find_bone(b)
 			if i >= 0:
 				var g: Transform3D = skel.get_bone_global_rest(i)
@@ -583,4 +586,49 @@ func _do_poses() -> void:
 				n += 1
 				get_viewport().get_texture().get_image().save_png("/downloads/shots/pose%02d.png" % n)
 				print("POSE ", n, " pos ", p.global_position, " vel_y ", p.velocity.y)
+	get_tree().quit()
+
+func _do_views() -> void:
+	# four angles of the hero: front, back, side, and walking away from the camera
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.cam_yaw = 0.0
+	p.cam_pitch = 0.0
+	p.snap_camera()
+	p.s_dir = Vector2.ZERO
+	for k in 30:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var base: Vector3 = p.global_position
+	var eye: Vector3 = base + Vector3(0, 1.62, 0)
+	var shots := [
+		["views_front", Vector3(0.0, 1.75, -3.4), eye + Vector3(0, -0.06, 0)],
+		["views_back", Vector3(0.0, 1.75, 3.4), eye + Vector3(0, -0.06, 0)],
+		["views_side", Vector3(3.4, 1.7, 0.0), eye + Vector3(0, -0.10, 0)],
+		["views_legs", Vector3(0.35, 0.85, -2.3), base + Vector3(0, 0.55, 0)],
+	]
+	for sh in shots:
+		cam.global_position = base + (sh[1] as Vector3)
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("VIEW ", sh[0])
+	# walking away, full body
+	cam.fov = 44.0
+	p.s_dir = Vector2(0, 1)
+	p.s_sprint = true
+	for f in 26:
+		await get_tree().process_frame
+	cam.global_position = (p.global_position as Vector3) + Vector3(0.7, 1.85, 4.2)
+	cam.look_at((p.global_position as Vector3) + Vector3(0, 1.0, 0), Vector3.UP)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/views_away.png")
+	print("VIEW views_away")
 	get_tree().quit()
