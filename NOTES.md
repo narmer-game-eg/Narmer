@@ -130,3 +130,24 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
 - 12:42 shot3 camera moved to (0,1.4,10.2) sprint, spring 5.0. the frame now shows the
   hero facing the terrace block and the fallen column is not readable in it. needs a
   better action camera before the 2:35 checkpoint, e.g. a vault-on-the-column shot.
+
+## Hero body: Quaternius base + regalia (open bug)
+
+- Body: assets/hero/Superhero_Male_FullBody.gltf (Quaternius Universal Base Characters, CC0),
+  65 bones, rest in metres, feet on y=0, top of head 1.81, faces +Z.
+- Clips: assets/hero/UAL1_Standard.glb (Universal Animation Library, CC0) copied onto an
+  AnimationPlayer named HeroAnim in player.gd::_attach_ual.
+- Dress: scripts/regalia.gd - builds only the royal items in metres and mounts each one with
+  BoneAttachment3D + holder.transform = bone_rest.affine_inverse() * world_transform, so the
+  geometry is authored in plain rest space and never has to deal with bone axes.
+  (scripts/costume.gd is the OLD procedural body in centimetres; it is 100x too big on this rig
+  and is only used for the non-Quaternius model path.)
+- OPEN BUG: the head does not render. The body mesh ends in a flat stump at the neck, and the
+  Eyes, Eyebrows and the whole crown are missing with it. Ruled out: UAL head/neck tracks
+  (stripped, no change), node visibility/layers/visibility_range (all normal), crown attachment
+  (verified at rest: crown pieces sit at y 1.5-2.0 around the head). The three meshes are all
+  visible and skinned. Next suspects: skin bind pose for the Head bone, or a bone whose pose
+  scale is zero. Check with Skeleton3D.get_bone_global_pose(Head).basis.get_scale() inside a
+  running scene, and compare mesh.skin bind poses.
+- Capture: CAPTURE=views renders views_front/back/side/legs/away to /downloads/shots.
+  Rendering needs xvfb-run; full run takes about 60-90 s at 800x450.
