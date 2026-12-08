@@ -671,6 +671,15 @@ func _build_street() -> void:
 		for s in [-1.0, 1.0]:
 			_cyl(Vector3(s * 8.6, 0.36, z), 0.3, 0.72, m_wall)
 			_cyl(Vector3(s * 8.6 + 0.55, 0.24, z + 0.5), 0.24, 0.48, m_wall)
+	# a gatehouse closes the far end of the street so the vista ends in architecture
+	_box(Vector3(0, 3.4, -71.0), Vector3(15.6, 6.8, 2.2), m_wall)
+	_box(Vector3(0, 7.0, -71.0), Vector3(16.2, 0.55, 2.6), m_wall, false)
+	_box(Vector3(0, 4.1, -69.85), Vector3(4.8, 4.6, 0.3), m_dark, false)
+	for sx in [-1.0, 1.0]:
+		_box(Vector3(sx * 6.5, 4.4, -70.3), Vector3(3.4, 8.8, 3.2), m_wall)
+		_box(Vector3(sx * 6.5, 8.95, -70.3), Vector3(3.8, 0.45, 3.6), m_wall, false)
+		_box(Vector3(sx * 6.5, 8.2, -69.1), Vector3(1.1, 1.2, 0.3), m_gold, false)
+	map_rects.append(Rect2(-8.2, -72.2, 16.4, 2.4))
 	_palm(Vector3(-8.4, 0, -24.5))
 	_palm(Vector3(8.4, 0, -33.5))
 	_palm(Vector3(-8.4, 0, -46.5))
