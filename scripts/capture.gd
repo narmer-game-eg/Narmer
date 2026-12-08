@@ -1069,7 +1069,7 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_face", Vector3(0.46, 0.88, -1.16), Vector3(0, 0.795, -0.87), 34.0],
+		["bed_face", Vector3(0.30, 0.96, -1.34), Vector3(0, 0.805, -0.90), 36.0],
 	]
 	for shot in shots:
 		cam.fov = shot[3]
