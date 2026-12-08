@@ -142,6 +142,12 @@ func _attach_ual(host: Node3D) -> void:
 		if n == "A_TPose":
 			continue
 		var a: Animation = src.get_animation(n).duplicate(true)
+		# the library's head/neck keys are authored against its own rest pose and fold this
+		# body's head down into the chest, so those two bones keep the body's own rest pose
+		for i in range(a.get_track_count() - 1, -1, -1):
+			var tp := str(a.track_get_path(i))
+			if tp.ends_with(":Head") or tp.ends_with(":neck_01"):
+				a.remove_track(i)
 		lib.add_animation(n, a)
 	# the controller asks for Idle / Walk / Run; map the library's locomotion names onto those
 	if lib.has_animation("Jog_Fwd"):
