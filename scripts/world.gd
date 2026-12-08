@@ -20,6 +20,8 @@ var map_rects: Array = []
 var map_cols: Array = []
 var m_blue: StandardMaterial3D
 var m_red: StandardMaterial3D
+var m_pave: StandardMaterial3D
+var m_mortar: StandardMaterial3D
 var father: Node3D
 var father_mouth: Node3D
 
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_build_parkour()
 	_build_props()
 	_build_street()
+	_build_street_paving()
 	_build_npcs()
 	_build_intro()
 	_build_map_data()
@@ -85,6 +88,11 @@ func _make_materials() -> void:
 	m_red = StandardMaterial3D.new()
 	m_red.albedo_color = Color(0.42, 0.10, 0.09)
 	m_red.roughness = 0.85
+	m_pave = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.75, Color(1.0, 0.90, 0.73))
+	m_mortar = StandardMaterial3D.new()
+	m_mortar.albedo_color = Color(0.44, 0.38, 0.30)
+	m_mortar.roughness = 0.95
+	m_pave.vertex_color_use_as_albedo = true
 	m_fire = StandardMaterial3D.new()
 	m_fire.albedo_color = Color(1.0, 0.55, 0.15)
 	m_fire.emission_enabled = true
@@ -732,6 +740,49 @@ func _house(x: float, z: float, d: float, w: float, h: float, s: float, variant:
 		_box(Vector3(x - 1.15, h + 1.55, z + w * 0.22), Vector3(1.9, 0.08, 2.1), m_red, false)
 		for px in [-1.0, 1.0]:
 			_box(Vector3(x - 1.15 + px * 0.85, h + 0.85, z + w * 0.22), Vector3(0.1, 1.35, 0.1), m_dark, false)
+
+# a worn stone pavement down the street, laid in a running bond of irregular flags,
+# so the road reads as built rather than as open desert
+func _build_street_paving() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.95, 0.09, 0.58)
+	mm.mesh = bm
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261208
+	var xforms: Array = []
+	var cols: Array = []
+	var z := -23.2
+	var row := 0
+	while z > -69.4:
+		var shift: float = 0.54 if row % 2 == 1 else 0.0
+		var x := -6.30 + shift
+		while x < 6.45:
+			var sc: float = 0.90 + rng.randf() * 0.16
+			var t := Transform3D()
+			t = t.rotated(Vector3.UP, rng.randf_range(-0.035, 0.035))
+			t = t.scaled(Vector3(sc, 1.0, 0.90 + rng.randf() * 0.18))
+			t.origin = Vector3(x + rng.randf_range(-0.03, 0.03), 0.055, z + rng.randf_range(-0.02, 0.02))
+			xforms.append(t)
+			var v: float = 0.80 + rng.randf() * 0.20
+			if rng.randf() < 0.12:
+				v *= 0.82
+			cols.append(Color(v * 0.97, v * 0.90, v * 0.79))
+			x += 1.04
+		z -= 0.62
+		row += 1
+	_box(Vector3(0, 0.02, -46.2), Vector3(13.2, 0.07, 47.6), m_mortar, false)
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, cols[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "StreetPaving"
+	mmi.multimesh = mm
+	mmi.material_override = m_pave
+	level.add_child(mmi)
 
 func _palm(base: Vector3) -> void:
 	var bark := _npc_mat(Color(0.36, 0.29, 0.21), 0.95)
