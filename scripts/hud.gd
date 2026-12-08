@@ -24,6 +24,7 @@ var line_speaker := ""
 var line_text := ""
 var disguise_queued := false
 var title_card := 0.0
+var objective := "اتجه إلى بوابة القصر"
 var _jump_down := false
 var _sprint_down := false
 
@@ -207,6 +208,25 @@ func _draw_minimap() -> void:
 		root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
 		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
 
+func _draw_objective() -> void:
+	# the player should never stand in the courtyard wondering what to do next
+	if font == null or line_text != "":
+		return
+	var z: float = 0.0
+	if world != null and world.player != null:
+		z = world.player.global_position.z
+	var txt := objective
+	if z <= -22.0 and z > -40.0:
+		txt = "اعبر السوق"
+	elif z <= -40.0:
+		txt = "واصل الطريق في الشارع"
+	var s := _vp()
+	var pos := Vector2(24.0, 92.0)
+	root.draw_colored_polygon(PackedVector2Array([pos + Vector2(6, 0), pos + Vector2(12, 7), pos + Vector2(6, 14), pos + Vector2(0, 7)]), Color(0.90, 0.78, 0.42, 0.95))
+	root.draw_string(font, pos + Vector2(20.0, 12.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color(0.97, 0.92, 0.82, 0.92))
+	if s.y < 0.0:
+		pass
+
 func _draw_map() -> void:
 	var s := _vp()
 	var size := Vector2(min(s.x, s.y) * 0.78, min(s.x, s.y) * 0.78)
@@ -362,6 +382,7 @@ func _on_draw() -> void:
 	if title != null:
 		title.visible = true
 	_draw_minimap()
+	_draw_objective()
 	if line_text != "":
 		_draw_line()
 	if not touch_ui:
