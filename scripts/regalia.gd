@@ -211,7 +211,7 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 40, cloth, 1.0, 0.012, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.096, 1.784), Vector2(0.104, 1.800), Vector2(0.109, 1.818), Vector2(0.109, 1.840), Vector2(0.104, 1.846)]
-		_add_mesh(crown, _lathe(band, open, TAU - open, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		var cobra_body := CylinderMesh.new()
 		cobra_body.top_radius = 0.008
 		cobra_body.bottom_radius = 0.016
