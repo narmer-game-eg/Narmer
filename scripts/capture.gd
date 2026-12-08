@@ -856,7 +856,7 @@ func _do_nemes() -> void:
 	var bd := MeshInstance3D.new()
 	bd.mesh = load("res://assets/father/mh_beard.obj")
 	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.88, 0.86, 0.80)
+	bm.albedo_color = Color(0.78, 0.76, 0.70)
 	bm.roughness = 0.96
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bd.material_override = bm
