@@ -614,7 +614,8 @@ func _palm(base: Vector3) -> void:
 		i2 += 1
 
 func _build_map_data() -> void:
-	map_rects = [
+	# keep whatever the street already registered, then add the palace compound
+	for r in [
 		Rect2(-23.3, -23.3, 46.6, 46.6),
 		Rect2(-11.1, -24.0, 7.0, 3.4),
 		Rect2(4.1, -24.0, 7.0, 3.4),
@@ -625,7 +626,8 @@ func _build_map_data() -> void:
 		Rect2(8.4, 1.4, 1.2, 1.2),
 		Rect2(9.75, 2.15, 0.9, 0.9),
 		Rect2(-10.0, 7.5, 1.0, 1.0),
-	]
+	]:
+		map_rects.append(r)
 	map_cols = []
 	for side in [-1.0, 1.0]:
 		var z := -14.0
