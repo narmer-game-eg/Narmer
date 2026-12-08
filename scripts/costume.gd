@@ -387,6 +387,11 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var fa2 := Node3D.new()
 		if _attach(skel, side[0], fa2):
 			_cyl(fa2, Vector3(0, 11.0, 0), 5.9, 4.6, 24.0, skin, 12)
+	# thighs: the placeholder mesh was the only thing there, so the legs read as sticks
+	for side in [["mixamorig_LeftUpLeg"], ["mixamorig_RightUpLeg"]]:
+		var th2 := Node3D.new()
+		if _attach(skel, side[0], th2):
+			_cyl(th2, Vector3(0, 16.0, 0), 8.6, 7.0, 34.0, skin, 12)
 	for side in [["mixamorig_LeftLeg"], ["mixamorig_RightLeg"]]:
 		var sh := Node3D.new()
 		if _attach(skel, side[0], sh):
