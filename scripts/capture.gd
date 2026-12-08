@@ -11,6 +11,10 @@ func _ready() -> void:
 	if mode == "":
 		set_process(false)
 		return
+	if mode == "perf":
+		set_process(false)
+		_do_perf()
+		return
 	if mode == "menu":
 		set_process(false)
 		_do_menu()
@@ -64,6 +68,36 @@ func _ready() -> void:
 		_teaser_setup()
 	else:
 		t = 0.0
+
+func _count_tris() -> int:
+	var total := 0
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var arr = mi.mesh.surface_get_arrays(s)
+			if arr.size() > 0 and arr[Mesh.ARRAY_VERTEX] != null:
+				var idx = arr[Mesh.ARRAY_INDEX]
+				total += (idx.size() if idx != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
+	return total
+
+func _do_perf() -> void:
+	var q = load("res://scripts/quality.gd")
+	print("PERF tris=", _count_tris())
+	var meshes := world.find_children("*", "MeshInstance3D", true, false).size()
+	print("PERF mesh_nodes=", meshes)
+	for lvl in [0, 1, 2]:
+		q.apply(world, lvl)
+		for k in 24:
+			await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		var n := 40
+		for k in n:
+			await get_tree().process_frame
+		var dt := float(Time.get_ticks_usec() - t0) / float(n) / 1000.0
+		print("PERF level=", lvl, " ms=", "%.2f" % dt)
+	get_tree().quit()
 
 func _do_menu() -> void:
 	var m := CanvasLayer.new()

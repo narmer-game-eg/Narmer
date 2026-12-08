@@ -200,8 +200,8 @@ func _build_settings() -> void:
 	qual_opt.text_direction = Control.TEXT_DIRECTION_RTL
 	qual_opt.custom_minimum_size = Vector2(380, 0)
 	qual_opt.add_item("منخفضة — أسرع على الهاتف", 0)
-	qual_opt.add_item("متوسطة", 1)
-	qual_opt.add_item("عالية", 2)
+	qual_opt.add_item("متوسطة — توازن بين السرعة والشكل", 1)
+	qual_opt.add_item("عالية — أفضل شكل", 2)
 	qual_opt.item_selected.connect(_on_quality)
 	col.add_child(qual_opt)
 
@@ -249,13 +249,9 @@ func _on_volume(v: float) -> void:
 	_save_settings()
 
 func _on_quality(i: int) -> void:
-	match i:
-		0:
-			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-		1:
-			get_viewport().msaa_3d = Viewport.MSAA_2X
-		_:
-			get_viewport().msaa_3d = Viewport.MSAA_4X
+	var q = load("res://scripts/quality.gd")
+	if q != null and world != null:
+		q.apply(world, i)
 	_save_settings()
 
 func _on_fullscreen(on: bool) -> void:
