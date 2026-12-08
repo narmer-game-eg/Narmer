@@ -58,6 +58,9 @@ func _ready() -> void:
 	elif mode == "crown":
 		set_process(false)
 		_do_crown()
+	elif mode == "beards":
+		set_process(false)
+		_do_beards()
 	elif mode == "hs":
 		set_process(false)
 		_do_hs()
@@ -727,6 +730,49 @@ func _do_hs() -> void:
 		print("HS MESH ", mi.name, " posed_aabb=", a.position, " size=", a.size)
 	get_tree().quit()
 
+
+
+func _do_beards() -> void:
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.s_dir = Vector2.ZERO
+	for k in 20:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var base: Vector3 = p.global_position
+	var wb = p.wardrobe
+	var shots := [
+		["beard_a_front", "beard_a", Vector3(0.0, 1.75, -1.30)],
+		["beard_a_34", "beard_a", Vector3(0.82, 1.77, -1.00)],
+		["beard_b_front", "beard_b", Vector3(0.0, 1.75, -1.30)],
+		["beard_b_34", "beard_b", Vector3(0.82, 1.77, -1.00)],
+	]
+	for sh in shots:
+		if wb != null:
+			for key in ["beard_a", "beard_b"]:
+				var nd = wb.get(key)
+				if nd != null:
+					nd.visible = (key == sh[1])
+		cam.global_position = base + (sh[2] as Vector3)
+		cam.look_at(base + Vector3(0, 1.72, 0), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("BEARD ", sh[0])
+	get_tree().quit()
 
 func _do_crown() -> void:
 	var p = world.player

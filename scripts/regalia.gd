@@ -184,8 +184,37 @@ static func _cyl(r_top: float, r_bot: float, h: float, segs: int = 20) -> Cylind
 	m.rings = 1
 	return m
 
+
+static func _darken_hair(n: Node) -> void:
+	# the base body's eyebrows use the grey-white hair material; the king's are black
+	if n == null:
+		return
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		var mesh := mi.mesh
+		if mesh != null:
+			for s in mesh.get_surface_count():
+				var m = mesh.surface_get_material(s)
+				if m == null:
+					continue
+				var is_hair := String(m.resource_name).find("Hair") >= 0
+				if not is_hair and m is StandardMaterial3D:
+					var t = (m as StandardMaterial3D).albedo_texture
+					if t != null and String(t.resource_path).find("Hair") >= 0:
+						is_hair = true
+				if is_hair:
+					var nm := StandardMaterial3D.new()
+					if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
+						nm.albedo_texture = (m as StandardMaterial3D).albedo_texture
+					nm.albedo_color = Color(0.055, 0.045, 0.040)
+					nm.roughness = 0.88
+					mi.set_surface_override_material(s, nm)
+	for c in n.get_children():
+		_darken_hair(c)
+
 static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
-	var w := {"regalia": true, "crown": null, "mace": null}
+	var w := {"regalia": true, "crown": null, "mace": null, "beard_a": null, "beard_b": null}
+	_darken_hair(body)
 	var linen := _linen()
 	var gold := _gold()
 	var beads := _beads()
@@ -237,6 +266,53 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.836), Vector2(0.095, 1.842)]
 		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+
+		# ---- beard options, both hung on the head so they follow it
+		var hair := StandardMaterial3D.new()
+		hair.albedo_color = Color(0.055, 0.045, 0.040)
+		hair.roughness = 0.92
+		var beard_gold := gold
+		# A: the royal false beard, long, narrow and braided, with a gold band at the chin
+		var fa := [
+			Vector2(0.013, 1.628), Vector2(0.016, 1.618), Vector2(0.012, 1.606),
+			Vector2(0.015, 1.594), Vector2(0.011, 1.582), Vector2(0.014, 1.570),
+			Vector2(0.010, 1.558), Vector2(0.013, 1.548), Vector2(0.009, 1.540),
+			Vector2(0.010, 1.534), Vector2(0.006, 1.530), Vector2(0.0, 1.528),
+		]
+		var beard_a := Node3D.new()
+		beard_a.name = "BeardA"
+		crown.add_child(beard_a)
+		_add_mesh(beard_a, _lathe(fa, 0.0, TAU, 24, hair, 1.0, 0.010, 6), hair, Vector3(0, 0, 0.030), Vector3(3.0, 0, 0), Vector3.ONE)
+		var fb := CylinderMesh.new()
+		fb.top_radius = 0.019
+		fb.bottom_radius = 0.017
+		fb.height = 0.016
+		fb.radial_segments = 20
+		_add_mesh(beard_a, fb, beard_gold, Vector3(0, 1.630, 0.030), Vector3(3.0, 0, 0), Vector3.ONE)
+		beard_a.visible = false
+		w["beard_a"] = beard_a
+		# B: a short trimmed beard on the jaw, chin and cheeks, mouth left clear
+		var beard_b := Node3D.new()
+		beard_b.name = "BeardB"
+		crown.add_child(beard_b)
+		# a trimmed beard: a chain of small dark blocks following the jaw from ear to ear,
+		# sitting just proud of the skin so it reads as hair on the jaw, mouth left clear
+		var segs := 13
+		for i in segs:
+			var a: float = deg_to_rad(-88.0 + 176.0 * float(i) / float(segs - 1))
+			var px: float = 0.044 * sin(a)
+			var pz: float = 0.042 * cos(a) + 0.006
+			var py: float = 1.616 + 0.026 * absf(sin(a)) + 0.006 * cos(a)
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.019, 0.032, 0.013)
+			_add_mesh(beard_b, bm, hair, Vector3(px, py, pz), Vector3(0, rad_to_deg(a), 0), Vector3.ONE)
+		# a little more under the chin so it is a beard, not a strap
+		var chin_box := BoxMesh.new()
+		chin_box.size = Vector3(0.046, 0.030, 0.024)
+		_add_mesh(beard_b, chin_box, hair, Vector3(0, 1.604, 0.026), Vector3.ZERO, Vector3.ONE)
+		beard_b.visible = false
+		w["beard_b"] = beard_b
+
 		var cobra_body := CylinderMesh.new()
 		cobra_body.top_radius = 0.008
 		cobra_body.bottom_radius = 0.016
