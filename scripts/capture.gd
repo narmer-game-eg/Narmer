@@ -879,7 +879,7 @@ func _do_bare() -> void:
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(1.0, 0.80, 0.64)
 	fill.light_energy = 0.35
-	fill.omni_range = 1.4
+	fill.omni_range = 3.2
 	world.add_child(fill)
 	fill.global_position = Vector3(-0.40, 0.72, 0.66)
 	var cam := Camera3D.new()
@@ -1094,16 +1094,16 @@ func _do_bed() -> void:
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.70, 0.42)
-	lamp.light_energy = 0.55
-	lamp.omni_range = 1.15
-	lamp.omni_attenuation = 1.6
+	lamp.light_energy = 1.5
+	lamp.omni_range = 4.0
+	lamp.omni_attenuation = 1.1
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(0.40, 0.98, -0.62)
+	lamp.global_position = Vector3(0.55, 1.18, -0.55)
 	var fill := OmniLight3D.new()
 	fill.light_color = Color(0.50, 0.62, 0.85)
 	fill.light_energy = 0.17
-	fill.omni_range = 1.4
+	fill.omni_range = 3.2
 	world.add_child(fill)
 	fill.global_position = Vector3(-0.34, 0.92, -0.86)
 	for lt in get_tree().current_scene.find_children("*", "Light3D", true, false):
@@ -1148,6 +1148,7 @@ func _do_bed() -> void:
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0, Vector3.UP],
 		["bed_close", Vector3(0.40, 1.18, -0.52), Vector3(0.0, 0.790, -0.880), 36.0, Vector3(0, 1, 0)],
 		["bed_tight", Vector3(0.06, 1.50, -0.66), Vector3(0.0, 0.790, -0.900), 34.0, Vector3(0, 0, -1)],
+		["bed_game", Vector3(0.30, 1.60, 2.05), Vector3(0.0, 0.58, -0.55), 62.0, Vector3.UP],
 	]
 	for mi3 in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
 		var m3 := mi3 as MeshInstance3D

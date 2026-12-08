@@ -30,7 +30,8 @@ NS = 96                        # slices along the body
 NC = 5                         # points on each drape flank
 HALF = 0.50                    # cloth reaches the mattress edge
 
-rows = []
+tops = []
+halfs = []
 for s in range(NS):
     z = ZTOP + (ZBOT - ZTOP) * s / (NS - 1)
     band = [p for p in LY if abs(p[2] - z) < (ZBOT - ZTOP) / NS * 1.6]
@@ -40,8 +41,29 @@ for s in range(NS):
     else:
         top = MT + 0.006
         a = 0.10
-    a = min(a, 0.46)
-    top = min(max(top, MT + 0.010), 1.020)
+    tops.append(min(max(top, MT + 0.010), MT + 0.30))
+    halfs.append(min(a, 0.46))
+
+# the sheet lies on the body: a step in the body's own silhouette must not
+# become a fold in the cloth, so the height is smoothed along the body
+for _ in range(4):
+    sm = []
+    for s in range(NS):
+        lo, hi = max(0, s - 3), min(NS - 1, s + 3)
+        sm.append(sum(tops[lo:hi + 1]) / (hi - lo + 1))
+    tops = sm
+for _ in range(2):
+    sm = []
+    for s in range(NS):
+        lo, hi = max(0, s - 3), min(NS - 1, s + 3)
+        sm.append(sum(halfs[lo:hi + 1]) / (hi - lo + 1))
+    halfs = sm
+
+rows = []
+for s in range(NS):
+    z = ZTOP + (ZBOT - ZTOP) * s / (NS - 1)
+    top = tops[s]
+    a = halfs[s]
     row = []
     # left flank: mattress edge up to the body side
     for i in range(NC):
