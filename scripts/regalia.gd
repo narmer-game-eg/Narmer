@@ -177,16 +177,21 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var band := [Vector2(0.140, 1.646), Vector2(0.142, 1.684)]
 		_add_mesh(crown, _lathe(band, open, TAU - open, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 
-	# ---- broad collar, sitting outside the chest and draping over the shoulders
-	var collar := _mount(skel, "mixamorig_Spine2", Transform3D(Basis.IDENTITY, Vector3(0, 1.395, 0.012)))
+	# ---- broad collar (wesekh): a wide flat sheet of beadwork lying on the chest and
+	# shoulders, flaring out and down from the neck, with a gold rim at its edge.
+	var collar := _mount(skel, "mixamorig_Spine2", Transform3D.IDENTITY)
 	if collar != null:
-		var tor := TorusMesh.new()
-		tor.inner_radius = 0.155
-		tor.outer_radius = 0.265
-		tor.rings = 28
-		tor.ring_segments = 10
-		var cm := _add_mesh(collar, tor, beads, Vector3.ZERO, Vector3(-16.0, 0, 0), Vector3(1.0, 1.0, 0.78))
+		var disc := [
+			Vector2(0.085, 1.556), Vector2(0.130, 1.532), Vector2(0.175, 1.500),
+			Vector2(0.222, 1.458), Vector2(0.256, 1.412),
+		]
+		var cm := _add_mesh(collar, _lathe(disc, 0.0, TAU, 44, beads), beads, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
 		cm.name = "Collar"
+		var rim := [Vector2(0.256, 1.412), Vector2(0.272, 1.398), Vector2(0.258, 1.388)]
+		_add_mesh(collar, _lathe(rim, 0.0, TAU, 44, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		# a narrow gold band where the collar meets the neck
+		var neck_band := [Vector2(0.084, 1.560), Vector2(0.092, 1.540)]
+		_add_mesh(collar, _lathe(neck_band, 0.0, TAU, 36, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.88))
 
 	# ---- kilt: white pleated linen from the belt to just above the knee
 	var kilt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 0.81, 0.005)))

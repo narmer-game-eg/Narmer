@@ -371,8 +371,11 @@ func _slip(delta: float) -> void:
 func _process(_delta: float) -> void:
 	# the idle clip leaves the head pitched ~15 degrees down; level it so he looks where he is going
 	if _skel != null and _head_idx >= 0 and anim != null:
-		var q: Quaternion = _skel.get_bone_pose_rotation(_head_idx)
-		_skel.set_bone_pose_rotation(_head_idx, q * Quaternion(Vector3.RIGHT, -0.22))
+		# the pitch correction was tuned for the old rig, where the clip left the head down;
+		# on the Quaternius rig it tips the face up, so the clip's own head angle stands.
+		if not wardrobe.has("regalia"):
+			var q: Quaternion = _skel.get_bone_pose_rotation(_head_idx)
+			_skel.set_bone_pose_rotation(_head_idx, q * Quaternion(Vector3.RIGHT, -0.22))
 		# the old procedural costume drew its own painted head and shrank the imported one to
 		# hide it; the Quaternius body keeps its real head.
 		if wardrobe.has("regalia"):
