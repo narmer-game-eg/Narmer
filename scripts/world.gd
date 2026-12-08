@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_child(level)
 	_make_materials()
 	_build_ground()
+	_build_processional_way()
 	_build_walls()
 	_build_colonnade()
 	_build_frieze()
@@ -201,6 +202,16 @@ func _build_ground() -> void:
 	ground.position = Vector3(0, -0.05, 0)
 	level.add_child(ground)
 	_box(Vector3(0, 0.0, 0), Vector3(COURT * 2.0, 0.12, COURT * 2.0), m_floor, true)
+
+# a darker granite band running from the gate to the dais, so the courtyard has a spine
+func _build_processional_way() -> void:
+	_box(Vector3(0, 0.062, -3.4), Vector3(3.8, 0.02, 37.2), m_granite, false)
+	for s2 in [-1.0, 1.0]:
+		_box(Vector3(s2 * 1.98, 0.07, -3.4), Vector3(0.16, 0.045, 37.2), m_gold, false)
+	var z := -21.0
+	while z <= 14.0:
+		_box(Vector3(0, 0.075, z), Vector3(3.8, 0.012, 0.12), m_gold, false)
+		z += 4.4
 
 func _build_walls() -> void:
 	var t := 1.3
