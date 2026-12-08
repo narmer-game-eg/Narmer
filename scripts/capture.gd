@@ -11,6 +11,10 @@ func _ready() -> void:
 	if mode == "":
 		set_process(false)
 		return
+	if mode == "menu":
+		set_process(false)
+		_do_menu()
+		return
 	if mode == "shots":
 		set_process(false)
 		_do_shots()
