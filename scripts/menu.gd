@@ -56,6 +56,24 @@ func _label(text: String, size: int, col: Color) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
+func _draw_emblem(c: Control) -> void:
+	var w := c.size.x
+	var h := c.size.y
+	var cx := w * 0.5
+	var s := h / 62.0
+	var pts := PackedVector2Array([
+		Vector2(cx - 12 * s, h - 8 * s), Vector2(cx - 13 * s, h - 18 * s),
+		Vector2(cx - 14 * s, h - 28 * s), Vector2(cx - 12 * s, h - 38 * s),
+		Vector2(cx - 8 * s, h - 46 * s), Vector2(cx - 4 * s, h - 52 * s),
+		Vector2(cx, h - 55 * s), Vector2(cx + 4 * s, h - 52 * s),
+		Vector2(cx + 8 * s, h - 46 * s), Vector2(cx + 12 * s, h - 38 * s),
+		Vector2(cx + 14 * s, h - 28 * s), Vector2(cx + 13 * s, h - 18 * s),
+		Vector2(cx + 12 * s, h - 8 * s),
+	])
+	c.draw_polyline(pts, GOLD, 2.4, true)
+	c.draw_line(Vector2(cx - 13 * s, h - 8 * s), Vector2(cx + 13 * s, h - 8 * s), GOLD, 2.4, true)
+	c.draw_line(Vector2(cx - 14 * s, h - 15 * s), Vector2(cx + 14 * s, h - 15 * s), GOLD_DIM, 1.6, true)
+
 func _button(text: String, size: int = 26) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -99,9 +117,12 @@ func _build() -> void:
 	col.offset_right = 190
 	panel.add_child(col)
 
-	var crown := _label("𓂀", 40, GOLD)
-	crown.add_theme_font_size_override("font_size", 40)
-	col.add_child(crown)
+	# a small drawn Hedjet, since the Arabic font has no hieroglyphs to lean on
+	var emblem := Control.new()
+	emblem.custom_minimum_size = Vector2(72, 62)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emblem.draw.connect(_draw_emblem.bind(emblem))
+	col.add_child(emblem)
 
 	var t := _label("نعرمر", 74, GOLD)
 	col.add_child(t)
@@ -251,6 +272,7 @@ func _save_settings() -> void:
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CFG_PATH) != OK:
+		qual_opt.selected = 1
 		_on_quality(1)
 		_on_volume(80.0)
 		return
