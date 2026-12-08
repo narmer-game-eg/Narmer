@@ -23,6 +23,9 @@ func _ready() -> void:
 	elif mode == "body":
 		set_process(false)
 		_do_body()
+	elif mode == "facing":
+		set_process(false)
+		_do_facing()
 	elif mode == "throne":
 		set_process(false)
 		_do_throne()
@@ -127,6 +130,39 @@ func _do_face() -> void:
 		i += 1
 		img.save_png("/downloads/shots/face%d.png" % i)
 		print("FACE ", i)
+	get_tree().quit()
+
+func _do_facing() -> void:
+	# walks the player both ways with a camera parked behind him on +Z: the printed
+	# position says which way he went, the frame says which way he faces
+	var p = world.player
+	p.scripted = true
+	p.cam_yaw = 0.0
+	p.cam_pitch = -0.08
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var i := 0
+	for ax in [Vector2(0, 1), Vector2(0, -1)]:
+		p.global_position = Vector3(0, 0, 6)
+		p.s_dir = Vector2.ZERO
+		p.s_sprint = false
+		for k in 12:
+			await get_tree().process_frame
+		p.snap_camera()
+		p.s_dir = ax
+		for k in 45:
+			await get_tree().process_frame
+		cam.global_position = p.global_position + Vector3(0.0, 1.7, 4.2)
+		cam.look_at(p.global_position + Vector3(0, 1.05, 0), Vector3.UP)
+		for k in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		i += 1
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/facing%d.png" % i)
+		print("FACING ", i, " axis ", ax, " pos ", p.global_position)
 	get_tree().quit()
 
 func _do_body() -> void:

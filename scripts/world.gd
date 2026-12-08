@@ -545,6 +545,9 @@ func _build_npcs() -> void:
 			holder.position = pos
 			level.add_child(holder)
 			n.position = Vector3.ZERO
+			# the holder owns the facing for walkers; a leftover child yaw turned them
+			# round so they walked away with the face looking at the camera
+			n.rotation.y = 0.0
 			holder.add_child(n)
 			holder.set_script(load("res://scripts/walker.gd"))
 			holder.figure = n

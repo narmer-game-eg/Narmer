@@ -157,19 +157,21 @@ func _draw_minimap() -> void:
 		var pp := c
 		var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
 		var rgt := Vector2(-fwd.y, fwd.x)
-		root.draw_colored_polygon(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 5.0 + rgt * 6.0, pp - fwd * 5.0 - rgt * 6.0]), Color(0.25, 0.85, 0.95))
-		root.draw_polyline(PackedVector2Array([pp + fwd * 11.0, pp - fwd * 5.0 + rgt * 6.0, pp - fwd * 5.0 - rgt * 6.0, pp + fwd * 11.0]), Color(0.85, 0.97, 1.0, 0.85), 1.2, true)
+		root.draw_colored_polygon(PackedVector2Array([pp + fwd * 9.5, pp - fwd * 5.0 + rgt * 5.5, pp - fwd * 5.0 - rgt * 5.5]), Color(0.25, 0.85, 0.95))
+		root.draw_polyline(PackedVector2Array([pp + fwd * 9.5, pp - fwd * 5.0 + rgt * 5.5, pp - fwd * 5.0 - rgt * 5.5, pp + fwd * 9.5]), Color(0.85, 0.97, 1.0, 0.85), 1.2, true)
 	# a thin tick band hugs the disc; the health and disguise arcs sit outside it
-	root.draw_arc(c, r + 6.0, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.45), 10.0, true)
+	# two concentric rings, both filling clockwise from north: health inside, disguise
+	# outside. Half-rings at one radius read as a stray gold horn; full rings read as a gauge
+	root.draw_arc(c, r + 6.0, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.32), 8.0, true)
 	for t in range(0, 21):
 		var a2: float = PI * 1.5 - TAU * (float(t) / 20.0)
 		var dir := Vector2(cos(a2), sin(a2))
 		var big: bool = t % 5 == 0
 		root.draw_line(c + dir * (r + 2.5), c + dir * (r + (9.0 if big else 7.0)), Color(0.92, 0.84, 0.62, 0.55 if big else 0.30), 2.0 if big else 1.4, true)
-	var hr := r + 17.0
-	root.draw_arc(c, hr, PI * 0.5, PI * 1.5, 40, Color(0.08, 0.06, 0.05, 0.55), 8.5, true)
+	var hr := r + 13.0
+	root.draw_arc(c, hr, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.78), 9.0, true)
 	var hf: float = clamp(health / 100.0, 0.0, 1.0)
-	root.draw_arc(c, hr, PI * 1.5 - PI * hf, PI * 1.5, 40, Color(0.88, 0.74, 0.40), 8.5, true)
+	root.draw_arc(c, hr, PI * 1.5, PI * 1.5 + TAU * hf, 64, Color(0.88, 0.74, 0.40), 9.0, true)
 	var dcol := Color(0.42, 0.62, 0.74)
 	var dstate := "معروف"
 	if disguise >= 0.45:
@@ -178,13 +180,15 @@ func _draw_minimap() -> void:
 	if disguise >= 0.85:
 		dcol = Color(0.88, 0.20, 0.16)
 		dstate = "تعرفوا عليه"
-	root.draw_arc(c, hr, 0.0, PI, 40, Color(0.08, 0.06, 0.05, 0.55), 8.5, true)
-	root.draw_arc(c, hr, 0.0, PI * clamp(disguise, 0.02, 1.0), 40, dcol, 8.5, true)
+	var dr := hr + 11.5
+	root.draw_arc(c, dr, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.72), 6.5, true)
+	if disguise > 0.02:
+		root.draw_arc(c, dr, PI * 1.5, PI * 1.5 + TAU * clamp(disguise, 0.03, 1.0), 64, dcol, 6.5, true)
 	if disguise >= 0.85:
 		var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.008)
-		root.draw_arc(c, hr + 8.0, 0.0, TAU, 48, Color(0.9, 0.2, 0.15, 0.25 + 0.45 * pulse), 3.0, true)
+		root.draw_arc(c, dr + 6.5, 0.0, TAU, 48, Color(0.9, 0.2, 0.15, 0.25 + 0.45 * pulse), 3.0, true)
 	root.draw_arc(c, r, 0.0, TAU, 64, Color(0.88, 0.78, 0.55, 0.9), 2.0, true)
-	var npos := c + Vector2(0, -hr - 13.0)
+	var npos := c + Vector2(0, -dr - 14.0)
 	root.draw_colored_polygon(PackedVector2Array([npos + Vector2(0, -12), npos + Vector2(-6, 0), npos + Vector2(6, 0)]), Color(0.92, 0.84, 0.62))
 	if font != null:
 		# one plate centred under the ring, kept inside the screen edge
@@ -193,7 +197,7 @@ func _draw_minimap() -> void:
 		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var pw: float = hw + tw + 40.0
 		var px: float = clamp(c.x - pw * 0.5, 10.0, s.x - pw - 10.0)
-		var py: float = c.y + r + 13.0
+		var py: float = c.y + dr + 12.0
 		var plate := Rect2(Vector2(px, py), Vector2(pw, 30.0))
 		root.draw_rect(plate, Color(0.05, 0.04, 0.03, 0.66), true)
 		root.draw_rect(plate, Color(0.90, 0.80, 0.56, 0.40), false, 1.4)

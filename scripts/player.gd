@@ -284,7 +284,9 @@ func _physics_process(delta: float) -> void:
 		_land_power = clamp((-_prev_vy - 3.0) / 7.0, 0.0, 1.0)
 	_was_floor = is_on_floor()
 	if dir.length() > 0.05:
-		var target_yaw := atan2(dir.x, dir.z) + MODEL_YAW
+		# the model's own forward is +Z, so the yaw is the heading itself; adding
+		# MODEL_YAW here turned him round to face the camera while walking away
+		var target_yaw := atan2(dir.x, dir.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clamp(14.0 * delta, 0.0, 1.0))
 	_update_camera(delta)
 	_update_anim(delta, horiz.length())
