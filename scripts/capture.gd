@@ -44,6 +44,9 @@ func _ready() -> void:
 	elif mode == "probe":
 		set_process(false)
 		_do_probe()
+	elif mode == "poses":
+		set_process(false)
+		_do_poses()
 	elif mode == "teaser":
 		_teaser_setup()
 	else:
@@ -514,6 +517,23 @@ func _do_probe() -> void:
 	for k in 40:
 		await get_tree().process_frame
 	print("PROBE street y after 40 frames=", p.global_position, " on_floor=", p.is_on_floor())
+	p.global_position = Vector3(float(OS.get_environment("PX")), 0.0, -14.0)
+	for k in 10:
+		await get_tree().process_frame
+	p.s_dir = Vector2(0, 1)
+	p.s_sprint = true
+	var ymin := 9.0
+	var ymax := -9.0
+	for k in 160:
+		await get_tree().process_frame
+		if int(p.global_position.z) % 3 == 0 and k % 12 == 0:
+			print("PROBE walk z=", snappedf(p.global_position.z, 0.1), " y=", snappedf(p.global_position.y, 0.001), " floor=", p.is_on_floor())
+		if p.global_position.y > 0.3 and k % 2 == 0:
+			print("PROBE up z=", snappedf(p.global_position.z, 0.1), " x=", snappedf(p.global_position.x, 0.1), " y=", snappedf(p.global_position.y, 0.01))
+		if p.global_position.z < -17.0 and p.global_position.z > -30.0:
+			ymin = minf(ymin, p.global_position.y)
+			ymax = maxf(ymax, p.global_position.y)
+	print("PROBE gate span y min/max=", ymin, ymax, " end=", p.global_position)
 	print("PROBE player_y=", p.global_position.y, " model_pos=", p.model.position, " model_yaw=", p.model.rotation.y)
 	print("PROBE player_fwd=", -p.global_transform.basis.z)
 	var skel: Skeleton3D = p._skel
@@ -526,4 +546,41 @@ func _do_probe() -> void:
 		print("PROBE skel_origin=", skel.global_transform.origin, " skel_basis_z=", skel.global_transform.basis.z)
 	for m in []:
 		print("PROBE mesh ", m.name, " aabb_pos=", m.get_aabb().position, " aabb_size=", m.get_aabb().size, " gpos=", m.global_position)
+	get_tree().quit()
+
+func _do_poses() -> void:
+	# runs him at the fallen column and the terrace from behind and shoots a frame every few
+	# physics frames, so the jump, vault and climb poses all get checked for the head
+	var p = world.player
+	p.scripted = true
+	p.cam_yaw = 0.0
+	p.cam_pitch = -0.1
+	var cam := Camera3D.new()
+	cam.fov = 50.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var n := 0
+	for start in [Vector3(0, 0, 11.0), Vector3(0, 0, 0.5)]:
+		p.global_position = start
+		p.s_dir = Vector2.ZERO
+		p.s_sprint = false
+		for k in 10:
+			await get_tree().process_frame
+		p.snap_camera()
+		p.s_dir = Vector2(0, 1)
+		p.s_sprint = true
+		for f in 44:
+			await get_tree().process_frame
+			if f == 8 and start.z > 5.0:
+				p.s_jump = true
+			if f == 10:
+				p.s_jump = false
+			if f % 5 == 0 and f >= 5:
+				cam.global_position = p.global_position + Vector3(0.6, 1.9, 3.6)
+				cam.look_at(p.global_position + Vector3(0, 1.1, 0), Vector3.UP)
+				await RenderingServer.frame_post_draw
+				n += 1
+				get_viewport().get_texture().get_image().save_png("/downloads/shots/pose%02d.png" % n)
+				print("POSE ", n, " pos ", p.global_position, " vel_y ", p.velocity.y)
 	get_tree().quit()

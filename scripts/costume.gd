@@ -343,9 +343,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var chest := Node3D.new()
 	if _attach(skel, "mixamorig_Spine2", chest):
 		# wide usekh collar: a beaded cone in gold, lapis, carnelian and turquoise rows
-		var ucone := _cyl(chest, Vector3(0, 6.5, 3.0), 9.0, 22.0, 13.0, beads, 28)
+		var ucone := _cyl(chest, Vector3(0, 2.0, 3.0), 8.5, 23.5, 20.0, beads, 32)
 		ucone.scale = Vector3(1.0, 1.0, 0.86)
-		var urim := _cyl(chest, Vector3(0, -0.2, 3.0), 22.2, 22.6, 1.4, gold, 28)
+		var urim := _cyl(chest, Vector3(0, -8.2, 3.0), 23.6, 24.0, 1.6, gold, 32)
 		urim.scale = Vector3(1.0, 1.0, 0.86)
 		# falcon-head terminals where the collar meets the shoulders
 		for fx in [-1.0, 1.0]:
