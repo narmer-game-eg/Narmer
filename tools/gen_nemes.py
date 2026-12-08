@@ -124,21 +124,41 @@ def add_strip(rows):
             out_f.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (a, a, a, b, b, b, c, c, c))
             out_f.append('f %d/%d/%d %d/%d/%d %d/%d/%d' % (a, a, a, c, c, c, d, d, d))
 
-R0 = skull_r(0.856) + 0.004
-add_strip([
-    ring(0.905, skull_r(0.905) + 0.006, 62, 112),
-    ring(0.800, skull_r(0.800) + 0.010, 62, 112, dz=0.008),
-    ring(0.700, skull_r(0.700) + 0.014, 62, 112, dz=0.020),
-    ring(0.610, skull_r(0.610) + 0.018, 62, 112, dz=0.036),
-    ring(0.530, skull_r(0.530) + 0.022, 62, 112, dz=0.054),
-])
-add_strip([
-    ring(0.905, skull_r(0.905) + 0.006, 248, 298),
-    ring(0.800, skull_r(0.800) + 0.010, 248, 298, dz=0.008),
-    ring(0.700, skull_r(0.700) + 0.014, 248, 298, dz=0.020),
-    ring(0.610, skull_r(0.610) + 0.018, 248, 298, dz=0.036),
-    ring(0.530, skull_r(0.530) + 0.022, 248, 298, dz=0.054),
-])
+# Each lappet follows the head's own surface from the temple down the jaw, so it
+# touches the jaw instead of standing off it.
+SURF = [(v[1], math.atan2(v[0] - CX, v[2] - CZ), math.hypot(v[0] - CX, v[2] - CZ)) for v in V]
+
+def surf_r(y, a, dy=0.012, da=0.09):
+    best = 0.0
+    for (vy, va, vr) in SURF:
+        if abs(vy - y) > dy:
+            continue
+        d = abs(va - a)
+        if d > math.pi:
+            d = 2 * math.pi - d
+        if d < da and vr > best:
+            best = vr
+    return best if best > 0.0 else skull_r(y)
+
+def lappet(a0, a1, ys, n=10):
+    rows = []
+    for y in ys:
+        mid = math.radians((a0 + a1) / 2.0)
+        r = surf_r(y, mid) + 0.008
+        if rows:
+            prev = math.hypot(rows[-1][0][0], rows[-1][0][2] - CZ)
+            r = min(r, prev * 1.10)
+        row = []
+        for i in range(n + 1):
+            a = math.radians(a0 + (a1 - a0) * i / n)
+            row.append((r * math.sin(a), y, CZ + r * math.cos(a)))
+        rows.append(row)
+        print('  lappet y %.3f r %.4f' % (y, r))
+    return rows
+
+YS = [0.872, 0.834, 0.796, 0.758, 0.720, 0.682, 0.644, 0.606]
+add_strip(lappet(56, 102, YS))
+add_strip(lappet(258, 304, YS))
 
 lines = ['g nemes', 's 1']
 lines += ['v %.5f %.5f %.5f' % p for p in out_v]

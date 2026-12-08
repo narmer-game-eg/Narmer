@@ -685,6 +685,10 @@ func _do_views() -> void:
 	p.s_dir = Vector2.ZERO
 	for k in 30:
 		await get_tree().process_frame
+	for lt in get_tree().current_scene.find_children("*", "Light3D", true, false):
+		var lq := lt as Light3D
+		if lq != null:
+			print("LIGHT ", lq.name, " ", lq.get_class(), " energy=", lq.light_energy, " vis=", lq.visible)
 	for m in world.find_children("*", "MeshInstance3D", true, false):
 		var mm := m as MeshInstance3D
 		if mm.mesh == null:
@@ -845,6 +849,12 @@ func _do_bare() -> void:
 		world.level.visible = false
 	if world.sun != null:
 		world.sun.light_energy = 0.0
+	# every lamp the level ships with must go dark, or the chamber floods warm
+	for lt in get_tree().current_scene.find_children("*", "Light3D", true, false):
+		var l3 := lt as Light3D
+		if l3 != null:
+			l3.light_energy = 0.0
+			l3.visible = false
 	var env: Environment = get_viewport().world_3d.environment
 	if env != null:
 		env.background_mode = Environment.BG_COLOR
@@ -857,7 +867,7 @@ func _do_bare() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.vertex_color_use_as_albedo = true
 	skin.albedo_color = Color(1, 1, 1)
-	skin.roughness = 0.62
+	skin.roughness = 0.78
 	mi.material_override = skin
 	world.add_child(mi)
 	var lamp := OmniLight3D.new()
@@ -1012,10 +1022,10 @@ func _do_bed() -> void:
 		env.background_color = Color(0.010, 0.009, 0.008)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(0.16, 0.15, 0.15)
-		env.ambient_light_energy = 0.20
-	var mud := Color(0.17, 0.13, 0.09)
-	var wood := Color(0.16, 0.10, 0.06)
-	var linen := Color(0.62, 0.59, 0.52)
+		env.ambient_light_energy = 0.0
+	var mud := Color(0.045, 0.034, 0.024)
+	var wood := Color(0.055, 0.034, 0.020)
+	var linen := Color(0.46, 0.44, 0.39)
 	# chamber
 	_boxmesh(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 0.10, 0))
 	_boxmesh(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, -2.9))
@@ -1033,12 +1043,13 @@ func _do_bed() -> void:
 	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz - 0.70))
 	_boxmesh(Vector3(0.06, 0.16, 1.46), wood, Vector3(0, 0.44, bz + 0.70))
 	_boxmesh(Vector3(1.10, 0.62, 0.10), wood, Vector3(0, 0.72, bz - 0.76))
-	_boxmesh(Vector3(1.02, 0.14, 1.42), Color(0.50, 0.48, 0.42), Vector3(0, 0.43, bz))
-	_boxmesh(Vector3(0.42, 0.11, 0.30), linen, Vector3(0, 0.545, -1.02))
+	_boxmesh(Vector3(1.02, 0.14, 1.42), Color(0.24, 0.23, 0.20), Vector3(0, 0.43, bz))
+	_boxmesh(Vector3(0.42, 0.11, 0.30), Color(0.20, 0.19, 0.17), Vector3(0, 0.545, -1.02))
 	# the body, the headcloth and the beard share one lying transform
 	var lie := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(0, 0.635, -0.10))
 	var skin := StandardMaterial3D.new()
 	skin.vertex_color_use_as_albedo = true
+	skin.roughness = 0.78
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	var body := MeshInstance3D.new()
@@ -1081,18 +1092,23 @@ func _do_bed() -> void:
 	world.add_child(sheet)
 	# the room lamp and a warm fill on the face side
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.80, 0.58)
-	lamp.light_energy = 1.15
-	lamp.omni_range = 2.4
+	lamp.light_color = Color(1.0, 0.70, 0.42)
+	lamp.light_energy = 0.55
+	lamp.omni_range = 1.15
+	lamp.omni_attenuation = 1.6
 	lamp.shadow_enabled = true
 	world.add_child(lamp)
-	lamp.global_position = Vector3(0.55, 1.42, -0.60)
+	lamp.global_position = Vector3(0.40, 0.98, -0.62)
 	var fill := OmniLight3D.new()
-	fill.light_color = Color(1.0, 0.74, 0.50)
-	fill.light_energy = 0.22
-	fill.omni_range = 1.9
+	fill.light_color = Color(0.50, 0.62, 0.85)
+	fill.light_energy = 0.17
+	fill.omni_range = 1.4
 	world.add_child(fill)
-	fill.global_position = Vector3(-0.40, 0.95, -0.75)
+	fill.global_position = Vector3(-0.34, 0.92, -0.86)
+	for lt in get_tree().current_scene.find_children("*", "Light3D", true, false):
+		var lq := lt as Light3D
+		if lq != null:
+			print("LIGHT ", lq.name, " ", lq.get_class(), " energy=", lq.light_energy, " vis=", lq.visible)
 	for m in world.find_children("*", "MeshInstance3D", true, false):
 		var mm := m as MeshInstance3D
 		if mm.mesh == null:
@@ -1129,9 +1145,21 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0, Vector3.UP],
-		["bed_close", Vector3(0.03, 1.20, -0.71), Vector3(0, 0.800, -0.875), 44.0, Vector3(0, 0, -1)],
+		["bed_close", Vector3(0.40, 1.18, -0.52), Vector3(0.0, 0.790, -0.880), 36.0, Vector3(0, 1, 0)],
+		["bed_tight", Vector3(0.06, 1.50, -0.66), Vector3(0.0, 0.790, -0.900), 34.0, Vector3(0, 0, -1)],
 	]
+	for mi3 in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
+		var m3 := mi3 as MeshInstance3D
+		if m3 != null and m3.is_visible_in_tree() and m3.mesh != null:
+			var b3: AABB = m3.mesh.get_aabb()
+			print("VIS ", m3.name, " path=", m3.mesh.resource_path.get_file(), " c=", (m3.global_transform * b3.get_center()).snapped(Vector3(0.01,0.01,0.01)), " s=", b3.size.snapped(Vector3(0.01,0.01,0.01)))
+	print("BEARDMESH verts=", bd.mesh.surface_get_array_len(0), " aabb=", bd.mesh.get_aabb())
 	for shot in shots:
+		for lt2 in get_tree().current_scene.find_children("*", "Light3D", true, false):
+			var l4 := lt2 as Light3D
+			if l4 != null and l4 != lamp and l4 != fill:
+				l4.light_energy = 0.0
+				l4.visible = false
 		cam.fov = shot[3]
 		cam.global_position = shot[1]
 		cam.look_at(shot[2], shot[4])
@@ -1158,6 +1186,7 @@ func _do_newhead() -> void:
 	mi.mesh = load("res://assets/father/mh_head.obj")
 	var skin := StandardMaterial3D.new()
 	skin.vertex_color_use_as_albedo = true
+	skin.roughness = 0.78
 	skin.albedo_color = Color(1, 1, 1)
 	skin.roughness = 0.62
 	mi.material_override = skin

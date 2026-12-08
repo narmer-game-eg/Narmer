@@ -4,20 +4,19 @@
 # read in the light without a texture.
 import math
 
-SEG = 40
+SEG = 120
 # (y, centre z, half width x, half depth z)
 KEY = [
-    (0.674, 0.056, 0.048, 0.036),
-    (0.655, 0.064, 0.056, 0.042),
-    (0.630, 0.072, 0.062, 0.048),
-    (0.600, 0.080, 0.060, 0.046),
-    (0.570, 0.088, 0.054, 0.042),
-    (0.540, 0.094, 0.046, 0.035),
-    (0.510, 0.100, 0.034, 0.026),
-    (0.484, 0.104, 0.020, 0.016),
-    (0.470, 0.106, 0.008, 0.007),
+    (0.660, 0.054, 0.050, 0.038),
+    (0.646, 0.064, 0.064, 0.048),
+    (0.628, 0.074, 0.072, 0.054),
+    (0.600, 0.082, 0.070, 0.052),
+    (0.572, 0.090, 0.062, 0.045),
+    (0.545, 0.096, 0.050, 0.035),
+    (0.545, 0.098, 0.032, 0.022),
+    (0.522, 0.100, 0.012, 0.010),
 ]
-N = 24
+N = 36
 
 def sample(t):
     # t: 0 at the chin, 1 at the tip
@@ -34,16 +33,18 @@ for k in range(N):
     y, cz, rx, rz = sample(t)
     for i in range(SEG):
         a = 2.0 * math.pi * i / SEG
-        ridge = 1.0 + 0.105 * math.cos(11.0 * a) + 0.040 * math.cos(23.0 * a + 0.7)
+        ph = 3.1 * y
+        ridge = 1.0
         front = math.cos(a)
         groove = 1.0 - 0.20 * math.exp(-(a * a) / 0.014) * max(0.0, front)
         # the beard widens a little as it leaves the jaw, then tapers
         k_ = ridge * groove
         verts.append((rx * k_ * math.sin(a), y, cz + rz * k_ * math.cos(a)))
         # colour: darker in the groove and near the tip, lighter on the ridges
-        base = 0.615 - 0.060 * t
-        dark = 0.26 * math.exp(-(a * a) / 0.014) * max(0.0, front) + 0.13 * t
-        light = 0.075 * max(0.0, math.cos(11.0 * a))
+        base = 0.395 - 0.055 * t
+        dark = 0.20 * math.exp(-(a * a) / 0.014) * max(0.0, front) + 0.11 * t
+        light = (0.022 * max(0.0, math.sin(23.0 * a + ph)) + 0.017 * max(0.0, math.sin(37.0 * a + 2.2 + ph * 1.7))
+                 + 0.012 * max(0.0, math.sin(53.0 * a + 4.1 + ph * 0.6)))
         r = base - dark + light
         g = base - 0.006 - dark + light * 0.95
         b = base - 0.030 - dark * 0.95 + light * 0.9
@@ -63,11 +64,11 @@ for k in range(N - 1):
 y, cz, rx, rz = KEY[0]
 top = len(verts) + 1
 verts.append((0.0, y + 0.006, cz))
-cols.append((0.58, 0.57, 0.55))
+cols.append((0.42, 0.41, 0.39))
 y, cz, rx, rz = KEY[-1]
 bot = len(verts) + 1
 verts.append((0.0, y - 0.008, cz + 0.002))
-cols.append((0.50, 0.49, 0.47))
+cols.append((0.42, 0.41, 0.39))
 for i in range(SEG):
     faces.append((top, (i + 1) % SEG + 1, i + 1))
 base = (N - 1) * SEG
