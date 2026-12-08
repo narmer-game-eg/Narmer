@@ -9,6 +9,10 @@ var idx := 0
 var done := false
 
 const LINE_TIME := 3.8
+const CAM_A := Vector3(5.05, 1.62, -10.50)
+const CAM_B := Vector3(4.30, 1.52, -10.36)
+const LOOK := Vector3(0.55, 1.26, -10.50)
+var total := 0.0
 const LINES := [
 	["الأب", "يا نعرمر، القطران صارا أرضاً واحدة، لكنهما ما زالا شطرين: تاج في الشمال، وتاج في الجنوب."],
 	["نعرمر", "أبي، إن كان لا بد من جمعهما، فليكن بالعدل قبل الحرب."],
@@ -26,15 +30,17 @@ func _ready() -> void:
 	p.scripted = true
 	p.s_dir = Vector2.ZERO
 	p.s_sprint = false
-	p.global_position = Vector3(1.0, 0.0, -9.6)
+	p.global_position = Vector3(1.05, 0.0, -9.35)
 	p.cam_yaw = 0.0
 	cam = Camera3D.new()
-	cam.fov = 46.0
+	cam.fov = 40.0
 	cam.near = 0.08
 	cam.far = 300.0
 	world.add_child(cam)
-	cam.global_position = Vector3(2.95, 1.78, -6.9)
-	cam.look_at(Vector3(0.45, 1.14, -11.2), Vector3.UP)
+	# over the king's shoulder toward his son, with the courtyard behind: the son's face
+	# carries the scene, and the throne stays in the shot as the thing being inherited
+	cam.global_position = CAM_A
+	cam.look_at(LOOK, Vector3.UP)
 	cam.current = true
 	_show()
 
@@ -50,6 +56,10 @@ func _process(delta: float) -> void:
 	if done:
 		return
 	t += delta
+	total += delta
+	var k: float = clampf(total / (LINE_TIME * 3.0), 0.0, 1.0)
+	cam.global_position = CAM_A.lerp(CAM_B, k)
+	cam.look_at(LOOK, Vector3.UP)
 	var fm = world.father_mouth
 	if fm != null:
 		if idx % 2 == 0 and idx < LINES.size():

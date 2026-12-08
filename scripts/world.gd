@@ -583,7 +583,7 @@ func _build_intro() -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 5150
 	father = Node3D.new()
-	father.position = Vector3(0, 0, -12.2)
+	father.position = Vector3(0, 0, -11.40)
 	father.rotation.y = PI
 	_humanoid(father, skin, cloth, face, head_mesh, rnd, false, false, true)
 	level.add_child(father)
