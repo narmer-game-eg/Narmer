@@ -58,6 +58,9 @@ func _ready() -> void:
 	elif mode == "crown":
 		set_process(false)
 		_do_crown()
+	elif mode == "father":
+		set_process(false)
+		_do_father()
 	elif mode == "beards":
 		set_process(false)
 		_do_beards()
@@ -731,6 +734,48 @@ func _do_hs() -> void:
 	get_tree().quit()
 
 
+
+func _do_father() -> void:
+	var p = world.player
+	var sk = p._skel
+	if sk != null:
+		print("SKEL scale ", sk.global_transform.basis.get_scale())
+		for b in ["Head", "Neck", "Hips", "Spine1", "RightHand", "RightFoot"]:
+			var bi: int = sk.find_bone("mixamorig_" + b)
+			if bi >= 0:
+				print("BONE ", b, " rest ", sk.get_bone_global_rest(bi).origin)
+		print("MODEL scale ", p.model.scale)
+	p.scripted = true
+	p.global_position = Vector3(0, 0, 13)
+	p.s_dir = Vector2.ZERO
+	for k in 40:
+		await get_tree().process_frame
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.near = 0.02
+	world.add_child(cam)
+	cam.current = true
+	get_viewport().msaa_3d = Viewport.MSAA_4X
+	var base: Vector3 = p.global_position
+	var shots := [
+		["father_front", Vector3(0.0, 1.05, -3.30)],
+		["father_34", Vector3(1.95, 1.15, -2.70)],
+	]
+	for sh in shots:
+		cam.global_position = base + (sh[1] as Vector3)
+		cam.look_at(base + Vector3(0, 0.95, 0), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("FATHER ", sh[0])
+	get_tree().quit()
 
 func _do_beards() -> void:
 	var p = world.player

@@ -82,7 +82,9 @@ func setup(w: Node3D) -> void:
 			_head_idx = skel.find_bone("Head")
 		# the Quaternius base body is a finished model: it gets the royal regalia only.
 		# the older procedural body still needs the full hand-built costume.
-		if mpath.find("Superhero") >= 0 or mpath.find("quat") >= 0 or OS.get_environment("REGALIA") == "1":
+		if OS.get_environment("FATHER") == "1":
+			wardrobe = load("res://scripts/father.gd").build(skel, model)
+		elif mpath.find("Superhero") >= 0 or mpath.find("quat") >= 0 or OS.get_environment("REGALIA") == "1":
 			wardrobe = load("res://scripts/regalia.gd").build(skel, model)
 		else:
 			wardrobe = load("res://scripts/costume.gd").build(skel, model)
