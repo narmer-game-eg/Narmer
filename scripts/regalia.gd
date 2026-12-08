@@ -67,7 +67,7 @@ static func _stone() -> StandardMaterial3D:
 
 static func _beads() -> StandardMaterial3D:
 	# gold / lapis / turquoise rows, the colours of a broad collar
-	var cols := [Color(0.85, 0.65, 0.22), Color(0.12, 0.22, 0.58), Color(0.16, 0.62, 0.58), Color(0.72, 0.13, 0.16)]
+	var cols := [Color(0.85, 0.65, 0.22), Color(0.10, 0.16, 0.36), Color(0.10, 0.29, 0.22), Color(0.52, 0.28, 0.15)]
 	var per := 3
 	var rows: int = cols.size() * per
 	var img := Image.create(24, rows, false, Image.FORMAT_RGB8)
@@ -269,9 +269,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var shaft := CylinderMesh.new()
 		shaft.top_radius = 0.016
 		shaft.bottom_radius = 0.018
-		shaft.height = 0.40
+		shaft.height = 0.46
 		shaft.radial_segments = 12
-		_add_mesh(hand, shaft, _stone(), Vector3(-0.910, 1.4555, -0.065), Vector3(0, 0, 90))
+		_add_mesh(hand, shaft, _stone(), Vector3(-0.870, 1.4555, -0.065), Vector3(0, 0, 90))
 		var grip := CylinderMesh.new()
 		grip.top_radius = 0.022
 		grip.bottom_radius = 0.022

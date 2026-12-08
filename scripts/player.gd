@@ -368,6 +368,25 @@ func _slip(delta: float) -> void:
 		_slip_n = 0
 	_slip_prev = wp
 
+func _apply_grip() -> void:
+	# close the right fist around the mace shaft so the hand reads as holding it
+	var curls := {
+		"index_01_r": 1.10, "index_02_r": 1.25, "index_03_r": 0.95,
+		"middle_01_r": 1.15, "middle_02_r": 1.30, "middle_03_r": 1.00,
+		"ring_01_r": 1.15, "ring_02_r": 1.30, "ring_03_r": 1.00,
+		"pinky_01_r": 1.10, "pinky_02_r": 1.25, "pinky_03_r": 0.95,
+		"thumb_01_r": 0.45, "thumb_02_r": 0.55,
+	}
+	for b in curls.keys():
+		var i: int = _skel.find_bone(b)
+		if i < 0:
+			continue
+		var rest: Transform3D = _skel.get_bone_global_rest(i)
+		var axis: Vector3 = (rest.basis.inverse() * Vector3(0, 0, 1)).normalized()
+		if b.begins_with("thumb"):
+			axis = (rest.basis.inverse() * Vector3(0, 1, 0)).normalized()
+		_skel.set_bone_pose_rotation(i, Quaternion(axis, curls[b]))
+
 func _process(_delta: float) -> void:
 	# the idle clip leaves the head pitched ~15 degrees down; level it so he looks where he is going
 	if _skel != null and _head_idx >= 0 and anim != null:
@@ -380,6 +399,7 @@ func _process(_delta: float) -> void:
 		# hide it; the Quaternius body keeps its real head.
 		if wardrobe.has("regalia"):
 			_skel.set_bone_pose_scale(_head_idx, Vector3.ONE)
+			_apply_grip()
 		else:
 			_skel.set_bone_pose_scale(_head_idx, Vector3(0.04, 0.04, 0.04))
 
