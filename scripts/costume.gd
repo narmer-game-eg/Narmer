@@ -330,23 +330,27 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		skull.scale = Vector3(0.94, 1.0, 1.0)
 		head.add_child(skull)
 		var stripes := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 24)
+		var stripes_cap := _stripe_mat(Color(0.09, 0.19, 0.40), Color(0.84, 0.68, 0.32), 11)
 		var crown := Node3D.new()
 		head.add_child(crown)
 		wardrobe["royal"].append(crown)
-		var hood := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 12.9
-		sm.height = 25.8
-		sm.radial_segments = 24
-		sm.rings = 12
-		hood.mesh = sm
-		hood.material_override = stripes
-		hood.position = Vector3(0, 9.2, 1.6)
-		hood.scale = Vector3(1.16, 1.10, 1.0)
-		crown.add_child(hood)
-		_box(crown, Vector3(0, -3.0, 6.0), Vector3(22.0, 22.0, 8.0), stripes)
-		_box(crown, Vector3(0, 13.2, -8.0), Vector3(15.0, 2.4, 5.0), gold)
-		_box(crown, Vector3(0, 12.5, -2.6), Vector3(3.0, 4.6, 4.0), gold)
+		# the nemes is cloth, not a helmet: a striped cap over the skull, a gold brow band,
+		# two lappets falling beside the face, and a queue down the back of the neck
+		var nemes_cap := MeshInstance3D.new()
+		nemes_cap.mesh = _head_cap(12.7, 28, 8, 1.24)
+		nemes_cap.material_override = stripes_cap
+		nemes_cap.position = Vector3(0, 7.8, -2.2)
+		nemes_cap.scale = Vector3(1.0, 1.02, 1.02)
+		crown.add_child(nemes_cap)
+		var back_panel := _box(crown, Vector3(0, 6.2, 7.2), Vector3(16.5, 18.0, 5.5), stripes)
+		back_panel.rotation.x = -0.10
+		var queue := _box(crown, Vector3(0, -2.4, 7.6), Vector3(11.5, 8.0, 4.6), stripes)
+		queue.rotation.x = 0.16
+		for sx in [-1.0, 1.0]:
+			var lap := _box(crown, Vector3(sx * 9.2, 3.4, -7.2), Vector3(3.4, 14.0, 7.6), stripes)
+			lap.rotation.z = sx * 0.08
+		_box(crown, Vector3(0, 11.5, -12.3), Vector3(21.5, 2.4, 2.6), gold)
+		_box(crown, Vector3(0, 13.5, -12.9), Vector3(2.4, 4.0, 2.6), gold)
 		# commoner head cloth: a plain cap pulled over the skull
 		var cap := Node3D.new()
 		head.add_child(cap)
