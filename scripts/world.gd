@@ -589,6 +589,45 @@ func _build_intro() -> void:
 	band.material_override = m_gold
 	band.position = Vector3(0, 1.60, 0)
 	father.add_child(band)
+	# nemes side flaps, the uraeus at the brow, a gold collar and armlets: he has to read as the king
+	for sx in [-1.0, 1.0]:
+		var flap := MeshInstance3D.new()
+		var fm := BoxMesh.new()
+		fm.size = Vector3(0.055, 0.21, 0.15)
+		flap.mesh = fm
+		flap.material_override = cloth_mat
+		flap.position = Vector3(sx * 0.125, 1.44, 0.01)
+		father.add_child(flap)
+	var ur := MeshInstance3D.new()
+	var um := BoxMesh.new()
+	um.size = Vector3(0.028, 0.05, 0.03)
+	ur.mesh = um
+	ur.material_override = m_gold
+	ur.position = Vector3(0, 1.66, -0.118)
+	father.add_child(ur)
+	var collar := MeshInstance3D.new()
+	var com := CylinderMesh.new()
+	com.top_radius = 0.085
+	com.bottom_radius = 0.235
+	com.height = 0.11
+	com.radial_segments = 20
+	collar.mesh = com
+	collar.material_override = m_gold
+	collar.position = Vector3(0, 1.36, 0.01)
+	collar.scale = Vector3(1.0, 1.0, 0.9)
+	father.add_child(collar)
+	for sx in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.050
+		tm.outer_radius = 0.072
+		tm.rings = 12
+		tm.ring_segments = 6
+		arm.mesh = tm
+		arm.material_override = m_gold
+		arm.position = Vector3(sx * 0.232, 1.16, 0)
+		father.add_child(arm)
+	_box(Vector3(0, 0.90, 0), Vector3(0.30, 0.045, 0.22), m_gold, false, father)
 
 # the street outside the gate: mudbrick houses, stalls and palms along a packed-earth road
 func _build_street() -> void:
