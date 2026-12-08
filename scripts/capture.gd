@@ -1041,6 +1041,26 @@ func _do_bed() -> void:
 		var wp: Vector3 = mm.global_transform * bb.get_center()
 		if wp.distance_to(Vector3(0, 0.78, -0.88)) < 0.45:
 			print("NEAR ", mm.mesh.resource_path, " centre=", wp, " size=", bb.size)
+	# diagnostic: render the face camera with one object hidden at a time
+	if OS.get_environment("DIAG") != "":
+		var camd := Camera3D.new()
+		camd.fov = 32.0
+		world.add_child(camd)
+		camd.current = true
+		camd.global_position = Vector3(0.34, 1.10, -1.30)
+		camd.look_at(Vector3(0, 0.800, -0.88), Vector3.UP)
+		for cfg in [["all", ""], ["noBody", "body"], ["noNemes", "nemes"], ["noBeard", "beard"]]:
+			body.visible = cfg[1] != "body"
+			cl.visible = cfg[1] != "nemes"
+			bd.visible = cfg[1] != "beard"
+			for k in 8:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/diag_%s.png" % cfg[0])
+			print("DIAG ", cfg[0], " body=", body.visible, " nemes=", cl.visible, " beard=", bd.visible)
+		body.visible = true
+		cl.visible = true
+		bd.visible = true
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.02
@@ -1049,7 +1069,7 @@ func _do_bed() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var shots := [
 		["bed_wide", Vector3(1.16, 1.02, -0.10), Vector3(0, 0.70, -0.72), 40.0],
-		["bed_face", Vector3(0.34, 1.10, -1.30), Vector3(0, 0.800, -0.88), 32.0],
+		["bed_face", Vector3(0.46, 0.88, -1.16), Vector3(0, 0.795, -0.87), 34.0],
 	]
 	for shot in shots:
 		cam.fov = shot[3]
