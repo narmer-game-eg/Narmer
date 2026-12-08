@@ -488,7 +488,8 @@ func _build_npcs() -> void:
 		faces.append(f)
 	for tone in [Color(0.52, 0.35, 0.24), Color(0.45, 0.30, 0.21), Color(0.60, 0.44, 0.31)]:
 		skins.append(_npc_mat(tone, 0.8))
-	var linen := [_npc_mat(Color(0.90, 0.87, 0.78), 0.9), _npc_mat(Color(0.83, 0.79, 0.68), 0.9), _npc_mat(Color(0.70, 0.68, 0.60), 0.9)]
+	var linen := [_npc_mat(Color(0.90, 0.87, 0.78), 0.9), _npc_mat(Color(0.83, 0.79, 0.68), 0.9), _npc_mat(Color(0.70, 0.68, 0.60), 0.9),
+		_npc_mat(Color(0.56, 0.62, 0.68), 0.9), _npc_mat(Color(0.78, 0.66, 0.46), 0.9), _npc_mat(Color(0.62, 0.56, 0.44), 0.9)]
 	var foe_cloth := _npc_mat(Color(0.44, 0.16, 0.13), 0.9)
 	var spots := [
 		[Vector3(-7.5, 0, 9.5), "civ"], [Vector3(8.0, 0, 10.5), "civ"],
@@ -528,6 +529,8 @@ func _build_npcs() -> void:
 			idx += 1
 			continue
 		level.add_child(n)
+		n.set_script(load("res://scripts/sway.gd"))
+		n.figure = n
 		npcs.append({"node": n, "kind": kind})
 		idx += 1
 

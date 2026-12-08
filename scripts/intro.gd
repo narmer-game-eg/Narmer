@@ -17,7 +17,8 @@ const LINES := [
 
 func _ready() -> void:
 	world = get_parent()
-	if OS.get_environment("INTRO") == "0":
+	var cap_mode := OS.get_environment("CAPTURE")
+	if OS.get_environment("INTRO") == "0" or (cap_mode != "" and cap_mode != "intro"):
 		done = true
 		set_process(false)
 		return
