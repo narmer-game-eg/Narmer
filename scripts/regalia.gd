@@ -90,9 +90,9 @@ static func _crown_mat() -> StandardMaterial3D:
 	var img := Image.create(w, 8, false, Image.FORMAT_RGB8)
 	for x in w:
 		var ph := float(x % 24) / 24.0
-		var shade := 0.90 + 0.08 * sin(ph * TAU)
+		var shade := 0.86 + 0.10 * sin(ph * TAU)
 		for y in 8:
-			img.set_pixel(x, y, Color(shade, shade * 0.995, shade * 0.965))
+			img.set_pixel(x, y, Color(shade * 0.94, shade * 0.925, shade * 0.87))
 	img.generate_mipmaps()
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = ImageTexture.create_from_image(img)
@@ -125,7 +125,7 @@ static func _tri(st: SurfaceTool, a: Vector3, ua: Vector2, b: Vector3, ub: Vecto
 	st.set_uv(uc); st.add_vertex(c)
 
 # surface of revolution around Y over an angle arc; t = 0 points at +Z (the face)
-static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material, back_squash: float = 1.0) -> ArrayMesh:
+static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Material, back_squash: float = 1.0, pleat_amp: float = 0.0, pleat_freq: int = 12) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := profile.size()
@@ -135,10 +135,14 @@ static func _lathe(profile: Array, a0: float, a1: float, segs: int, mat: Materia
 		for s in segs:
 			var t0: float = a0 + (a1 - a0) * float(s) / float(segs)
 			var t1: float = a0 + (a1 - a0) * float(s + 1) / float(segs)
-			var v00 := Vector3(p0.x * sin(t0), p0.y, p0.x * cos(t0))
-			var v01 := Vector3(p0.x * sin(t1), p0.y, p0.x * cos(t1))
-			var v10 := Vector3(p1.x * sin(t0), p1.y, p1.x * cos(t0))
-			var v11 := Vector3(p1.x * sin(t1), p1.y, p1.x * cos(t1))
+			var r0: float = p0.x * (1.0 + pleat_amp * cos(pleat_freq * t0)) if pleat_amp > 0.0 else p0.x
+			var r1: float = p0.x * (1.0 + pleat_amp * cos(pleat_freq * t1)) if pleat_amp > 0.0 else p0.x
+			var r2: float = p1.x * (1.0 + pleat_amp * cos(pleat_freq * t0)) if pleat_amp > 0.0 else p1.x
+			var r3: float = p1.x * (1.0 + pleat_amp * cos(pleat_freq * t1)) if pleat_amp > 0.0 else p1.x
+			var v00 := Vector3(r0 * sin(t0), p0.y, r0 * cos(t0))
+			var v01 := Vector3(r1 * sin(t1), p0.y, r1 * cos(t1))
+			var v10 := Vector3(r2 * sin(t0), p1.y, r2 * cos(t0))
+			var v11 := Vector3(r3 * sin(t1), p1.y, r3 * cos(t1))
 			if back_squash != 1.0:
 				# the body is much shallower at the back than at the chest, so pull the rear
 				# half of the shell in against the shoulder blades instead of standing off
@@ -190,35 +194,36 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var open := deg_to_rad(54.0)
 		# sits on top of the skull, above the brow, hugging it rather than hooding the face
 		var band_low := [
-			Vector2(0.098, 1.772), Vector2(0.104, 1.796), Vector2(0.110, 1.822),
-			Vector2(0.114, 1.846),
+			Vector2(0.092, 1.784), Vector2(0.096, 1.802), Vector2(0.101, 1.822),
+			Vector2(0.105, 1.842),
 		]
-		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		_add_mesh(crown, _lathe(band_low, open, TAU - open, 40, cloth, 1.0, 0.022, 12), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		# closed shell above the brow: bulge, then a rounded tip
 		var dome := [
-			Vector2(0.114, 1.838), Vector2(0.121, 1.874), Vector2(0.123, 1.908),
-			Vector2(0.118, 1.944), Vector2(0.102, 1.978), Vector2(0.076, 2.008),
-			Vector2(0.040, 2.028), Vector2(0.0, 2.038),
+			Vector2(0.105, 1.834), Vector2(0.110, 1.858), Vector2(0.116, 1.886),
+			Vector2(0.119, 1.916), Vector2(0.116, 1.948), Vector2(0.104, 1.978),
+			Vector2(0.082, 2.004), Vector2(0.052, 2.024), Vector2(0.026, 2.036),
+			Vector2(0.0, 2.042),
 		]
-		_add_mesh(crown, _lathe(dome, 0.0, TAU, 40, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		_add_mesh(crown, _lathe(dome, 0.0, TAU, 48, cloth, 1.0, 0.028, 12), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind
-		var nape := [Vector2(0.090, 1.600), Vector2(0.100, 1.680), Vector2(0.104, 1.775)]
-		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 22, cloth), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
+		var nape := [Vector2(0.088, 1.610), Vector2(0.096, 1.690), Vector2(0.098, 1.786)]
+		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 26, cloth, 1.0, 0.016, 12), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
-		var band := [Vector2(0.100, 1.776), Vector2(0.106, 1.800), Vector2(0.110, 1.820)]
+		var band := [Vector2(0.094, 1.786), Vector2(0.099, 1.806), Vector2(0.103, 1.824)]
 		_add_mesh(crown, _lathe(band, open, TAU - open, 40, gold), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 		var cobra_body := CylinderMesh.new()
 		cobra_body.top_radius = 0.008
 		cobra_body.bottom_radius = 0.016
 		cobra_body.height = 0.062
 		cobra_body.radial_segments = 10
-		_add_mesh(crown, cobra_body, gold, Vector3(0, 1.812, 0.098), Vector3(-14.0, 0, 0))
+		_add_mesh(crown, cobra_body, gold, Vector3(0, 1.820, 0.094), Vector3(-14.0, 0, 0))
 		var cobra_head := SphereMesh.new()
 		cobra_head.radius = 0.021
 		cobra_head.height = 0.030
 		cobra_head.radial_segments = 12
 		cobra_head.rings = 7
-		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.846, 0.092), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
+		_add_mesh(crown, cobra_head, gold, Vector3(0, 1.852, 0.088), Vector3.ZERO, Vector3(1.0, 1.0, 0.8))
 
 	# ---- the broad collar is out: it could not be made to sit on the back without either
 	# floating off the shoulder blades or sinking into them. It comes back only as a real
