@@ -115,27 +115,38 @@ func _draw_minimap() -> void:
 		for rc in world.map_rects:
 			var a := c + Vector2((rc.position.x + rc.size.x * 0.5) * k, (rc.position.y + rc.size.y * 0.5) * k)
 			var sz := Vector2(rc.size.x * k, rc.size.y * k)
-			root.draw_rect(Rect2(a - sz * 0.5, sz), Color(0.88, 0.76, 0.50, 0.85), false, 1.6)
+			if a.distance_to(c) > r + sz.length():
+				continue
+			var rr := Rect2(a - sz * 0.5, sz)
+			root.draw_rect(rr, Color(0.90, 0.78, 0.52, 0.13), true)
+			root.draw_rect(rr, Color(0.90, 0.78, 0.52, 0.85), false, 1.5)
 		for col in world.map_cols:
-			root.draw_circle(c + Vector2(col.x * k, col.z * k), 2.2, Color(0.80, 0.70, 0.48, 0.7))
+			var cp := c + Vector2(col.x * k, col.z * k)
+			if cp.distance_to(c) > r - 4.0:
+				continue
+			root.draw_circle(cp, 2.0, Color(0.84, 0.74, 0.52, 0.75))
 		for e in world.npcs:
 			var n: Node3D = e["node"]
 			var p2 := c + Vector2(n.global_position.x * k, n.global_position.z * k)
+			if p2.distance_to(c) > r - 5.0:
+				continue
 			root.draw_circle(p2, 4.0, Color(0.95, 0.85, 0.55) if e["kind"] == "civ" else Color(0.85, 0.25, 0.2))
 		var pp := c + Vector2(world.player.global_position.x * k, world.player.global_position.z * k)
-		root.draw_circle(pp, 5.5, Color(0.25, 0.85, 0.95))
-		var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
-		root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
-	var hr := r + 13.0
-	for t in range(0, 11):
-		var a2: float = PI * 1.5 - PI * (float(t) / 10.0)
-		root.draw_line(c + Vector2(cos(a2), sin(a2)) * (hr - 5.0), c + Vector2(cos(a2), sin(a2)) * (hr + 5.0), Color(0.06, 0.05, 0.04, 0.6), 1.5, true)
-	for t in range(0, 11):
-		var a3: float = PI * (float(t) / 10.0)
-		root.draw_line(c + Vector2(cos(a3), sin(a3)) * (hr - 5.0), c + Vector2(cos(a3), sin(a3)) * (hr + 5.0), Color(0.06, 0.05, 0.04, 0.6), 1.5, true)
-	root.draw_arc(c, hr, PI * 0.5, PI * 1.5, 40, Color(0.08, 0.06, 0.05, 0.55), 9.0, true)
+		if pp.distance_to(c) <= r - 6.0:
+			root.draw_circle(pp, 5.5, Color(0.25, 0.85, 0.95))
+			var fwd := Vector2(sin(world.player.cam_yaw), -cos(world.player.cam_yaw))
+			root.draw_line(pp, pp + fwd * 14.0, Color(0.25, 0.85, 0.95, 0.9), 2.0, true)
+	# a thin tick band hugs the disc; the health and disguise arcs sit outside it
+	root.draw_arc(c, r + 6.0, 0.0, TAU, 64, Color(0.08, 0.06, 0.05, 0.45), 10.0, true)
+	for t in range(0, 21):
+		var a2: float = PI * 1.5 - TAU * (float(t) / 20.0)
+		var dir := Vector2(cos(a2), sin(a2))
+		var big: bool = t % 5 == 0
+		root.draw_line(c + dir * (r + 2.5), c + dir * (r + (9.0 if big else 7.0)), Color(0.92, 0.84, 0.62, 0.55 if big else 0.30), 2.0 if big else 1.4, true)
+	var hr := r + 17.0
+	root.draw_arc(c, hr, PI * 0.5, PI * 1.5, 40, Color(0.08, 0.06, 0.05, 0.55), 8.5, true)
 	var hf: float = clamp(health / 100.0, 0.0, 1.0)
-	root.draw_arc(c, hr, PI * 1.5 - PI * hf, PI * 1.5, 40, Color(0.78, 0.20, 0.16), 9.0, true)
+	root.draw_arc(c, hr, PI * 1.5 - PI * hf, PI * 1.5, 40, Color(0.88, 0.74, 0.40), 8.5, true)
 	var dcol := Color(0.82, 0.68, 0.30)
 	var dstate := "معروف"
 	if disguise >= 0.45:
@@ -144,23 +155,29 @@ func _draw_minimap() -> void:
 	if disguise >= 0.85:
 		dcol = Color(0.88, 0.20, 0.16)
 		dstate = "تعرفوا عليه"
-	root.draw_arc(c, hr, 0.0, PI, 40, Color(0.08, 0.06, 0.05, 0.55), 9.0, true)
-	root.draw_arc(c, hr, 0.0, PI * clamp(disguise, 0.02, 1.0), 40, dcol, 9.0, true)
+	root.draw_arc(c, hr, 0.0, PI, 40, Color(0.08, 0.06, 0.05, 0.55), 8.5, true)
+	root.draw_arc(c, hr, 0.0, PI * clamp(disguise, 0.02, 1.0), 40, dcol, 8.5, true)
 	if disguise >= 0.85:
 		var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.008)
-		root.draw_arc(c, hr + 7.0, 0.0, TAU, 48, Color(0.9, 0.2, 0.15, 0.25 + 0.45 * pulse), 3.0, true)
+		root.draw_arc(c, hr + 8.0, 0.0, TAU, 48, Color(0.9, 0.2, 0.15, 0.25 + 0.45 * pulse), 3.0, true)
 	root.draw_arc(c, r, 0.0, TAU, 64, Color(0.88, 0.78, 0.55, 0.9), 2.0, true)
-	var npos := c + Vector2(0, -r - 2.0)
+	var npos := c + Vector2(0, -hr - 13.0)
 	root.draw_colored_polygon(PackedVector2Array([npos + Vector2(0, -12), npos + Vector2(-6, 0), npos + Vector2(6, 0)]), Color(0.92, 0.84, 0.62))
 	if font != null:
-		root.draw_string(font, c + Vector2(-r + 8.0, -r + 24.0), "ش", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.92, 0.84, 0.62))
+		# one plate centred under the ring, kept inside the screen edge
 		var hl := "الصحة %d" % int(health)
 		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var plate := Rect2(c + Vector2(-hw - 14.0, r + 24.0), Vector2(hw + tw + 28.0, 28.0))
-		root.draw_rect(plate, Color(0.04, 0.03, 0.02, 0.55), true)
-		root.draw_string(font, c + Vector2(-hw - 8.0, r + 44.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
-		root.draw_string(font, c + Vector2(8.0, r + 44.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
+		var pw: float = hw + tw + 40.0
+		var px: float = clamp(c.x - pw * 0.5, 10.0, s.x - pw - 10.0)
+		var py: float = c.y + r + 13.0
+		var plate := Rect2(Vector2(px, py), Vector2(pw, 30.0))
+		root.draw_rect(plate, Color(0.05, 0.04, 0.03, 0.66), true)
+		root.draw_rect(plate, Color(0.90, 0.80, 0.56, 0.40), false, 1.4)
+		# right to left: health, separator, disguise state
+		root.draw_string(font, Vector2(px + pw - 13.0 - hw, py + 21.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
+		root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
+		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
 
 func _draw_map() -> void:
 	var s := _vp()
