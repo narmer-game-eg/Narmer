@@ -674,7 +674,7 @@ func _build_npcs() -> void:
 
 const CAST_PLACEMENT := [
 	# these models face +Z at yaw 0 (checked in frame), so yaw 180 faces the gate
-	["res://assets/cast/narmer-king-fc54eecb.glb", Vector3(-0.6, 0, -11.0), 130.0, "king"],
+	["res://assets/cast/narmer-king-standing-b7024a04.glb", Vector3(-0.6, 0, -11.0), 130.0, "king"],
 	["res://assets/cast/guard_lod-72404fcc.glb", Vector3(1.2, 0, -11.8), 160.0, "guard"],
 	["res://assets/cast/priest_lod-9da5eb83.glb", Vector3(-4.6, 0, -9.0), 73.0, "priest"],
 	["res://assets/cast/noblewoman_lod-694316df.glb", Vector3(-3.2, 0, -8.2), -107.0, "noblewoman"],
