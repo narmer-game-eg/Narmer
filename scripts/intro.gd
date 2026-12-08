@@ -25,15 +25,15 @@ func _ready() -> void:
 	p.scripted = true
 	p.s_dir = Vector2.ZERO
 	p.s_sprint = false
-	p.global_position = Vector3(1.0, 0.0, -13.0)
+	p.global_position = Vector3(1.0, 0.0, -9.6)
 	p.cam_yaw = 0.0
 	cam = Camera3D.new()
 	cam.fov = 46.0
 	cam.near = 0.08
 	cam.far = 300.0
 	world.add_child(cam)
-	cam.global_position = Vector3(2.45, 1.62, -11.9)
-	cam.look_at(Vector3(0.3, 1.16, -14.3), Vector3.UP)
+	cam.global_position = Vector3(2.5, 1.72, -7.5)
+	cam.look_at(Vector3(0.35, 1.12, -11.4), Vector3.UP)
 	cam.current = true
 	_show()
 
