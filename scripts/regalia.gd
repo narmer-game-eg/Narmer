@@ -274,21 +274,21 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var beard_gold := gold
 		# A: the royal false beard, long, narrow and braided, with a gold band at the chin
 		var fa := [
-			Vector2(0.013, 1.628), Vector2(0.016, 1.618), Vector2(0.012, 1.606),
-			Vector2(0.015, 1.594), Vector2(0.011, 1.582), Vector2(0.014, 1.570),
-			Vector2(0.010, 1.558), Vector2(0.013, 1.548), Vector2(0.009, 1.540),
-			Vector2(0.010, 1.534), Vector2(0.006, 1.530), Vector2(0.0, 1.528),
+			Vector2(0.020, 1.604), Vector2(0.023, 1.594), Vector2(0.019, 1.582),
+			Vector2(0.022, 1.570), Vector2(0.018, 1.558), Vector2(0.021, 1.546),
+			Vector2(0.017, 1.534), Vector2(0.019, 1.522), Vector2(0.015, 1.510),
+			Vector2(0.016, 1.498), Vector2(0.011, 1.486), Vector2(0.0, 1.478),
 		]
 		var beard_a := Node3D.new()
 		beard_a.name = "BeardA"
 		crown.add_child(beard_a)
-		_add_mesh(beard_a, _lathe(fa, 0.0, TAU, 24, hair, 1.0, 0.010, 6), hair, Vector3(0, 0, 0.030), Vector3(3.0, 0, 0), Vector3.ONE)
+		_add_mesh(beard_a, _lathe(fa, 0.0, TAU, 24, hair, 1.0, 0.010, 6), hair, Vector3(0, 0, 0.062), Vector3(-8.0, 0, 0), Vector3.ONE)
 		var fb := CylinderMesh.new()
-		fb.top_radius = 0.019
-		fb.bottom_radius = 0.017
+		fb.top_radius = 0.025
+		fb.bottom_radius = 0.022
 		fb.height = 0.016
 		fb.radial_segments = 20
-		_add_mesh(beard_a, fb, beard_gold, Vector3(0, 1.630, 0.030), Vector3(3.0, 0, 0), Vector3.ONE)
+		_add_mesh(beard_a, fb, beard_gold, Vector3(0, 1.602, 0.062), Vector3(-8.0, 0, 0), Vector3.ONE)
 		beard_a.visible = false
 		w["beard_a"] = beard_a
 		# B: a short trimmed beard on the jaw, chin and cheeks, mouth left clear
@@ -300,16 +300,16 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var segs := 13
 		for i in segs:
 			var a: float = deg_to_rad(-88.0 + 176.0 * float(i) / float(segs - 1))
-			var px: float = 0.044 * sin(a)
-			var pz: float = 0.042 * cos(a) + 0.006
-			var py: float = 1.616 + 0.026 * absf(sin(a)) + 0.006 * cos(a)
+			var px: float = 0.058 * sin(a)
+			var pz: float = 0.054 * cos(a) + 0.014
+			var py: float = 1.610 + 0.028 * absf(sin(a)) + 0.008 * cos(a)
 			var bm := BoxMesh.new()
 			bm.size = Vector3(0.019, 0.032, 0.013)
 			_add_mesh(beard_b, bm, hair, Vector3(px, py, pz), Vector3(0, rad_to_deg(a), 0), Vector3.ONE)
 		# a little more under the chin so it is a beard, not a strap
 		var chin_box := BoxMesh.new()
-		chin_box.size = Vector3(0.046, 0.030, 0.024)
-		_add_mesh(beard_b, chin_box, hair, Vector3(0, 1.604, 0.026), Vector3.ZERO, Vector3.ONE)
+		chin_box.size = Vector3(0.052, 0.032, 0.028)
+		_add_mesh(beard_b, chin_box, hair, Vector3(0, 1.598, 0.034), Vector3.ZERO, Vector3.ONE)
 		beard_b.visible = false
 		w["beard_b"] = beard_b
 
