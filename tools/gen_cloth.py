@@ -89,10 +89,10 @@ for s in range(NS):
     z = ZTOP + (ZBOT - ZTOP) * s / (NS - 1)
     f = (z - (ZBOT - 0.22)) / 0.22
     if 0.0 < f < 1.0:
-        bump = 0.055 * math.sin(math.pi * f)
+        bump = 0.022 * math.sin(math.pi * f)
         for i in range(XS):
             x = -0.50 + 1.0 * i / (XS - 1.0)
-            tops[s][i] += bump * (math.exp(-((x - 0.085) ** 2) / 0.004) + math.exp(-((x + 0.085) ** 2) / 0.004))
+            tops[s][i] += bump * (math.exp(-((x - 0.085) ** 2) / 0.012) + math.exp(-((x + 0.085) ** 2) / 0.012))
 
 # the cloth may never sink below the body: the smoothed surface is raised to the
 # body's own height wherever the body is higher
@@ -100,6 +100,12 @@ for s in range(NS):
     for i in range(XS):
         if raw[s][i] > tops[s][i]:
             tops[s][i] = raw[s][i]
+
+# one last smoothing across the foot end, so the silhouette falls as one curve
+# instead of carrying the two foot lobes as ridges
+for s in range(max(0, NS - 5), NS):
+    h = tops[s]
+    tops[s] = [h[0]] + [(h[i - 1] + 2.0 * h[i] + h[i + 1]) / 4.0 for i in range(1, XS - 1)] + [h[XS - 1]]
 
 rows = []
 for s in range(NS):
