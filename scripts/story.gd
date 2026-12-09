@@ -80,6 +80,9 @@ func _test_driver() -> void:
 		await _coronation()
 		await get_tree().create_timer(1.5).timeout
 		await _shot("after")
+		# the handover: chapter 2 takes control at the end of the coronation
+		await get_tree().create_timer(9.0).timeout
+		await _shot("handover")
 		get_tree().quit()
 		return
 	await get_tree().create_timer(1.5).timeout
