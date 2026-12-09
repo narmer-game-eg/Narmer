@@ -91,6 +91,9 @@ func _ready() -> void:
 	elif mode == "triposkin":
 		set_process(false)
 		_do_triposkin()
+	elif mode == "castwalk":
+		set_process(false)
+		_do_castwalk()
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
@@ -1933,4 +1936,33 @@ func _do_triposkin() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/triposkin_%s.png" % name)
+	get_tree().quit()
+
+
+func _do_castwalk() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(0, 1.6, 18.0)
+	cam.look_at(Vector3(0, 1.0, 10.5), Vector3.UP)
+	var t := 0.0
+	var n := 0
+	while t < 9.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t > float(n + 1) * 2.2:
+			n += 1
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/walk_%d.png" % n)
 	get_tree().quit()

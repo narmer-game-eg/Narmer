@@ -13,6 +13,16 @@ var path: Array = []     # world-space waypoints (x, z); loop
 var _wp := 0
 var _t := 0.0
 var _base_y := 0.0
+var _view := "front"
+var _flip := false
+var _turn := -1.0       # seconds into a turn, -1 when not turning
+var _want_view := "front"
+var _want_flip := false
+var _face_yaw := 0.0    # smoothed facing
+var pause := 0.0        # seconds left standing at a waypoint
+var _stride := 0.0
+var wander := 0.0       # >0: strolls a short loop at this speed with pauses
+const TURN_TIME := 0.22
 
 func setup(v: Dictionary, h: Dictionary, left: bool) -> void:
 	views = v
@@ -26,38 +36,60 @@ func setup(v: Dictionary, h: Dictionary, left: bool) -> void:
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sprite)
-	_show("front", false)
+	_apply("front", false, 1.0)
 
-func _show(view: String, flip: bool) -> void:
+func _apply(view: String, flip: bool, xs: float) -> void:
 	var tex: Texture2D = views[view]
 	sprite.texture = tex
-	sprite.pixel_size = float(heights[view]) / float(tex.get_height())
-	sprite.position.y = float(heights[view]) * 0.5 + _bob()
+	var h: float = float(heights[view])
+	sprite.pixel_size = h / float(tex.get_height())
 	sprite.flip_h = flip
-
-func _bob() -> float:
-	return absf(sin(_t * 6.0)) * 0.035 if speed > 0.01 else sin(_t * 1.6) * 0.004
+	var moving := speed > 0.01 and pause <= 0.0
+	var bob := 0.0
+	var squash := 1.0
+	var roll := 0.0
+	if moving:
+		bob = absf(sin(_stride)) * 0.045
+		squash = 1.0 - absf(sin(_stride)) * 0.012 + 0.006
+		roll = sin(_stride) * 0.03
+	else:
+		squash = 1.0 + sin(_t * 1.7) * 0.0045
+		roll = sin(_t * 0.7 + float(get_instance_id() % 7)) * 0.006
+	sprite.scale = Vector3(xs, squash, 1.0)
+	sprite.position.y = h * 0.5 * squash + bob
+	sprite.rotation.z = roll
 
 func _process(d: float) -> void:
 	if sprite == null:
 		return
 	_t += d
+	var moving := false
 	if speed > 0.01 and path.size() > 1:
-		var tgt: Vector2 = path[_wp]
-		var p := Vector2(global_position.x, global_position.z)
-		var dir := tgt - p
-		if dir.length() < 0.15:
-			_wp = (_wp + 1) % path.size()
+		if pause > 0.0:
+			pause -= d
 		else:
-			dir = dir.normalized()
-			yaw = atan2(dir.x, dir.y)
-			global_position += Vector3(dir.x, 0, dir.y) * speed * d
-			# stay on the ground
-			var space := get_world_3d().direct_space_state
-			var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 3, 0), global_position + Vector3(0, -3, 0))
-			var hit := space.intersect_ray(q)
-			if not hit.is_empty():
-				global_position.y = hit.position.y
+			var tgt: Vector2 = path[_wp]
+			var p := Vector2(global_position.x, global_position.z)
+			var dir := tgt - p
+			if dir.length() < 0.12:
+				_wp = (_wp + 1) % path.size()
+				if wander > 0.0:
+					pause = 1.6 + float(_wp) * 0.5
+			else:
+				dir = dir.normalized()
+				yaw = lerp_angle(yaw, atan2(dir.x, dir.y), clampf(d * 6.0, 0.0, 1.0))
+				var sp := speed * clampf(1.0 - absf(angle_difference(yaw, atan2(dir.x, dir.y))) * 0.6, 0.2, 1.0)
+				global_position += Vector3(dir.x, 0, dir.y) * sp * d
+				_stride += d * (4.5 + sp * 3.0)
+				moving = true
+				var space := get_world_3d().direct_space_state
+				var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 3, 0), global_position + Vector3(0, -3, 0))
+				var hit := space.intersect_ray(q)
+				if not hit.is_empty():
+					global_position.y = hit.position.y
+	if not moving:
+		# settle the step so a stopped figure stands on both feet
+		_stride = roundf(_stride / PI) * PI
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -67,22 +99,40 @@ func _process(d: float) -> void:
 		return
 	to_cam = to_cam.normalized()
 	var fwd := Vector3(sin(yaw), 0, cos(yaw))
-	var facing := fwd.dot(to_cam)          # +1: faces the camera
-	var right := Vector3(0, 1, 0).cross(to_cam)   # camera-right in the ground plane
+	var facing := fwd.dot(to_cam)
+	var right := Vector3(0, 1, 0).cross(to_cam)
 	var side := fwd.dot(right)
-	var view := "front"
-	var flip := false
-	if facing > 0.45:
-		view = "front"
-	elif facing < -0.45:
-		view = "back"
+	var want := "front"
+	var wflip := false
+	# hysteresis so a figure at a view boundary does not flicker between drawings
+	var hi := 0.45 if _view != "front" else 0.30
+	var lo := -0.45 if _view != "back" else -0.30
+	if facing > hi:
+		want = "front"
+	elif facing < lo:
+		want = "back"
 	elif views.has("side"):
-		view = "side"
-		# the drawing faces screen-left; mirror it when the figure heads screen-right
-		flip = (side > 0.0) == side_faces_left
+		want = "side"
+		wflip = (side > 0.0) == side_faces_left
 	else:
-		view = "front" if facing > 0.0 else "back"
-	if not views.has(view):
-		view = "front" if views.has("front") else "back"
-	_show(view, flip)
-	sprite.rotation.z = sin(_t * 6.0) * 0.025 if speed > 0.01 else 0.0
+		want = "front" if facing > 0.0 else "back"
+	if not views.has(want):
+		want = "front" if views.has("front") else "back"
+	if want != _view or (want == "side" and wflip != _flip):
+		if _turn < 0.0:
+			_turn = 0.0
+			_want_view = want
+			_want_flip = wflip
+	var xs := 1.0
+	if _turn >= 0.0:
+		_turn += d
+		var k := _turn / TURN_TIME
+		if k >= 1.0:
+			_turn = -1.0
+		else:
+			# the figure narrows to an edge-on sliver, swaps drawings, and widens
+			xs = 0.14 + 0.86 * absf(k * 2.0 - 1.0)
+			if k >= 0.5 and (_view != _want_view or _flip != _want_flip):
+				_view = _want_view
+				_flip = _want_flip
+	_apply(_view, _flip, xs)

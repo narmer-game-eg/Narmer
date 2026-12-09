@@ -804,8 +804,8 @@ const SPRITE_CAST := [
 # each drawn view, from the sheet's one scale (official: 277 px = 1.75 m).
 const SPRITE_VIEWS := {
 	"guard": {"front": "guard", "back": "guard_back", "h": [1.908, 1.908, 0.0], "walk": 0.0},
-	"official": {"front": "official", "back": "official_back", "h": [1.75, 1.75, 0.0], "walk": 0.0},
-	"lady": {"front": "lady", "back": "lady_back", "h": [1.718, 1.718, 0.0], "walk": 0.0},
+	"official": {"front": "official", "back": "official_back", "h": [1.75, 1.75, 0.0], "walk": 0.45, "wander": 1},
+	"lady": {"front": "lady", "back": "lady_back", "h": [1.718, 1.718, 0.0], "walk": 0.4, "wander": 1},
 	"servant": {"front": "servant", "back": "servant_back", "side": "servant_front", "h": [1.68, 1.68, 1.68], "walk": 0.9},
 	"citizen": {"front": "citizen", "back": "citizen_back", "side": "citizen_front", "h": [1.744, 1.744, 1.744], "walk": 0.8},
 	"pharaoh": {"front": "pharaoh", "back": "pharaoh_back", "side": "pharaoh_side", "h": [1.952, 1.952, 1.952], "walk": 0.0},
@@ -837,7 +837,11 @@ func _build_sprite_cast() -> void:
 		actor.yaw = 0.0
 		if float(spec["walk"]) > 0.0:
 			actor.speed = float(spec["walk"])
-			actor.path = [Vector2(p.x - 1.6, p.z + 2.4), Vector2(p.x + 1.6, p.z + 2.4), Vector2(p.x + 1.6, p.z - 1.0), Vector2(p.x - 1.6, p.z - 1.0)]
+			if spec.has("wander"):
+				actor.wander = 1.0
+				actor.path = [Vector2(p.x, p.z), Vector2(p.x + 0.8, p.z + 1.4), Vector2(p.x - 0.4, p.z + 2.2), Vector2(p.x - 0.8, p.z + 0.9)]
+			else:
+				actor.path = [Vector2(p.x - 1.0, p.z + 1.6), Vector2(p.x + 1.0, p.z + 1.6), Vector2(p.x + 1.0, p.z - 0.6), Vector2(p.x - 1.0, p.z - 0.6)]
 		_blob(actor, 0.42)
 		print("SPRITE ", tag, " views ", v.keys())
 
