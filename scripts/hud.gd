@@ -369,7 +369,18 @@ func _draw_title_card() -> void:
 	root.draw_string(font, Vector2(0, cy + 72.0), "الفصل الأول", HORIZONTAL_ALIGNMENT_CENTER, s.x, 42, Color(0.97, 0.93, 0.84, a))
 	root.draw_line(Vector2(s.x * 0.5 - 140.0, cy + 96.0), Vector2(s.x * 0.5 + 140.0, cy + 96.0), Color(0.90, 0.80, 0.56, 0.75 * a), 2.0)
 
+var fade := 0.0
+var caption := ""
+
 func _on_draw() -> void:
+	_on_draw_main()
+	if fade > 0.005:
+		root.draw_rect(Rect2(Vector2.ZERO, _vp()), Color(0.02, 0.02, 0.025, clampf(fade, 0.0, 1.0)), true)
+	if caption != "" and font != null:
+		var s := _vp()
+		root.draw_string(font, Vector2(0, s.y * 0.5), caption, HORIZONTAL_ALIGNMENT_CENTER, s.x, 38, Color(0.96, 0.90, 0.72, 1.0))
+
+func _on_draw_main() -> void:
 	if title_card > 0.01:
 		_draw_title_card()
 	if title_card > 0.5:

@@ -52,15 +52,15 @@ func _ready() -> void:
 	_build_deathbed()
 	_spawn_player()
 	_setup_hud()
-	if OS.get_environment("CAPTURE") == "":
+	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "":
 		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"
 		add_child(menu)
-	var intro := Node.new()
-	intro.set_script(load("res://scripts/intro.gd"))
-	intro.name = "Intro"
-	add_child(intro)
+	var story := Node.new()
+	story.set_script(load("res://scripts/story.gd"))
+	story.name = "Story"
+	add_child(story)
 	var cap := Node.new()
 	cap.set_script(load("res://scripts/capture.gd"))
 	cap.name = "Capture"
