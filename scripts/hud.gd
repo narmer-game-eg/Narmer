@@ -371,6 +371,7 @@ func _draw_title_card() -> void:
 
 var fade := 0.0
 var caption := ""
+var cinematic := false
 
 func _on_draw() -> void:
 	_on_draw_main()
@@ -378,9 +379,18 @@ func _on_draw() -> void:
 		root.draw_rect(Rect2(Vector2.ZERO, _vp()), Color(0.02, 0.02, 0.025, clampf(fade, 0.0, 1.0)), true)
 	if caption != "" and font != null:
 		var s := _vp()
-		root.draw_string(font, Vector2(0, s.y * 0.5), caption, HORIZONTAL_ALIGNMENT_CENTER, s.x, 38, Color(0.96, 0.90, 0.72, 1.0))
+		root.draw_rect(Rect2(0, s.y * 0.80 - 44.0, s.x, 70.0), Color(0.03, 0.02, 0.02, 0.6), true)
+		root.draw_string(font, Vector2(0, s.y * 0.80), caption, HORIZONTAL_ALIGNMENT_CENTER, s.x, 38, Color(0.96, 0.90, 0.72, 1.0))
 
 func _on_draw_main() -> void:
+	if cinematic:
+		if hint != null:
+			hint.visible = false
+		if title != null:
+			title.visible = false
+		if line_text != "":
+			_draw_line()
+		return
 	if title_card > 0.01:
 		_draw_title_card()
 	if title_card > 0.5:

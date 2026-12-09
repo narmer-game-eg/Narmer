@@ -54,6 +54,19 @@ func _shot(n: String) -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/story_%s.png" % n)
 
 func _test_driver() -> void:
+	if OS.get_environment("STORYTEST") == "corona":
+		busy = true
+		cam = Camera3D.new()
+		world.add_child(cam)
+		cam.current = true
+		hud.objective = ""
+		hud.cinematic = true
+		await get_tree().create_timer(1.0).timeout
+		await _coronation()
+		await get_tree().create_timer(1.5).timeout
+		await _shot("after")
+		get_tree().quit()
+		return
 	await get_tree().create_timer(1.5).timeout
 	await _shot("00_tutorial")
 	player.global_position = Vector3(-12.0, 1.5, -6.0)
@@ -61,12 +74,10 @@ func _test_driver() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _shot("01_summons")
 	player.global_position = DOOR + Vector3(0, 0.6, 1.5)
-	Engine.time_scale = float(OS.get_environment("TS")) if OS.get_environment("TS") != "" else 3.0
+	Engine.time_scale = float(OS.get_environment("TS")) if OS.get_environment("TS") != "" else 2.0
 	var k := 0
 	while k < 200:
 		await get_tree().create_timer(6.0).timeout
-		if OS.get_environment("TS") == "":
-			await _shot("t%02d" % k)
 		k += 1
 		if step == 9:
 			break
@@ -132,11 +143,20 @@ func _process(delta: float) -> void:
 				beacon.visible = false
 				_deathbed()
 
+var _lineno := 0
+func _evshot(n: String, delay: float) -> void:
+	if OS.get_environment("STORYTEST") == "" or OS.get_environment("TS") != "":
+		return
+	await get_tree().create_timer(delay).timeout
+	await _shot("ev_" + n)
+
 func _say(who: String, parts: Array, split: float, stream: AudioStream) -> void:
 	var dur: float = stream.get_length() + 0.6 if stream != null else 4.0
 	if stream != null:
 		voice.stream = stream
 		voice.play()
+	_lineno += 1
+	_evshot("line%d" % _lineno, 2.0)
 	if parts.size() == 1:
 		hud.show_line(who, parts[0])
 		await get_tree().create_timer(dur).timeout
@@ -166,6 +186,7 @@ func _deathbed() -> void:
 	player.s_dir = Vector2.ZERO
 	player.s_sprint = false
 	await _fade(1.0, 0.8)
+	hud.cinematic = true
 	hud.objective = ""
 	# Narmer at the bedside, on the door side of the bed
 	player.global_position = room.to_global(Vector3(0.85, 0.3, -0.55))
@@ -177,9 +198,9 @@ func _deathbed() -> void:
 	cam.fov = 48.0
 	cam.near = 0.05
 	world.add_child(cam)
-	var ca := room.to_global(Vector3(0.15, 1.75, 2.1))
-	var cb := room.to_global(Vector3(0.30, 1.55, 1.15))
-	var look := room.to_global(Vector3(0.45, 0.95, -0.75))
+	var ca := room.to_global(Vector3(0.05, 2.0, 2.55))
+	var cb := room.to_global(Vector3(0.25, 1.80, 1.65))
+	var look := room.to_global(Vector3(0.45, 1.15, -0.75))
 	cam.global_position = ca
 	cam.look_at(look, Vector3.UP)
 	cam.current = true
@@ -194,6 +215,7 @@ func _deathbed() -> void:
 	# the father dies: the lamp sinks
 	hud.caption = ""
 	hud.show_line("", "(يموت الأب)")
+	_evshot("death", 2.5)
 	var lamps := room.find_children("*", "OmniLight3D", true, false)
 	var tw := create_tween()
 	for l in lamps:
@@ -241,6 +263,8 @@ func _coronation() -> void:
 	cam2.fov = 44.0
 	await _fade(0.0, 1.0)
 	hud.caption = "(يتوج نعرمر ملكاً للجنوب)"
+	_evshot("crown_a", 0.5)
+	_evshot("crown_b", 5.0)
 	hud.root.queue_redraw()
 	var tw := create_tween()
 	tw.tween_property(cam2, "global_position", Vector3(0, 3.0, -11.4), 6.0)
@@ -257,6 +281,7 @@ func _coronation() -> void:
 	if player.has_method("snap_camera"):
 		player.snap_camera()
 	cam.queue_free()
+	hud.cinematic = false
 	_set_obj(4)
 	await _fade(0.0, 1.0)
 	Boot.mark("story: finished, control returned")
