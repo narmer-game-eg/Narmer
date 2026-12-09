@@ -85,6 +85,12 @@ func _ready() -> void:
 	elif mode == "figs":
 		set_process(false)
 		_do_figs()
+	elif mode == "tripo":
+		set_process(false)
+		_do_tripo()
+	elif mode == "triposkin":
+		set_process(false)
+		_do_triposkin()
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
@@ -1736,4 +1742,195 @@ func _do_figs() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/figs_%s.png" % view)
 	print("FIGS done")
+	get_tree().quit()
+
+
+const TRIPO_H := {"guard": 1.908, "pharaoh": 1.952, "lady": 1.718, "servant": 1.68, "citizen": 1.744, "official": 1.75}
+
+func _tripo_node(tag: String, pos: Vector3, yaw_deg: float) -> Node3D:
+	var packed: PackedScene = load("res://assets/tripo/%s.glb" % tag)
+	var n: Node3D = packed.instantiate()
+	world.level.add_child(n)
+	var vm := StandardMaterial3D.new()
+	vm.vertex_color_use_as_albedo = true
+	vm.vertex_color_is_srgb = true
+	vm.roughness = 0.85
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).material_override = vm
+	n.rotation_degrees = Vector3(0, yaw_deg, 0)
+	var box: AABB = world._cast_aabb(n)
+	print("TRIPO ", tag, " aabb ", box.position, " size ", box.size)
+	var k: float = float(TRIPO_H[tag]) / box.size.y
+	n.scale = Vector3(k, k, k)
+	var box2: AABB = world._cast_aabb(n)
+	var ctr: Vector3 = box2.position + box2.size * 0.5
+	n.position += Vector3(pos.x - ctr.x, world._ground_y(pos.x, pos.z) - box2.position.y, pos.z - ctr.z)
+	return n
+
+func _do_tripo() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var tags: Array = OS.get_environment("TRIPO").split(",")
+	var yaw := float(OS.get_environment("TRIPOYAW") if OS.get_environment("TRIPOYAW") != "" else "0")
+	# put each billboard of that figure beside the mesh
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var i := 0
+	for t in tags:
+		var a = world.level.get_node_or_null("Cast_" + t)
+		var x := float(i) * 2.6 - float(tags.size() - 1) * 1.3
+		if a != null:
+			a.speed = 0.0
+			a.global_position = Vector3(x - 0.6, world._ground_y(x - 0.6, 12.0), 12.0)
+		_tripo_node(t, Vector3(x + 0.6, 0, 12.0), yaw)
+		i += 1
+	cam.global_position = Vector3(0, 1.3, 20.0)
+	cam.look_at(Vector3(0, 1.0, 12.0), Vector3.UP)
+	for k in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/tripo_%s.png" % OS.get_environment("TRIPOOUT"))
+	get_tree().quit()
+
+
+# bind the guard mesh to the 23-joint skeleton by nearest-bone-segment weights, walk it
+func _do_triposkin() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var tag := OS.get_environment("TRIPO")
+	var fig := Node3D.new()
+	fig.set_script(load("res://scripts/figure.gd"))
+	world.level.add_child(fig)
+	fig.position = Vector3(0, world._ground_y(0, 12.0), 12.0)
+	fig.build_skeleton_only()
+	var sk: Skeleton3D = fig.sk
+	# the source mesh, fitted to the skeleton: body height (without the spear) ~1.75 m
+	var src: Node3D = (load("res://assets/tripo/%s.glb" % tag) as PackedScene).instantiate()
+	var mi0: MeshInstance3D = src.find_children("*", "MeshInstance3D", true, false)[0]
+	var arr: Array = mi0.mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cols = arr[Mesh.ARRAY_COLOR]
+	var idx = arr[Mesh.ARRAY_INDEX]
+	var mn := Vector3(1e9, 1e9, 1e9)
+	var mx := Vector3(-1e9, -1e9, -1e9)
+	for v in vs:
+		mn = mn.min(v)
+		mx = mx.max(v)
+	var k: float = float(TRIPO_H[tag]) / (mx.y - mn.y)
+	var cx := (mn.x + mx.x) * 0.5
+	var cz := (mn.z + mx.z) * 0.5
+	# segments: bone, a, b, radius bias
+	var segs := []
+	var R: Dictionary = fig.rest
+	segs.append(["Head", R["Neck"], R["Head"] + Vector3(0, 0.12, 0)])
+	segs.append(["Neck", R["Chest"] + Vector3(0, 0.1, 0), R["Neck"]])
+	segs.append(["Chest", R["Spine"], R["Chest"] + Vector3(0, 0.16, 0)])
+	segs.append(["Spine", R["Hips"], R["Spine"]])
+	segs.append(["Hips", Vector3(0, 0.88, 0), R["Hips"]])
+	for n in [".L", ".R"]:
+		segs.append(["UpperArm" + n, R["UpperArm" + n], R["LowerArm" + n]])
+		segs.append(["LowerArm" + n, R["LowerArm" + n], R["Hand" + n]])
+		segs.append(["Hand" + n, R["Hand" + n], R["Hand" + n] + Vector3(0, -0.10, 0)])
+		segs.append(["UpperLeg" + n, R["UpperLeg" + n], R["LowerLeg" + n]])
+		segs.append(["LowerLeg" + n, R["LowerLeg" + n], R["Foot" + n]])
+		segs.append(["Foot" + n, R["Foot" + n], R["Toes" + n]])
+	var pos := PackedVector3Array()
+	var bones := PackedInt32Array()
+	var wts := PackedFloat32Array()
+	var ycut := float(TRIPO_H[tag])
+	for v in vs:
+		var p := Vector3(-(v.x - cx) * k, (v.y - mn.y) * k, -(v.z - cz) * k)   # turned to face +Z
+		pos.append(p)
+		var cand := []
+		for s in segs:
+			var a: Vector3 = s[1]
+			var b: Vector3 = s[2]
+			var ab := b - a
+			var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+			var d := (p - (a + ab * t)).length()
+			cand.append([d, String(s[0])])
+		cand.sort_custom(func(x, y): return x[0] < y[0])
+		var used := {}
+		var picks := []
+		for c2 in cand:
+			if not used.has(c2[1]):
+				used[c2[1]] = true
+				picks.append(c2)
+			if picks.size() == 4:
+				break
+		var tot := 0.0
+		var ws := []
+		for pk in picks:
+			var w := 1.0 / pow(float(pk[0]) + 0.02, 4.0)
+			ws.append(w)
+			tot += w
+		for q in 4:
+			bones.append(sk.find_bone(picks[q][1]))
+			wts.append(float(ws[q]) / tot)
+	var na: Array = []
+	na.resize(Mesh.ARRAY_MAX)
+	na[Mesh.ARRAY_VERTEX] = pos
+	na[Mesh.ARRAY_COLOR] = cols
+	na[Mesh.ARRAY_BONES] = bones
+	na[Mesh.ARRAY_WEIGHTS] = wts
+	# flip winding because x and z were mirrored
+	var ni := PackedInt32Array()
+	for i in range(0, idx.size(), 3):
+		ni.append(idx[i])
+		ni.append(idx[i + 2])
+		ni.append(idx[i + 1])
+	na[Mesh.ARRAY_INDEX] = ni
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, na)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	var vm := StandardMaterial3D.new()
+	vm.vertex_color_use_as_albedo = true
+	vm.vertex_color_is_srgb = true
+	vm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = vm
+	sk.add_child(mi)
+	var skin := Skin.new()
+	for i in sk.get_bone_count():
+		skin.add_bind(i, sk.get_bone_global_rest(i).affine_inverse())
+	mi.skin = skin
+	mi.skeleton = mi.get_path_to(sk)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(0, 1.3, 20.0)
+	cam.look_at(Vector3(0, 1.0, 12.0), Vector3.UP)
+	var shots := {"rest": [0.0, 0.0], "stride": [0.5, 0.5], "stride2": [-0.5, 0.5]}
+	for name in shots:
+		var s: float = shots[name][0]
+		for nm in ["UpperLeg.L", "UpperLeg.R", "UpperArm.L", "UpperArm.R"]:
+			var sign: float = 1.0 if nm.ends_with(".L") else -1.0
+			var leg: bool = nm.begins_with("UpperLeg")
+			var ang: float = s * sign * (1.0 if leg else -0.8)
+			sk.set_bone_pose_rotation(sk.find_bone(nm), Quaternion(Vector3.RIGHT, ang))
+		var kn: float = maxf(0.0, -s) * 0.0
+		for k2 in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/triposkin_%s.png" % name)
 	get_tree().quit()

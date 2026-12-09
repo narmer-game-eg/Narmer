@@ -37,7 +37,18 @@ var walk_phase := 0.0
 var walking := false
 var hold_pose := {}     # bone name -> Vector3 euler (radians) applied on top of rest
 
+func build_skeleton_only() -> void:
+	_make_skeleton()
+
+
 func build(kind: String) -> void:
+	_make_skeleton()
+	call("_make_" + kind)
+	for b in hold_pose:
+		sk.set_bone_pose_rotation(sk.find_bone(b), Quaternion.from_euler(hold_pose[b]))
+
+
+func _make_skeleton() -> void:
 	sk = Skeleton3D.new()
 	sk.name = "Skeleton"
 	add_child(sk)
@@ -54,9 +65,6 @@ func build(kind: String) -> void:
 			sk.set_bone_parent(i, parent)
 		sk.set_bone_rest(i, Transform3D(Basis(), j[2] - pg))
 	sk.reset_bone_poses()
-	call("_make_" + kind)
-	for b in hold_pose:
-		sk.set_bone_pose_rotation(sk.find_bone(b), Quaternion.from_euler(hold_pose[b]))
 
 
 func mat(c: Color, rough: float = 0.85, metal: float = 0.0) -> StandardMaterial3D:
