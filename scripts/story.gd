@@ -61,11 +61,12 @@ func _test_driver() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _shot("01_summons")
 	player.global_position = DOOR + Vector3(0, 0.6, 1.5)
-	Engine.time_scale = 3.0
+	Engine.time_scale = float(OS.get_environment("TS")) if OS.get_environment("TS") != "" else 3.0
 	var k := 0
-	while k < 80:
+	while k < 200:
 		await get_tree().create_timer(6.0).timeout
-		await _shot("t%02d" % k)
+		if OS.get_environment("TS") == "":
+			await _shot("t%02d" % k)
 		k += 1
 		if step == 9:
 			break
@@ -157,6 +158,7 @@ func _fade(to: float, secs: float) -> void:
 	hud.root.queue_redraw()
 
 func _deathbed() -> void:
+	Boot.mark("story: deathbed start")
 	voice = AudioStreamPlayer.new()
 	voice.volume_db = 2.0
 	add_child(voice)
@@ -187,6 +189,7 @@ func _deathbed() -> void:
 		var st = load("res://assets/audio/line%d.wav" % (LINES.find(L) + 1))
 		_say_cam(cam, ca, cb, look)
 		await _say(L[0], L[1], L[2], st)
+	Boot.mark("story: lines done")
 	hud.clear_line()
 	# the father dies: the lamp sinks
 	hud.caption = ""
@@ -217,6 +220,7 @@ func _say_cam(c: Camera3D, a: Vector3, b: Vector3, look: Vector3) -> void:
 var _drift_i := 0
 
 func _coronation() -> void:
+	Boot.mark("story: coronation start")
 	if world.father != null:
 		world.father.visible = false
 	var spots := {"pharaoh": Vector3(0, 0, -16.8), "guard": Vector3(-2.9, 0, -16.0), "official": Vector3(-4.2, 0, -16.3),
@@ -255,5 +259,6 @@ func _coronation() -> void:
 	cam.queue_free()
 	_set_obj(4)
 	await _fade(0.0, 1.0)
+	Boot.mark("story: finished, control returned")
 	busy = false
 	step = 9

@@ -27,31 +27,46 @@ var father: Node3D
 var father_mouth: Node3D
 
 func _ready() -> void:
+	Boot.mark("world _ready")
 	_setup_env()
+	Boot.mark("_setup_env done")
 	level = Node3D.new()
 	level.name = "Level"
 	add_child(level)
 	_make_materials()
 	_build_ground()
-	_build_far_land()
+	Boot.mark("_build_ground done")
+	if not Boot.prev_failed:
+		_build_far_land()
 	_build_processional_way()
 	_build_walls()
+	Boot.mark("_build_walls done")
 	_build_colonnade()
 	_build_frieze()
 	_build_palace_front()
+	Boot.mark("_build_palace_front done")
 	_build_detail()
 	_build_dais()
+	Boot.mark("_build_dais done")
 	_build_parkour()
 	_build_props()
-	_build_street()
-	_build_street_paving()
-	_build_npcs()
+	if not Boot.prev_failed:
+		_build_street()
+		_build_street_paving()
+	Boot.mark("_build_street_paving done")
+	if not Boot.prev_failed:
+		_build_npcs()
+	Boot.mark("_build_npcs done")
 	_build_sprite_cast()
+	Boot.mark("_build_sprite_cast done")
 	_build_intro()
 	_build_map_data()
 	_build_deathbed()
+	Boot.mark("_build_deathbed done")
 	_spawn_player()
+	Boot.mark("_spawn_player done")
 	_setup_hud()
+	Boot.mark("_setup_hud done")
 	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "":
 		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
@@ -109,7 +124,16 @@ func _make_materials() -> void:
 	m_fire.emission = Color(1.0, 0.45, 0.10)
 	m_fire.emission_energy_multiplier = 3.0
 
+func _is_lite() -> bool:
+	return OS.has_feature("mobile") or OS.get_environment("LITE") == "1"
+
 func _setup_env() -> void:
+	var lite := _is_lite()
+	if lite:
+		# weak phones: no bloom, no AO, no sun shadows, a smaller 3D render, capped frame rate
+		get_viewport().scaling_3d_scale = 0.5 if Boot.prev_failed else 0.7
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		Engine.max_fps = 30
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.13, 0.29, 0.62)
 	sky_mat.sky_horizon_color = Color(0.91, 0.82, 0.67)
@@ -128,11 +152,11 @@ func _setup_env() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88
 	env.tonemap_white = 1.15
-	env.glow_enabled = true
+	env.glow_enabled = not lite
 	env.glow_intensity = 0.18
 	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 1.05
-	env.ssao_enabled = true
+	env.ssao_enabled = not lite
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 1.3
 	env.fog_enabled = true
@@ -150,7 +174,7 @@ func _setup_env() -> void:
 	sun.rotation_degrees = Vector3(-31.0, 122.0, 0.0)
 	sun.light_color = Color(1.0, 0.87, 0.68)
 	sun.light_energy = 2.00
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not lite
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 80.0
 	sun.shadow_bias = 0.06
@@ -170,7 +194,10 @@ func _setup_env() -> void:
 	bounce.light_color = Color(0.92, 0.74, 0.52)
 	bounce.light_energy = 0.26
 	bounce.shadow_enabled = false
-	add_child(bounce)
+	if not lite:
+		add_child(bounce)
+	else:
+		bounce.free()
 
 func _box(pos: Vector3, size: Vector3, mat: Material, solid: bool = true, parent: Node3D = null, rot_y: float = 0.0) -> MeshInstance3D:
 	var host: Node3D = parent if parent != null else level
