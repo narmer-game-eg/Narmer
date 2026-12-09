@@ -800,38 +800,55 @@ const SPRITE_CAST := [
 ]
 
 
+# each character: the large render (front), the top-row views, and the metres height of
+# each drawn view, from the sheet's one scale (official: 277 px = 1.75 m).
+const SPRITE_VIEWS := {
+	"guard": {"front": "guard", "back": "guard_back", "h": [1.908, 1.908, 0.0], "walk": 0.0},
+	"official": {"front": "official", "back": "official_back", "h": [1.75, 1.75, 0.0], "walk": 0.0},
+	"lady": {"front": "lady", "back": "lady_back", "h": [1.718, 1.718, 0.0], "walk": 0.0},
+	"servant": {"front": "servant", "back": "servant_back", "side": "servant_front", "h": [1.68, 1.68, 1.68], "walk": 0.9},
+	"citizen": {"front": "citizen", "back": "citizen_back", "side": "citizen_front", "h": [1.744, 1.744, 1.744], "walk": 0.8},
+	"pharaoh": {"front": "pharaoh", "back": "pharaoh_back", "side": "pharaoh_side", "h": [1.952, 1.952, 1.952], "walk": 0.0},
+}
+
+
 func _build_sprite_cast() -> void:
 	for entry in SPRITE_CAST:
 		var tag := String(entry[0])
 		var p: Vector3 = entry[1]
-		var tex: Texture2D = load("res://assets/sprites/%s.png" % tag)
-		if tex == null:
-			print("SPRITE fail ", tag)
-			continue
-		var holder := Node3D.new()
-		holder.name = "Cast_" + tag
-		level.add_child(holder)
+		var spec: Dictionary = SPRITE_VIEWS[tag]
+		var v := {}
+		var hh := {}
+		var hs: Array = spec["h"]
+		v["front"] = load("res://assets/sprites/%s.png" % spec["front"])
+		hh["front"] = hs[0]
+		v["back"] = load("res://assets/sprites/%s.png" % spec["back"])
+		hh["back"] = hs[1] * _top_ratio(tag, "back")
+		if spec.has("side"):
+			v["side"] = load("res://assets/sprites/%s.png" % spec["side"])
+			hh["side"] = hs[2] * _top_ratio(tag, "side")
+		var actor := Node3D.new()
+		actor.set_script(load("res://scripts/sprite_actor.gd"))
+		actor.name = "Cast_" + tag
+		level.add_child(actor)
 		var gy := _ground_y(p.x, p.z)
-		holder.position = Vector3(p.x, gy, p.z)
-		var s := Sprite3D.new()
-		s.name = "Sprite"
-		s.texture = tex
-		s.pixel_size = SPRITE_K * 0.5
-		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		# unshaded: the sheet is already lit and painted, so the court's sun must not
-		# add a second light on top of it
-		s.shaded = false
-		s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		s.alpha_scissor_threshold = 0.5
-		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var h := float(tex.get_height()) * s.pixel_size
-		# the sprite is centred on its node, so lift it by half its height to put the
-		# drawn feet exactly on the ground
-		s.position = Vector3(0, h * 0.5, 0)
-		holder.add_child(s)
-		_blob(holder, 0.42)
-		print("SPRITE ", tag, " h ", h, " ground ", gy)
+		actor.position = Vector3(p.x, gy, p.z)
+		actor.setup(v, hh, false)
+		actor.yaw = 0.0
+		if float(spec["walk"]) > 0.0:
+			actor.speed = float(spec["walk"])
+			actor.path = [Vector2(p.x - 1.6, p.z + 2.4), Vector2(p.x + 1.6, p.z + 2.4), Vector2(p.x + 1.6, p.z - 1.0), Vector2(p.x - 1.6, p.z - 1.0)]
+		_blob(actor, 0.42)
+		print("SPRITE ", tag, " views ", v.keys())
+
+
+# the top-row drawings are at a different pixel scale from the large render: heights
+# below are drawn-figure heights as a fraction of the front drawing's height
+func _top_ratio(tag: String, view: String) -> float:
+	var r := {"guard": {"back": 0.926}, "official": {"back": 1.0}, "lady": {"back": 1.0},
+		"servant": {"back": 1.0, "side": 1.0}, "citizen": {"back": 0.985, "side": 1.0},
+		"pharaoh": {"back": 1.0, "side": 1.0}}
+	return float(r[tag].get(view, 1.0))
 
 
 # retired: the GLB mannequins the parent rejected (kept for reference, not built).

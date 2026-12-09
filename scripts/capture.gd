@@ -718,6 +718,10 @@ func _do_views() -> void:
 		var wp: Vector3 = mm.global_transform * bb.get_center()
 		if wp.distance_to(Vector3(0, 0.78, -0.88)) < 0.45:
 			print("NEAR ", mm.mesh.resource_path, " centre=", wp, " size=", bb.size)
+	for tag in ["guard", "official", "lady", "servant", "citizen", "pharaoh"]:
+		var a0 = world.level.get_node_or_null("Cast_" + tag)
+		if a0 != null:
+			a0.speed = 0.0
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	cam.near = 0.05
@@ -1410,6 +1414,23 @@ func _do_cast() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_court.png")
 	print("CAST shot")
+	# turn the six: back to the camera, then side on
+	cam.fov = 34.0
+	cam.global_position = Vector3(0.0, 1.62, 18.4)
+	cam.look_at(Vector3(0.0, 1.02, 9.6), Vector3.UP)
+	for tag in ["guard", "official", "lady", "servant", "citizen", "pharaoh"]:
+		var a = world.level.get_node_or_null("Cast_" + tag)
+		if a != null:
+			a.speed = 0.0
+	for pair in [["back", 3.14159], ["side", 1.5708], ["side2", -1.5708]]:
+		for tag in ["guard", "official", "lady", "servant", "citizen", "pharaoh"]:
+			var a2 = world.level.get_node_or_null("Cast_" + tag)
+			if a2 != null:
+				a2.yaw = float(pair[1])
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_turn_%s.png" % pair[0])
 	get_tree().quit()
 
 
