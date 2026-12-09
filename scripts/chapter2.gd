@@ -159,14 +159,14 @@ func _shot_driver() -> void:
 	top.queue_free()
 	if player.cam != null:
 		player.cam.current = true
-	var c := Vector3(CHEST.x - 2.6, 0.0, CHEST.z + 0.4)
+	var c := Vector3(CHEST.x - 1.3, 0.0, CHEST.z + 0.3)
 	player.global_position = Vector3(c.x, world._ground_y(c.x, c.z), c.z)
 	player.cam_yaw = -PI * 0.5
-	await _wait(1.6)
+	await _wait(1.8)
 	await _shot("06_permit")
 	player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
 	player.cam_yaw = PI * 0.5
-	await _wait(1.6)
+	await _wait(2.6)
 	await _shot("07_end")
 	_shot_quit()
 
