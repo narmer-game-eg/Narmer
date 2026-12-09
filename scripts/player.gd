@@ -235,7 +235,7 @@ func _sprint() -> bool:
 func _stamina_tick(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
 	if _sprint_wanted() and moving and not exhausted:
-		stamina = maxf(0.0, stamina - delta / 5.0)
+		stamina = maxf(0.0, stamina - delta / 4.0)
 		if stamina <= 0.0:
 			exhausted = true
 	else:

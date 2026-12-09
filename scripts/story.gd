@@ -31,7 +31,7 @@ func _narrate(i: int) -> void:
 	narr.stream = load("res://assets/audio/narr%d.wav" % i)
 	narr.play()
 	await narr.finished
-const DOOR := Vector3(-14.0, 4.8, -15.3)
+const DOOR := Vector3(3.6, 4.8, 0.0)
 
 const LINES := [
 	["الأب", ["نعرمر... اقترب. الجسد يفنى، لكن الحلم لا يموت إلا إذا تخلى عنه صاحبه."], 0.0],
@@ -115,7 +115,7 @@ func _set_obj(i: int) -> void:
 
 func _make_beacon() -> void:
 	beacon = Node3D.new()
-	beacon.position = Vector3(DOOR.x, 5.0, DOOR.z + 1.2)
+	beacon.position = Vector3(DOOR.x + 1.4, 5.0, DOOR.z)
 	var m := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.28

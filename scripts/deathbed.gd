@@ -13,6 +13,7 @@ func _ready() -> void:
 	_build_figure()
 	_build_furniture()
 	_build_lamp()
+	_build_luxury()
 
 func _box(size: Vector3, col: Color, pos: Vector3, rough: float = 0.95) -> void:
 	var m := MeshInstance3D.new()
@@ -41,7 +42,7 @@ func _solid(size: Vector3, pos: Vector3) -> void:
 
 
 func _build_room() -> void:
-	var mud := Color(0.045, 0.034, 0.024)
+	var mud := Color(0.30, 0.215, 0.125)
 	var wood := Color(0.055, 0.034, 0.020)
 	_box(Vector3(6.0, 0.2, 6.0), mud, Vector3(0, 0.10, 0))
 	_box(Vector3(6.0, 3.0, 0.2), mud, Vector3(0, 1.7, -2.9))
@@ -205,3 +206,110 @@ func _build_lamp() -> void:
 	fill.omni_range = 3.6
 	add_child(fill)
 	fill.position = Vector3(2.30, 1.75, 0.00)
+
+
+# a king's room: gold, lapis and red cloth, with warm lamps all round
+func _mat(col: Color, metal: float, rough: float, glow: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metal
+	m.roughness = rough
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = glow
+	return m
+
+func _bx(size: Vector3, pos: Vector3, m: Material, rot_y: float = 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation.y = rot_y
+	add_child(mi)
+
+func _cy(r: float, h: float, pos: Vector3, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 16
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = m
+	mi.position = pos
+	add_child(mi)
+
+func _light(pos: Vector3, energy: float, rng: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.74, 0.45)
+	l.light_energy = energy
+	l.omni_range = rng
+	l.omni_attenuation = 1.0
+	l.light_specular = 0.2
+	add_child(l)
+	l.position = pos
+
+func _build_luxury() -> void:
+	var gold := _mat(Color(0.92, 0.72, 0.28), 0.85, 0.32, 0.25)
+	var lapis := _mat(Color(0.10, 0.20, 0.55), 0.1, 0.5)
+	var red := _mat(Color(0.55, 0.10, 0.08), 0.0, 0.95)
+	var cream := _mat(Color(0.82, 0.74, 0.58), 0.0, 0.9)
+	var dark := _mat(Color(0.12, 0.07, 0.04), 0.1, 0.6)
+	# floor rug with a gold border
+	_bx(Vector3(4.4, 0.02, 3.6), Vector3(0.0, 0.215, 0.2), gold)
+	_bx(Vector3(4.2, 0.03, 3.4), Vector3(0.0, 0.225, 0.2), red)
+	_bx(Vector3(3.0, 0.035, 2.2), Vector3(0.0, 0.235, 0.2), lapis)
+	_bx(Vector3(2.7, 0.04, 1.9), Vector3(0.0, 0.245, 0.2), red)
+	# lapis frieze and gold lines round the walls
+	for w in [[Vector3(5.6, 0.34, 0.05), Vector3(0, 2.62, -2.78)], [Vector3(5.6, 0.34, 0.05), Vector3(0, 2.62, 2.78)],
+			[Vector3(0.05, 0.34, 5.6), Vector3(-2.78, 2.62, 0)]]:
+		_bx(w[0], w[1], lapis)
+		_bx(Vector3(w[0].x, 0.05, w[0].z) if w[0].z < 0.1 else Vector3(0.06, 0.05, w[0].z), w[1] + Vector3(0, 0.22, 0) , gold)
+		_bx(Vector3(w[0].x, 0.05, w[0].z) if w[0].z < 0.1 else Vector3(0.06, 0.05, w[0].z), w[1] + Vector3(0, -0.22, 0), gold)
+	# gold columns in the corners and by the door
+	for c in [Vector2(-2.6, -2.6), Vector2(-2.6, 2.6), Vector2(2.6, -2.6), Vector2(2.6, 2.6)]:
+		_cy(0.17, 2.9, Vector3(c.x, 1.65, c.y), gold)
+		_bx(Vector3(0.44, 0.14, 0.44), Vector3(c.x, 3.05, c.y), gold)
+		_bx(Vector3(0.40, 0.12, 0.40), Vector3(c.x, 0.26, c.y), gold)
+	# red hangings with gold borders on the back wall
+	for hx in [-1.7, 1.7]:
+		_bx(Vector3(1.1, 1.7, 0.04), Vector3(hx, 1.55, -2.77), gold)
+		_bx(Vector3(0.98, 1.58, 0.05), Vector3(hx, 1.55, -2.76), red)
+	# the bed made royal: gold headboard plate, gold posts and a lapis bolster
+	_bx(Vector3(1.0, 0.45, 0.04), Vector3(0, 0.92, BZ - 1.05), gold)
+	for sx in [-0.58, 0.58]:
+		for sz in [BZ - 1.04, BZ + 1.04]:
+			_cy(0.05, 0.18, Vector3(sx, 0.62, sz), gold)
+	_bx(Vector3(1.0, 0.14, 0.32), Vector3(0, 0.62, BZ - 0.86), lapis)
+	# a gold throne chair and a gold chest, braziers with real flames of light
+	_bx(Vector3(0.6, 0.12, 0.6), Vector3(-2.0, 0.55, 1.6), gold)
+	_bx(Vector3(0.6, 0.95, 0.10), Vector3(-2.0, 1.1, 1.88), gold)
+	_bx(Vector3(0.5, 0.80, 0.04), Vector3(-2.0, 1.1, 1.82), lapis)
+	for lx in [-0.25, 0.25]:
+		for lz in [-0.25, 0.25]:
+			_bx(Vector3(0.07, 0.4, 0.07), Vector3(-2.0 + lx, 0.35, 1.6 + lz), gold)
+	_bx(Vector3(0.70, 0.40, 0.44), Vector3(1.6, 0.42, 2.45), gold)
+	_bx(Vector3(0.74, 0.08, 0.48), Vector3(1.6, 0.66, 2.45), dark)
+	for bp in [Vector3(-2.3, 0, -1.2), Vector3(2.3, 0, -2.3), Vector3(2.3, 0, 1.3)]:
+		_cy(0.05, 0.9, bp + Vector3(0, 0.65, 0), gold)
+		_cy(0.20, 0.12, bp + Vector3(0, 1.15, 0), gold)
+		var fl := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.10
+		sm.height = 0.26
+		fl.mesh = sm
+		fl.material_override = _mat(Color(1.0, 0.78, 0.35), 0.0, 1.0, 3.0)
+		fl.position = bp + Vector3(0, 1.30, 0)
+		add_child(fl)
+		_light(bp + Vector3(0, 1.45, 0), 0.9, 4.2)
+	# a warm ceiling fill so the gold and cloth read from every side
+	_light(Vector3(0, 2.7, 0), 0.7, 6.0)
+	# the ceiling beams, gold-edged
+	for bz in [-1.8, -0.6, 0.6, 1.8]:
+		_bx(Vector3(5.8, 0.16, 0.22), Vector3(0, 3.05, bz), dark)
+		_bx(Vector3(5.8, 0.04, 0.26), Vector3(0, 2.96, bz), gold)

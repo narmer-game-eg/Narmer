@@ -28,6 +28,7 @@ const TURN_TIME := 0.22
 # separate leg pieces that swing from the hip: kilted figures at the kilt hem, robed ones low
 const SPLIT := {"citizen": 0.62, "guard": 0.64, "pharaoh": 0.60, "servant": 0.74, "official": 0.80, "lady": 0.80}
 var tag := ""
+var cheer := false
 var _last_pos := Vector3.ZERO
 var _still := 0.0
 var _walking := false
@@ -92,6 +93,11 @@ func _apply(view: String, flip: bool, xs: float) -> void:
 		roll = sin(_t * 0.9 + ph) * 0.02
 		bob = maxf(0.0, sin(_t * 0.55 + ph * 1.7)) * maxf(0.0, sin(_t * 3.1 + ph)) * 0.03
 		xoff = sin(_t * 0.9 + ph) * 0.06
+		if cheer:
+			# glad: bouncing on the spot, arms of the drawing swaying
+			bob = absf(sin(_t * 6.0 + ph)) * 0.14
+			roll = sin(_t * 6.0 + ph) * 0.05
+			lift = [absf(sin(_t * 6.0 + ph)) * 0.05, absf(sin(_t * 6.0 + ph)) * 0.05]
 	rig.scale = Vector3(xs, 1.0, 1.0)
 	rig.position = Vector3(xoff, bob, 0.0)
 	# the upper body: the drawing above the split

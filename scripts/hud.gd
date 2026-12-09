@@ -328,7 +328,7 @@ func consume_look() -> Vector2:
 func _draw_stamina() -> void:
 	var vp := _vp()
 	var w := 220.0
-	var pos := Vector2(vp.x * 0.5 - w * 0.5, vp.y - 34.0)
+	var pos := Vector2(vp.x * 0.5 - w * 0.5, vp.y - 78.0)
 	if touch_ui:
 		pos.y = vp.y - 120.0
 	root.draw_rect(Rect2(pos, Vector2(w, 14)), Color(0.06, 0.05, 0.04, 0.6), true)

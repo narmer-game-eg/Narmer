@@ -924,35 +924,87 @@ func _build_deathbed() -> void:
 	# straight into the court and the room no longer stands in the middle of the street
 	# the king's chamber is the top of a palace tower: a stair climbs the north wall from the
 	# court, 4.8 m up, to a landing at its door, so the way up reads from anywhere in the court
-	room.position = Vector3(-14.0, 4.8, -18.15)
-	room.rotation_degrees = Vector3(0, -90, 0)
+	room.position = Vector3(0.0, 4.8, 0.0)
+	room.rotation_degrees = Vector3(0, 0, 0)
 	level.add_child(room)
-	_box(Vector3(-14.0, 2.4, -18.2), Vector3(6.3, 4.8, 5.9), m_wall)
-	_box(Vector3(-14.0, 4.62, -18.2), Vector3(6.6, 0.32, 6.2), m_granite, false)
-	_box(Vector3(-14.0, 4.82, -18.2), Vector3(6.7, 0.10, 6.3), m_gold, false)
-	# landing and the stair itself: a sloped collider under visible steps
-	_box(Vector3(-14.0, 2.4, -14.55), Vector3(2.6, 4.8, 1.3), m_wall)
-	_box(Vector3(-14.0, 4.9, -14.55), Vector3(2.6, 0.2, 1.3), m_granite, false)
-	var slope := _box(Vector3(-14.0, 2.45, -8.5), Vector3(2.4, 0.3, 11.82), m_wall, true, null, 0.0)
-	slope.rotation_degrees.x = 24.0
-	level.get_child(level.get_child_count() - 1).rotation_degrees.x = 24.0
+	_build_tower()
+
+
+# the king's chamber stands at the very centre of the court on a tower, 4.8 m up. A stone stair
+# climbs from the east side to a landing at its door, so the climb up into the palace reads from
+# anywhere in the court. The tower is dressed like a royal place: gold, lapis, banners, braziers.
+func _build_tower() -> void:
+	var lapis := StandardMaterial3D.new()
+	lapis.albedo_color = Color(0.10, 0.20, 0.55)
+	lapis.roughness = 0.5
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.62, 0.10, 0.08)
+	red.roughness = 0.95
+	red.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_box(Vector3(0, 2.4, 0), Vector3(6.3, 4.8, 6.3), m_wall)
+	# plinth, gold band, lapis frieze and a gold cornice
+	_box(Vector3(0, 0.25, 0), Vector3(6.9, 0.5, 6.9), m_granite, false)
+	_box(Vector3(0, 3.9, 0), Vector3(6.4, 0.16, 6.4), m_gold, false)
+	_box(Vector3(0, 4.25, 0), Vector3(6.4, 0.5, 6.4), lapis, false)
+	_box(Vector3(0, 4.55, 0), Vector3(6.4, 0.10, 6.4), m_gold, false)
+	_box(Vector3(0, 4.7, 0), Vector3(6.9, 0.30, 6.9), m_granite, false)
+	_box(Vector3(0, 4.88, 0), Vector3(7.0, 0.10, 7.0), m_gold, false)
+	# corner pillars with gold capitals
+	for cx in [-3.35, 3.35]:
+		for cz in [-3.35, 3.35]:
+			_cyl(Vector3(cx, 2.4, cz), 0.30, 4.8, m_granite, false)
+			_box(Vector3(cx, 4.85, cz), Vector3(0.8, 0.22, 0.8), m_gold, false)
+			_box(Vector3(cx, 0.2, cz), Vector3(0.8, 0.3, 0.8), m_gold, false)
+	# red banners with gold borders on the north, south and west faces
+	for f in [[Vector3(0, 2.2, -3.2), 0.0], [Vector3(0, 2.2, 3.2), 0.0], [Vector3(-3.2, 2.2, 0), PI * 0.5]]:
+		for k in [-1.4, 1.4]:
+			var off := Vector3(k, 0, 0) if absf(float(f[1])) < 0.1 else Vector3(0, 0, k)
+			_box(f[0] + off, Vector3(0.95, 2.4, 0.06) if absf(float(f[1])) < 0.1 else Vector3(0.06, 2.4, 0.95), m_gold, false)
+			_box(f[0] + off + (Vector3(0, 0, 0.04) if f[0].z > 0.1 else (Vector3(0, 0, -0.04) if f[0].z < -0.1 else Vector3(-0.04, 0, 0))), Vector3(0.82, 2.25, 0.06) if absf(float(f[1])) < 0.1 else Vector3(0.06, 2.25, 0.82), red, false)
+	# landing and the stair on the east side: a sloped collider under visible steps
+	_box(Vector3(3.8, 2.4, 0), Vector3(1.3, 4.8, 2.6), m_wall)
+	_box(Vector3(3.8, 4.9, 0), Vector3(1.3, 0.2, 2.6), m_granite, false)
+	var slope := _box(Vector3(9.85, 2.45, 0), Vector3(11.82, 0.3, 2.4), m_wall, true, null, 0.0)
+	slope.rotation_degrees.z = -24.0
+	level.get_child(level.get_child_count() - 1).rotation_degrees.z = -24.0
 	slope.visible = false
 	for k in 24:
 		var top := 0.2 * float(k + 1) + 0.2
-		_box(Vector3(-14.0, top * 0.5, -3.1 - 0.45 * (float(k) + 0.5)), Vector3(2.4, top, 0.45), m_granite if k % 2 == 0 else m_wall, false)
-	for sx in [-1.0, 1.0]:
-		var rail := _box(Vector3(-14.0 + sx * 1.35, 3.0, -8.5), Vector3(0.3, 1.5, 11.82), m_wall, true, null, 0.0)
-		rail.rotation_degrees.x = 24.0
-		level.get_child(level.get_child_count() - 1).rotation_degrees.x = 24.0
-		_box(Vector3(-14.0 + sx * 1.35, 5.45, -14.55), Vector3(0.3, 1.3, 1.3), m_wall)
-		_box(Vector3(-14.0 + sx * 1.35, 0.5, -3.0), Vector3(0.4, 1.0, 0.4), m_gold, false)
-	# the doorway seen from the court: a granite frame so it reads as a way in
-	var door_z := -15.21
+		_box(Vector3(15.25 - 0.45 * (float(k) + 0.5), top * 0.5, 0), Vector3(0.45, top, 2.4), m_granite if k % 2 == 0 else m_wall, false)
+	# gold-capped side walls, with a brazier at the foot of each
+	for sz in [-1.35, 1.35]:
+		var rail := _box(Vector3(9.85, 3.0, sz), Vector3(11.82, 1.5, 0.3), m_wall, true, null, 0.0)
+		rail.rotation_degrees.z = -24.0
+		level.get_child(level.get_child_count() - 1).rotation_degrees.z = -24.0
+		_box(Vector3(3.8, 5.45, sz), Vector3(1.3, 1.3, 0.3), m_wall)
+		_box(Vector3(3.8, 6.12, sz), Vector3(1.3, 0.1, 0.4), m_gold, false)
+		_box(Vector3(15.2, 0.5, sz), Vector3(0.4, 1.0, 0.4), m_gold, false)
+		_cyl(Vector3(15.9, 0.55, sz), 0.12, 1.1, m_gold, false)
+		var fl := OmniLight3D.new()
+		fl.light_color = Color(1.0, 0.72, 0.4)
+		fl.light_energy = 1.2
+		fl.omni_range = 7.0
+		level.add_child(fl)
+		fl.position = Vector3(15.9, 1.6, sz)
+		var bowl := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.2
+		sph.height = 0.5
+		bowl.mesh = sph
+		var em := StandardMaterial3D.new()
+		em.albedo_color = Color(1.0, 0.75, 0.3)
+		em.emission_enabled = true
+		em.emission = Color(1.0, 0.7, 0.25)
+		em.emission_energy_multiplier = 3.0
+		bowl.material_override = em
+		level.add_child(bowl)
+		bowl.position = Vector3(15.9, 1.35, sz)
+	# the doorway seen from outside: a gold frame with a lintel
 	var dy := 4.8
-	_box(Vector3(-14.0 - 1.06, 1.15 + dy, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
-	_box(Vector3(-14.0 + 1.06, 1.15 + dy, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
-	_box(Vector3(-14.0, 2.42 + dy, door_z), Vector3(2.5, 0.34, 0.34), m_granite, false)
-	_box(Vector3(-14.0, 2.66 + dy, door_z), Vector3(2.7, 0.16, 0.40), m_gold, false)
+	_box(Vector3(3.2, 1.15 + dy, -1.06), Vector3(0.30, 2.3, 0.28), m_gold, false)
+	_box(Vector3(3.2, 1.15 + dy, 1.06), Vector3(0.30, 2.3, 0.28), m_gold, false)
+	_box(Vector3(3.2, 2.42 + dy, 0), Vector3(0.34, 0.34, 2.5), m_gold, false)
+	_box(Vector3(3.2, 2.7 + dy, 0), Vector3(0.40, 0.2, 2.8), m_granite, false)
 
 
 func _build_props() -> void:
