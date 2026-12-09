@@ -318,7 +318,7 @@ func _build_palace_front() -> void:
 	# dressing the gate front so the far end of the courtyard reads as a palace and
 	# not a plain wall: flagpoles with pennants, a cavetto cornice, and wall niches
 	var zf := -COURT + 1.7
-	for px in [-11.0, -8.0, 8.0, 11.0]:
+	for px in [-10.2, -8.0, 8.0, 11.0]:  # the west flagpole moved clear of the chamber wall
 		_box(Vector3(px, 0.3, zf), Vector3(0.95, 0.6, 0.95), m_granite)
 		_cyl(Vector3(px, 7.0, zf), 0.13, 12.8, m_dark)
 		_cyl(Vector3(px, 13.55, zf), 0.19, 0.5, m_gold, false)
@@ -693,7 +693,7 @@ const CAST_PLACEMENT := [
 const CAST_POSE := {
 	"guard": {
 		"UpperArm.L": Vector3(0.17, -0.98, 0.04), "LowerArm.L": Vector3(0.10, -0.97, 0.16),
-		"UpperArm.R": Vector3(-0.13, -0.97, 0.18), "LowerArm.R": Vector3(-0.08, -0.95, 0.28),
+		"UpperArm.R": Vector3(-0.09, -0.99, 0.10), "LowerArm.R": Vector3(-0.20, -0.97, 0.05),
 	},
 	"priest": {
 		"UpperArm.L": Vector3(0.15, -0.98, 0.10), "LowerArm.L": Vector3(-0.50, -0.42, 0.75),

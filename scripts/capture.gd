@@ -76,6 +76,9 @@ func _ready() -> void:
 	elif mode == "route":
 		set_process(false)
 		_do_route()
+	elif mode == "vendor":
+		set_process(false)
+		_do_vendor()
 	elif mode == "cast":
 		set_process(false)
 		_do_cast()
@@ -1238,6 +1241,11 @@ func _do_bedroom() -> void:
 			var a3: AABB = m3.global_transform * m3.get_aabb()
 			if a3.size.x > 2.5 or a3.size.z > 2.5:
 				print("DBG wall ", a3.position, " size ", a3.size)
+	if OS.get_environment("ROOMONLY") == "1":
+		# isolate the chamber: hide the courtyard so anything still in frame belongs to the room
+		for n in world.level.get_children():
+			if String(n.name) != "Deathbed":
+				n.visible = false
 	var shots := [
 		["room_door", Vector3(4.55, 1.62, 0.18), Vector3(0.05, 0.92, -0.42)],
 		["room_step", Vector3(3.30, 1.58, 0.10), Vector3(0.15, 0.80, -0.50)],
@@ -1270,7 +1278,16 @@ func _do_roomdump() -> void:
 		var col := "none"
 		if m.material_override is StandardMaterial3D:
 			col = str((m.material_override as StandardMaterial3D).albedo_color)
-		print("RD ", m.name, " pos ", a.position, " size ", a.size, " col ", col)
+		print("RD ", m.get_path(), " meshcls ", m.mesh.get_class(), " pos ", a.position, " size ", a.size, " col ", col)
+	# what else in the whole world sits near that spot?
+	var probe := AABB(Vector3(-13.2, 0.35, -20.0), Vector3(2.2, 1.4, 3.0))
+	for c in world.level.find_children("*", "MeshInstance3D", true, false):
+		var m2 := c as MeshInstance3D
+		if m2.mesh == null:
+			continue
+		var a2: AABB = m2.global_transform * m2.get_aabb()
+		if a2.intersects(probe) and not String(m2.get_path()).begins_with("/root/World/Level/Deathbed"):
+			print("NEAR ", m2.get_path(), " pos ", a2.position, " size ", a2.size)
 	get_tree().quit()
 
 
@@ -1315,6 +1332,37 @@ func _do_route() -> void:
 		print("ROUTE door clear at chest height")
 	else:
 		print("ROUTE door blocked at ", h2.position)
+	get_tree().quit()
+
+
+func _do_vendor() -> void:
+	# close enough to see the shoulder where the folded arms bend hardest
+	for k in 30:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	var vendor: Node3D = world.level.get_node_or_null("Cast_vendor")
+	if vendor == null:
+		print("VENDOR missing")
+		get_tree().quit()
+		return
+	var fwd: Vector3 = vendor.global_transform.basis.z.normalized()
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = vendor.global_position + fwd * 1.9 + vendor.global_transform.basis.x * 0.55 + Vector3(0, 1.55, 0)
+	cam.look_at(vendor.global_position + Vector3(0, 1.32, 0), Vector3.UP)
+	for k in 14:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/vendor_shoulder.png")
+	print("VENDOR shot")
 	get_tree().quit()
 
 
