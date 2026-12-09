@@ -67,7 +67,7 @@ func _ready() -> void:
 	Boot.mark("_spawn_player done")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
-	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "":
+	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "":
 		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"
@@ -77,6 +77,10 @@ func _ready() -> void:
 		film.set_script(load("res://scripts/film.gd"))
 		film.name = "Film"
 		add_child(film)
+	var ch2 := Node.new()
+	ch2.set_script(load("res://scripts/chapter2.gd"))
+	ch2.name = "Chapter2"
+	add_child(ch2)
 	var story := Node.new()
 	story.set_script(load("res://scripts/story.gd"))
 	story.name = "Story"
@@ -502,7 +506,7 @@ func _build_parkour() -> void:
 	# crates and blocks
 	_box(Vector3(9.0, 0.6, 2.0), Vector3(1.2, 1.2, 1.2), m_dark)
 	_box(Vector3(10.2, 0.45, 2.6), Vector3(0.9, 0.9, 0.9), m_dark)
-	_box(Vector3(-9.5, 0.5, 8.0), Vector3(1.0, 1.0, 1.0), m_dark)
+	_box(Vector3(-15.6, 0.5, 12.6), Vector3(1.0, 1.0, 1.0), m_dark)
 
 func _npc_mat(col: Color, rough: float = 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

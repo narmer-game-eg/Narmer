@@ -1,0 +1,498 @@
+extends Node
+# Chapter 2 of the PDF: "الفصل الثاني: لعبة الظلال (التخطيط الاستراتيجي)".
+#
+# From the PDF, word for word: the four dialogue lines between نعرمر and حور-م-حب, and the
+# situation the Events line gives (the army is reviewed, the adviser stops the march north,
+# a first training mission on stealth inside a friendly camp to win a merchant passage permit).
+#
+# INVENTED, because the PDF gives no scene for it: the camp itself, its tents, crates, fire,
+# the two patrols and their sight cones, the chest and the permit inside it, the entry point,
+# every objective line, and the order in which the beats are played. The PDF's own words for
+# the training are only "مهمة تدريبية على التخفي داخل معسكر ودودي للحصول على تصريح عبور للتجار".
+
+var world: Node3D
+var hud
+var player
+var cam: Camera3D
+var voice: AudioStreamPlayer
+var sfx: AudioStreamPlayer
+var adviser: Node3D
+var chest_lid: Node3D
+var marker: Node3D
+var guards: Array = []          # each: {actor, cone, mat, alert, range, half}
+var busy := false
+var started := false
+var finished := false
+var permit := false
+var caught := 0
+
+# staging, west half of the court: Narmer facing his army, the adviser at his side
+const NARMER := Vector3(-13.0, 0.0, 4.6)
+const ADVISER := Vector3(-9.8, 0.0, 4.4)
+const ENTRY := Vector3(7.5, 0.0, 8.5)
+const CHEST := Vector3(15.8, 0.0, 8.0)
+
+const LINES := [
+	["نعرمر", ["الجنود يطالبون بالزحف نحو الدلتا اليوم يا حور-م-حب."], 0.0],
+	["حور-م-حب", ["والزحف اليوم يعني الانتحار يا مولاي. حصون الشمال مبنية على المياه والمستنقعات، وجيشهم محمي بالمرتزقة.",
+		"والدك حاول بالسيف وفشل. إذا أردت عرش الشمال، فعليك أن تهدمه من الداخل أولاً."], 0.42],
+	["نعرمر", ["وكيف يهدم الملك عرشاً دون جيشه؟"], 0.0],
+	["حور-م-حب", ["بأن يخلع تاجه، ويرتدي ثياب العامة. اذهب إلى مدينة (بوتو) الحدودية.",
+		"هناك رجل يُدعى (تيتي) يبيع الأسرار للتجار. اعرف منه من يحكم الشمال حقاً، ومن يكره الملك في الخفاء."], 0.45],
+]
+
+func _ready() -> void:
+	world = get_parent()
+	if OS.get_environment("CH2") == "0":
+		set_process(false)
+		return
+	_build_camp()
+	if OS.get_environment("CH2TEST") != "":
+		call_deferred("_test_start")
+
+func _test_start() -> void:
+	hud = world.hud
+	player = world.player
+	await get_tree().create_timer(0.4).timeout
+	begin()
+
+# --- the chapter itself -------------------------------------------------------
+
+func begin() -> void:
+	if started:
+		return
+	started = true
+	await _review()
+
+func _review() -> void:
+	busy = true
+	hud = world.hud
+	player = world.player
+	hud.title.text = "نعرمر — الفصل الثاني"
+	hud.objective = "استعراض الجيش"
+	hud.root.queue_redraw()
+	voice = AudioStreamPlayer.new()
+	voice.volume_db = 1.0
+	add_child(voice)
+	sfx = AudioStreamPlayer.new()
+	sfx.volume_db = 0.0
+	add_child(sfx)
+
+	# Narmer stands before his army, facing it
+	player.scripted = true
+	player.s_dir = Vector2.ZERO
+	player.s_sprint = false
+	player.global_position = Vector3(NARMER.x, world._ground_y(NARMER.x, NARMER.z), NARMER.z)
+	player.velocity = Vector3.ZERO
+	player.model.rotation.y = PI * 0.5
+	player._yaw_prev = PI * 0.5
+	_army()
+	adviser.visible = true
+	adviser.yaw = -PI * 0.5
+
+	cam = Camera3D.new()
+	cam.fov = 46.0
+	cam.near = 0.05
+	world.add_child(cam)
+	hud.cinematic = true
+	await _fade(1.0, 0.5)
+	_cam(Vector3(-13.3, 2.40, 9.6), Vector3(-13.0, 1.55, 0.0), 46.0)
+	await _fade(0.0, 0.7)
+	await _wait(1.6)
+	await _shot("01_army")
+	hud.root.queue_redraw()
+
+	# the four lines, cut between the two men as they speak
+	var i := 0
+	for L in LINES:
+		if L[0] == "نعرمر":
+			_cam(Vector3(-11.9, 2.05, 8.9), Vector3(-11.9, 1.52, 4.4), 42.0)
+		else:
+			_cam(Vector3(-11.9, 2.00, 0.3), Vector3(-11.9, 1.52, 4.6), 42.0)
+		if i == 1:
+			await _shot("02_line2")
+		if i == 3:
+			await _shot("03_line4")
+		await _say(L[0], L[1], L[2])
+		i += 1
+	hud.clear_line()
+	await _shot("04_after_lines")
+
+	# the training mission: the camp the PDF names but does not describe
+	hud.caption = "(مهمة تدريبية)"
+	hud.root.queue_redraw()
+	await _wait(2.0)
+	hud.caption = ""
+	await _fade(1.0, 0.7)
+	hud.cinematic = false
+	player.scripted = false
+	player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
+	player.velocity = Vector3.ZERO
+	player.cam_yaw = -PI * 0.5
+	player.model.rotation.y = PI * 0.5
+	if player.cam != null:
+		player.cam.current = true
+	if player.has_method("snap_camera"):
+		player.snap_camera()
+	cam.queue_free()
+	cam = null
+	hud.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
+	hud.root.queue_redraw()
+	await _fade(0.0, 0.7)
+	busy = false
+	_set_guard_live(true)
+	await _shot("05_camp")
+	if OS.get_environment("CH2SHOT") != "":
+		await _shot_driver()
+
+# frames only: walk the player through the beats so the camera sees each of them
+func _shot_driver() -> void:
+	await _wait(0.8)
+	var top := Camera3D.new()
+	top.fov = 60.0
+	world.add_child(top)
+	top.global_position = Vector3(13.0, 17.0, 11.0)
+	top.look_at(Vector3(13.0, 0.0, 10.9), Vector3.UP)
+	top.current = true
+	await _wait(0.5)
+	await _shot("00_camp_top")
+	top.queue_free()
+	if player.cam != null:
+		player.cam.current = true
+	var c := Vector3(CHEST.x - 2.6, 0.0, CHEST.z + 0.4)
+	player.global_position = Vector3(c.x, world._ground_y(c.x, c.z), c.z)
+	player.cam_yaw = -PI * 0.5
+	await _wait(1.6)
+	await _shot("06_permit")
+	player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
+	player.cam_yaw = PI * 0.5
+	await _wait(1.6)
+	await _shot("07_end")
+	_shot_quit()
+
+# --- the army in front of Narmer ---------------------------------------------
+
+func _army() -> void:
+	var x := -18.0
+	while x <= -8.0:
+		for z in [-1.4, -3.2]:
+			var a := _actor("guard", "guard", "guard_back", Vector3(x, 0.0, z), 1.908, "Army_%d_%d" % [int(x), int(z * 10.0)])
+			a.yaw = 0.0
+			a.speed = 0.0
+		x += 2.5
+
+# --- the camp (invented) ------------------------------------------------------
+
+func _build_camp() -> void:
+	var lv: Node3D = world.level
+	var linen := StandardMaterial3D.new()
+	linen.albedo_color = Color(0.90, 0.86, 0.74)
+	linen.roughness = 1.0
+	linen.cull_mode = BaseMaterial3D.CULL_DISABLED
+	adviser = _actor("official", "hor_m_hb", "hor_m_hb_back", ADVISER, 1.75, "Cast_hor_m_hb")
+	adviser.speed = 0.0
+	adviser.visible = false
+
+	# tents: the supply tent, a sleeping tent, a store tent
+	_tent(Vector3(15.8, 0.0, 5.2), 4.0, 3.4, 1.9, linen, world.m_red)
+	_tent(Vector3(18.0, 0.0, 13.0), 3.2, 3.0, 1.7, linen, world.m_blue)
+	_tent(Vector3(10.0, 0.0, 15.5), 3.4, 3.0, 1.7, linen, world.m_gold)
+	# a low wall of crates and a fire: cover to walk behind
+	world._box(Vector3(10.5, 0.55, 7.5), Vector3(1.1, 1.1, 1.1), world.m_dark)
+	world._box(Vector3(11.3, 0.4, 6.6), Vector3(0.8, 0.8, 0.8), world.m_dark)
+	world._box(Vector3(14.0, 0.5, 12.5), Vector3(1.0, 1.0, 1.0), world.m_dark)
+	world._box(Vector3(18.6, 0.6, 9.6), Vector3(1.2, 1.2, 1.2), world.m_dark)
+	world._cyl(Vector3(9.4, 0.18, 13.4), 0.55, 0.36, world.m_dark)
+	for i in 5:
+		var a := TAU * float(i) / 5.0
+		world._cyl(Vector3(9.4 + cos(a) * 0.5, 0.12, 13.4 + sin(a) * 0.5), 0.11, 0.24, world.m_dark, false)
+	world._cyl(Vector3(9.4, 0.34, 13.4), 0.3, 0.3, world.m_fire, false)
+	var li := OmniLight3D.new()
+	li.position = Vector3(9.4, 1.0, 13.4)
+	li.light_color = Color(1.0, 0.62, 0.28)
+	li.light_energy = 1.6
+	li.omni_range = 7.0
+	li.shadow_enabled = false
+	lv.add_child(li)
+
+	# the chest with the merchant passage permit
+	_build_chest()
+
+	# the patrols, each with the ground cone it can see down
+	_patrol(Vector3(12.0, 0.0, 5.0), [Vector2(12.0, 5.0), Vector2(12.0, 12.2)], 0.62, "Guard_A")
+	_patrol(Vector3(9.0, 0.0, 10.4), [Vector2(9.0, 10.4), Vector2(18.2, 10.4)], 0.62, "Guard_B")
+	_patrol(Vector3(11.2, 0.0, 16.4), [Vector2(11.2, 16.4), Vector2(16.0, 16.4)], 0.55, "Guard_C")
+
+	# the way back out of the camp
+	marker = Node3D.new()
+	marker.position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.75
+	cm.bottom_radius = 0.75
+	cm.height = 0.12
+	m.mesh = cm
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(1.0, 0.84, 0.40, 0.35)
+	mm.emission_enabled = true
+	mm.emission = Color(1.0, 0.78, 0.34)
+	mm.emission_energy_multiplier = 1.2
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mm
+	m.position.y = 0.10
+	marker.add_child(m)
+	marker.visible = false
+	lv.add_child(marker)
+	_set_guard_live(false)
+
+func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Material) -> void:
+	var gy: float = world._ground_y(c.x, c.z)
+	world._box(Vector3(c.x, gy + h * 0.5, c.z), Vector3(w, h, d), cloth)
+	var roof := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(w * 1.10, 1.0, d * 1.10)
+	roof.mesh = pm
+	roof.material_override = stripe
+	roof.position = Vector3(c.x, gy + h + 0.5, c.z)
+	world.level.add_child(roof)
+	# a door flap: a dark opening on the side that faces the camp
+	world._box(Vector3(c.x, gy + h * 0.45, c.z + d * 0.5 + 0.02), Vector3(0.9, 1.5, 0.06), world.m_dark, false)
+	# poles at the corners
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			world._cyl(Vector3(c.x + sx * w * 0.52, gy + h * 0.6, c.z + sz * d * 0.52), 0.07, h * 1.2, world.m_dark, false)
+
+func _build_chest() -> void:
+	var gy: float = world._ground_y(CHEST.x, CHEST.z)
+	var body := Node3D.new()
+	body.position = Vector3(CHEST.x, gy, CHEST.z)
+	body.rotation.y = deg_to_rad(-24.0)
+	world.level.add_child(body)
+	world._box(Vector3(0, 0.30, 0), Vector3(1.15, 0.60, 0.74), world.m_dark, true, body)
+	for sx in [-0.5, 0.5]:
+		world._box(Vector3(sx, 0.30, 0), Vector3(0.07, 0.64, 0.78), world.m_gold, false, body)
+	chest_lid = Node3D.new()
+	chest_lid.position = Vector3(0, 0.60, -0.37)
+	body.add_child(chest_lid)
+	world._box(Vector3(0, 0.06, 0.37), Vector3(1.18, 0.13, 0.76), world.m_gold, false, chest_lid)
+	world._box(Vector3(0, 0.17, 0.37), Vector3(1.10, 0.10, 0.70), world.m_dark, false, chest_lid)
+	# a scroll standing in the open chest: the permit
+	world._cyl(Vector3(0, 0.52, 0), 0.07, 0.34, world.m_gold, false, body)
+
+func _patrol(from: Vector3, pts: Array, sp: float, nm: String) -> void:
+	var a := _actor("guard", "guard", "guard_back", from, 1.908, nm)
+	a.speed = sp
+	a.wander = 1.0
+	a.path = pts
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.86, 0.42, 0.20)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_receive_shadows = true
+	var cone := MeshInstance3D.new()
+	cone.mesh = _cone_mesh(6.0, 0.52)
+	cone.material_override = mat
+	cone.position.y = 0.13
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(cone)
+	guards.append({"actor": a, "cone": cone, "mat": mat, "alert": 0.0, "range": 6.0, "half": 0.52,
+		"path": pts, "sp": sp})
+
+func _cone_mesh(r: float, half: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 14
+	for i in seg:
+		var a0: float = -half + 2.0 * half * float(i) / float(seg)
+		var a1: float = -half + 2.0 * half * float(i + 1) / float(seg)
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(sin(a0) * r, 0.0, cos(a0) * r))
+		st.add_vertex(Vector3(sin(a1) * r, 0.0, cos(a1) * r))
+	return st.commit()
+
+func _actor(tag: String, front: String, back: String, pos: Vector3, height: float, nm: String) -> Node3D:
+	var actor := Node3D.new()
+	actor.set_script(load("res://scripts/sprite_actor.gd"))
+	actor.name = nm
+	world.level.add_child(actor)
+	var v := {"front": load("res://assets/sprites/%s.png" % front),
+		"back": load("res://assets/sprites/%s.png" % back)}
+	var hh := {"front": height, "back": height}
+	actor.position = Vector3(pos.x, world._ground_y(pos.x, pos.z), pos.z)
+	actor.setup(v, hh, false, tag)
+	world._blob(actor, 0.42)
+	return actor
+
+# --- the stealth beat ---------------------------------------------------------
+
+func _set_guard_live(on: bool) -> void:
+	for g in guards:
+		var a: Node3D = g["actor"]
+		if on:
+			a.speed = float(g["sp"])
+			a.path = g["path"]
+		else:
+			a.speed = 0.0
+			a.path = []
+			g["alert"] = 0.0
+		g["cone"].visible = on
+
+func _process(d: float) -> void:
+	if busy or finished or not started or hud == null:
+		return
+	for g in guards:
+		var a: Node3D = g["actor"]
+		var cone: MeshInstance3D = g["cone"]
+		if not cone.visible:
+			continue
+		cone.rotation.y = a.yaw
+		if OS.get_environment("CH2SHOT") != "":
+			continue
+		var to: Vector3 = player.global_position - a.global_position
+		to.y = 0.0
+		var dist := to.length()
+		var seen := false
+		if dist < float(g["range"]) and dist > 0.05:
+			var fwd := Vector3(sin(a.yaw), 0.0, cos(a.yaw))
+			var ang: float = absf(angle_difference(atan2(fwd.x, fwd.z), atan2(to.x, to.z)))
+			if ang < float(g["half"]):
+				seen = _clear(a, player)
+		var alert: float = float(g["alert"])
+		if seen:
+			alert = minf(alert + d * 1.15, 1.4)
+		else:
+			alert = maxf(alert - d * 1.6, 0.0)
+		g["alert"] = alert
+		var mat: StandardMaterial3D = g["mat"]
+		if alert > 0.02:
+			mat.albedo_color = Color(1.0, 0.30, 0.16, 0.20 + 0.16 * minf(alert, 1.0))
+		else:
+			mat.albedo_color = Color(1.0, 0.86, 0.42, 0.20)
+		if alert >= 1.0:
+			_caught()
+			return
+	# the permit, then the way out
+	var p: Vector3 = player.global_position
+	if not permit and Vector2(p.x - CHEST.x, p.z - CHEST.z).length() < 1.6:
+		_take_permit()
+	elif permit and Vector2(p.x - ENTRY.x, p.z - ENTRY.z).length() < 2.2:
+		_finish()
+
+func _clear(a: Node3D, pl: Node3D) -> bool:
+	var space := a.get_world_3d().direct_space_state
+	var from: Vector3 = a.global_position + Vector3(0, 1.35, 0)
+	var to: Vector3 = pl.global_position + Vector3(0, 0.95, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	return hit.get("collider") == pl
+
+func _caught() -> void:
+	busy = true
+	caught += 1
+	for g in guards:
+		g["alert"] = 0.0
+	_play("res://assets/audio/caught.wav", 0.0)
+	hud.caption = "رآك الحارس — أعد المحاولة"
+	hud.root.queue_redraw()
+	await _wait(1.8)
+	hud.caption = ""
+	await _fade(1.0, 0.45)
+	player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
+	player.velocity = Vector3.ZERO
+	await _fade(0.0, 0.45)
+	busy = false
+
+func _take_permit() -> void:
+	permit = true
+	_play("res://assets/audio/permit.wav", -2.0)
+	var tw := create_tween()
+	tw.tween_property(chest_lid, "rotation:x", deg_to_rad(-96.0), 0.7)
+	hud.show_line("", "أخذتَ تصريح العبور للتجار")
+	hud.root.queue_redraw()
+	marker.visible = true
+	hud.objective = "عد إلى مدخل المعسكر"
+	await _shot("06_permit")
+	await _wait(2.4)
+	hud.clear_line()
+
+func _finish() -> void:
+	finished = true
+	busy = true
+	marker.visible = false
+	hud.cinematic = true
+	hud.objective = ""
+	hud.caption = "(نهاية الفصل الثاني)"
+	hud.root.queue_redraw()
+	await _shot("07_end")
+	await _wait(3.0)
+	hud.caption = ""
+	hud.cinematic = false
+	hud.objective = "الفصل الثالث: عيون في الأسواق — مدينة بوتو (قيد الإعداد)"
+	hud.root.queue_redraw()
+	busy = false
+	if OS.get_environment("CH2SHOT") != "":
+		await _wait(0.6)
+		_shot_quit()
+
+# --- helpers ------------------------------------------------------------------
+
+func _play(path: String, db: float) -> void:
+	if OS.get_environment("CH2SHOT") != "":
+		return
+	var s := load(path)
+	if s == null:
+		return
+	sfx.stream = s
+	sfx.volume_db = db
+	sfx.play()
+
+func _say(who: String, parts: Array, split: float) -> void:
+	if parts.size() == 1:
+		hud.show_line(who, parts[0])
+		await _wait(_dur(parts[0]))
+	else:
+		hud.show_line(who, parts[0])
+		await _wait(_dur(parts[0]) * split)
+		hud.show_line(who, parts[1])
+		await _wait(_dur(parts[1]))
+
+func _dur(t: String) -> float:
+	return clampf(2.0 + float(t.length()) * 0.060, 3.0, 9.0)
+
+func _cam(pos: Vector3, look: Vector3, fov: float) -> void:
+	if cam == null:
+		return
+	cam.global_position = pos
+	cam.look_at(look, Vector3.UP)
+	cam.fov = fov
+	cam.current = true
+
+func _fade(to: float, secs: float) -> void:
+	var from: float = hud.fade
+	var t := 0.0
+	while t < secs:
+		t += get_process_delta_time()
+		hud.fade = lerpf(from, to, clampf(t / secs, 0.0, 1.0))
+		hud.root.queue_redraw()
+		await get_tree().process_frame
+	hud.fade = to
+	hud.root.queue_redraw()
+
+func _wait(sec: float) -> void:
+	if OS.get_environment("CH2SHOT") != "":
+		sec = minf(sec, 0.6)
+	await get_tree().create_timer(sec).timeout
+
+func _shot(n: String) -> void:
+	if OS.get_environment("CH2SHOT") == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch2_%s.png" % n)
+	print("SHOT ", n)
+
+func _shot_quit() -> void:
+	get_tree().quit()

@@ -43,7 +43,7 @@ const LINES := [
 
 func _ready() -> void:
 	world = get_parent()
-	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0" or OS.get_environment("STORYTEST") == "film":
+	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0" or OS.get_environment("STORYTEST") == "film" or OS.get_environment("CH2SHOT") != "":
 		set_process(false)
 		return
 	var menu = world.get_node_or_null("Menu")
@@ -306,3 +306,7 @@ func _coronation() -> void:
 	Boot.mark("story: finished, control returned")
 	busy = false
 	step = 9
+	# chapter 2 takes over from here: the army review and the training mission
+	var ch2 := get_parent().get_node_or_null("Chapter2")
+	if ch2 != null:
+		ch2.begin()
