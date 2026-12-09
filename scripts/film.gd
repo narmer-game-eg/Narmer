@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 		return
 	t += 1.0 / fps
 	if t >= t0 + float(OS.get_environment("FILM_DUR")) - 0.001:
-		print("FILMDBG end pos=", player.global_position, " past1=", _past1, " yaw=", player.cam_yaw)
+		print("FILMDBG end pos=", player.global_position)
 		get_tree().quit()
 		return
 	if scene == "bed":
@@ -113,7 +113,9 @@ func _process(delta: float) -> void:
 	elif scene == "court":
 		_court(t)
 
-func _bed(tt: float) -> void:
+const OFF := 8.0
+func _bed(raw: float) -> void:
+	var tt := raw - OFF
 	var ck: Array = _kcam(tt)
 	cam.global_position = room.to_global(ck[0])
 	cam.look_at(room.to_global(ck[1]), Vector3.UP)
@@ -165,20 +167,28 @@ func _bed(tt: float) -> void:
 			hud.show_line(LINE_W[i], parts[idx])
 	if tt >= 66.6 and tt < 69.4:
 		hud.show_line("", "(يموت الأب)")
-	hud.fade = clampf(1.0 - tt / 1.2, 0.0, 1.0) + clampf((tt - 69.0) / 1.0, 0.0, 1.0)
+	hud.fade = clampf(1.0 - raw / 1.2, 0.0, 1.0) + clampf((tt - 69.0) / 1.0, 0.0, 1.0)
 	hud.root.queue_redraw()
 
 func _court_setup() -> void:
 	player.scripted = true
 	player.s_sprint = true
-	player.global_position = Vector3(6.0, 1.5, 14.0)
-	var d: Vector3 = Vector3(-14.0, 0.0, -8.0) - player.global_position
+	player.global_position = Vector3(-3.0, 1.5, 6.0)
+	var d: Vector3 = Vector3(-14.0, 0.0, -2.0) - player.global_position
 	player.cam_yaw = atan2(-d.x, -d.z)
 	player.snap_camera()
 
+var _foot := false
 func _court(tt: float) -> void:
+	var p: Vector3 = player.global_position
+	var tgt := Vector3(-14.0, 0.0, -2.0)
+	if _foot or Vector2(p.x - tgt.x, p.z - tgt.z).length() < 0.8:
+		_foot = true
+		tgt = Vector3(-14.0, 0.0, -14.9)
+	var d: Vector3 = tgt - p
+	player.cam_yaw = atan2(-d.x, -d.z)
 	player.s_dir = Vector2(0, 1.0) if tt > 0.4 else Vector2.ZERO
-	hud.fade = clampf(1.0 - tt / 1.0, 0.0, 1.0)
+	hud.fade = clampf(1.0 - tt / 1.0, 0.0, 1.0) + clampf((tt - 5.5) / 0.9, 0.0, 1.0)
 	hud.root.queue_redraw()
 
 var actors := {}

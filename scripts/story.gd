@@ -20,7 +20,18 @@ var run_t := 0.0
 var beacon: Node3D
 var busy := false
 var voice: AudioStreamPlayer
-const DOOR := Vector3(-14.0, 0.0, -15.3)
+var narr: AudioStreamPlayer
+
+# the narrator's lines (new, not from the PDF): plays one after any other, never over a character
+func _narrate(i: int) -> void:
+	if OS.get_environment("STORYTEST") != "":
+		return
+	while narr.playing:
+		await get_tree().create_timer(0.2).timeout
+	narr.stream = load("res://assets/audio/narr%d.wav" % i)
+	narr.play()
+	await narr.finished
+const DOOR := Vector3(-14.0, 4.8, -15.3)
 
 const LINES := [
 	["الأب", ["نعرمر... اقترب. الجسد يفنى، لكن الحلم لا يموت إلا إذا تخلى عنه صاحبه."], 0.0],
@@ -46,6 +57,10 @@ func _ready() -> void:
 	start_pos = player.global_position
 	_set_obj(0)
 	_make_beacon()
+	narr = AudioStreamPlayer.new()
+	narr.volume_db = 0.0
+	add_child(narr)
+	_narrate(1)
 	if OS.get_environment("STORYTEST") != "":
 		_test_driver()
 
@@ -100,7 +115,7 @@ func _set_obj(i: int) -> void:
 
 func _make_beacon() -> void:
 	beacon = Node3D.new()
-	beacon.position = DOOR + Vector3(0, 0, 1.2)
+	beacon.position = Vector3(DOOR.x, 5.0, DOOR.z + 1.2)
 	var m := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.28
@@ -138,7 +153,7 @@ func _process(delta: float) -> void:
 			if run_t > 1.2:
 				_set_obj(3)
 		3:
-			if Vector2(p.x - DOOR.x, p.z - DOOR.z).length() < 2.6:
+			if Vector2(p.x - DOOR.x, p.z - DOOR.z).length() < 2.6 and p.y > 3.8:
 				busy = true
 				beacon.visible = false
 				_deathbed()
@@ -206,6 +221,8 @@ func _deathbed() -> void:
 	cam.current = true
 	await _fade(0.0, 0.8)
 	var total := 0.0
+	await _narrate(2)
+	await _narrate(3)
 	for L in LINES:
 		var st = load("res://assets/audio/line%d.wav" % (LINES.find(L) + 1))
 		_say_cam(cam, ca, cb, look)
@@ -216,6 +233,7 @@ func _deathbed() -> void:
 	hud.caption = ""
 	hud.show_line("", "(يموت الأب)")
 	_evshot("death", 2.5)
+	_narrate(4)
 	var lamps := room.find_children("*", "OmniLight3D", true, false)
 	var tw := create_tween()
 	for l in lamps:
@@ -243,6 +261,7 @@ var _drift_i := 0
 
 func _coronation() -> void:
 	Boot.mark("story: coronation start")
+	_narrate(5)
 	if world.father != null:
 		world.father.visible = false
 	var spots := {"pharaoh": Vector3(0, 0, -16.8), "guard": Vector3(-2.9, 0, -16.0), "official": Vector3(-4.2, 0, -16.3),

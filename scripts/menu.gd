@@ -28,6 +28,7 @@ func _ready() -> void:
 	font = load("res://assets/Amiri-Regular.ttf")
 	_build()
 	_load_settings()
+	_start_music()
 	if world.player != null:
 		world.player.scripted = true
 		world.player.s_dir = Vector2.ZERO
@@ -218,7 +219,32 @@ func _build_settings() -> void:
 	back.pressed.connect(_on_back)
 	col.add_child(back)
 
+var music: AudioStreamPlayer
+func _start_music() -> void:
+	if OS.get_environment("STORYTEST") != "" or OS.get_environment("CAPTURE") != "":
+		return
+	var st := load("res://assets/audio/menu_music.wav") as AudioStreamWAV
+	if st == null:
+		return
+	# the file is a seamless 32 s loop: let the stream itself loop, no gap, no restart click
+	st.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	st.loop_begin = 0
+	st.loop_end = st.data.size() / 2
+	music = AudioStreamPlayer.new()
+	music.stream = st
+	music.volume_db = -9.0
+	add_child(music)
+	music.play()
+
 func _on_start() -> void:
+	if music != null:
+		var m := music
+		music = null
+		remove_child(m)
+		world.add_child(m)
+		var tw := m.create_tween()
+		tw.tween_property(m, "volume_db", -60.0, 2.5)
+		tw.tween_callback(m.queue_free)
 	started_flag = true
 	panel.visible = false
 	if world.hud != null:

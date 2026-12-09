@@ -835,7 +835,7 @@ const SPRITE_CAST := [
 # each character: the large render (front), the top-row views, and the metres height of
 # each drawn view, from the sheet's one scale (official: 277 px = 1.75 m).
 const SPRITE_VIEWS := {
-	"guard": {"front": "guard", "back": "guard_back", "h": [1.908, 1.908, 0.0], "walk": 0.0},
+	"guard": {"front": "guard", "back": "guard_back", "h": [1.908, 1.908, 0.0], "walk": 0.5, "wander": 1},
 	"official": {"front": "official", "back": "official_back", "h": [1.75, 1.75, 0.0], "walk": 0.45, "wander": 1},
 	"lady": {"front": "lady", "back": "lady_back", "h": [1.718, 1.718, 0.0], "walk": 0.4, "wander": 1},
 	"servant": {"front": "servant", "back": "servant_back", "side": "servant_front", "h": [1.68, 1.68, 1.68], "walk": 0.9},
@@ -922,15 +922,37 @@ func _build_deathbed() -> void:
 	room.set_script(load("res://scripts/deathbed.gd"))
 	# hung off the inside of the north wall, west of the gate, so the doorway opens
 	# straight into the court and the room no longer stands in the middle of the street
-	room.position = Vector3(-14.0, 0, -18.15)
+	# the king's chamber is the top of a palace tower: a stair climbs the north wall from the
+	# court, 4.8 m up, to a landing at its door, so the way up reads from anywhere in the court
+	room.position = Vector3(-14.0, 4.8, -18.15)
 	room.rotation_degrees = Vector3(0, -90, 0)
 	level.add_child(room)
+	_box(Vector3(-14.0, 2.4, -18.2), Vector3(6.3, 4.8, 5.9), m_wall)
+	_box(Vector3(-14.0, 4.62, -18.2), Vector3(6.6, 0.32, 6.2), m_granite, false)
+	_box(Vector3(-14.0, 4.82, -18.2), Vector3(6.7, 0.10, 6.3), m_gold, false)
+	# landing and the stair itself: a sloped collider under visible steps
+	_box(Vector3(-14.0, 2.4, -14.55), Vector3(2.6, 4.8, 1.3), m_wall)
+	_box(Vector3(-14.0, 4.9, -14.55), Vector3(2.6, 0.2, 1.3), m_granite, false)
+	var slope := _box(Vector3(-14.0, 2.45, -8.5), Vector3(2.4, 0.3, 11.82), m_wall, true, null, 0.0)
+	slope.rotation_degrees.x = 24.0
+	level.get_child(level.get_child_count() - 1).rotation_degrees.x = 24.0
+	slope.visible = false
+	for k in 24:
+		var top := 0.2 * float(k + 1) + 0.2
+		_box(Vector3(-14.0, top * 0.5, -3.1 - 0.45 * (float(k) + 0.5)), Vector3(2.4, top, 0.45), m_granite if k % 2 == 0 else m_wall, false)
+	for sx in [-1.0, 1.0]:
+		var rail := _box(Vector3(-14.0 + sx * 1.35, 3.0, -8.5), Vector3(0.3, 1.5, 11.82), m_wall, true, null, 0.0)
+		rail.rotation_degrees.x = 24.0
+		level.get_child(level.get_child_count() - 1).rotation_degrees.x = 24.0
+		_box(Vector3(-14.0 + sx * 1.35, 5.45, -14.55), Vector3(0.3, 1.3, 1.3), m_wall)
+		_box(Vector3(-14.0 + sx * 1.35, 0.5, -3.0), Vector3(0.4, 1.0, 0.4), m_gold, false)
 	# the doorway seen from the court: a granite frame so it reads as a way in
 	var door_z := -15.21
-	_box(Vector3(-14.0 - 1.06, 1.15, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
-	_box(Vector3(-14.0 + 1.06, 1.15, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
-	_box(Vector3(-14.0, 2.42, door_z), Vector3(2.5, 0.34, 0.34), m_granite, false)
-	_box(Vector3(-14.0, 2.66, door_z), Vector3(2.7, 0.16, 0.40), m_gold, false)
+	var dy := 4.8
+	_box(Vector3(-14.0 - 1.06, 1.15 + dy, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
+	_box(Vector3(-14.0 + 1.06, 1.15 + dy, door_z), Vector3(0.28, 2.3, 0.30), m_granite)
+	_box(Vector3(-14.0, 2.42 + dy, door_z), Vector3(2.5, 0.34, 0.34), m_granite, false)
+	_box(Vector3(-14.0, 2.66 + dy, door_z), Vector3(2.7, 0.16, 0.40), m_gold, false)
 
 
 func _build_props() -> void:

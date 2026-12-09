@@ -45,6 +45,7 @@ func _apply(view: String, flip: bool, xs: float) -> void:
 	sprite.pixel_size = h / float(tex.get_height())
 	sprite.flip_h = flip
 	var moving := speed > 0.01 and pause <= 0.0
+	sprite.position.x = 0.0
 	var bob := 0.0
 	var squash := 1.0
 	var roll := 0.0
@@ -53,8 +54,12 @@ func _apply(view: String, flip: bool, xs: float) -> void:
 		squash = 1.0 - absf(sin(_stride)) * 0.012 + 0.006
 		roll = sin(_stride) * 0.03
 	else:
-		squash = 1.0 + sin(_t * 1.7) * 0.0045
-		roll = sin(_t * 0.7 + float(get_instance_id() % 7)) * 0.006
+		# a living idle: breath, a slow weight shift side to side, a small settle every few seconds
+		var ph := float(get_instance_id() % 11)
+		squash = 1.0 + sin(_t * 2.1 + ph) * 0.013
+		roll = sin(_t * 0.9 + ph) * 0.022
+		bob = maxf(0.0, sin(_t * 0.55 + ph * 1.7)) * maxf(0.0, sin(_t * 3.1 + ph)) * 0.035
+		sprite.position.x = sin(_t * 0.9 + ph) * 0.07
 	sprite.scale = Vector3(xs, squash, 1.0)
 	sprite.position.y = h * 0.5 * squash + bob
 	sprite.rotation.z = roll
