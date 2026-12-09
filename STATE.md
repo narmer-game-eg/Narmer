@@ -60,3 +60,24 @@ official jewellery fitted at the neck and shoulder line; props held in the corre
 hand at the sheet's angle (spear, white staff, crook+flail, axe, basket, lady none);
 the six must read as six different classes. If the geometry cannot match the painting,
 say so plainly instead of shipping a different-looking character.
+
+## Chapter 2 (9:20 PM)
+
+- `scripts/chapter2.gd`: the army review (the PDF's four lines word for word, subtitled, no voice
+  available for these lines) then an invented stealth course in a friendly camp: three tents,
+  three patrolling guards with ground sight cones, a permit chest, a way back out.
+- The adviser حور-م-حب is the official sprite recoloured lapis blue (`assets/sprites/hor_m_hb.png`,
+  `hor_m_hb_back.png`), same leg rig, same split (tag "official").
+- Story flow: `story._coronation()` calls `Chapter2.begin()` when chapter 1 ends.
+- Test hooks: `CH2TEST=1` starts chapter 2 on its own; `CH2SHOT=1` runs it headless-ish and saves
+  frames to /downloads/shots/ch2_*.png, then quits. Both skip the menu and chapter 1.
+- Sound: `permit.wav` (chime) and `caught.wav` (thud), synthesised, imported.
+- Not run: the handoff from chapter 1's coronation to chapter 2 end to end, and play-testing the
+  patrol timing on a real device. Chapter 2 was exercised from its own start path only.
+- APKs built, not published: /downloads/out/NarmerA.apk (85,317,850 B, arm64 + armeabi-v7a),
+  /downloads/out/NarmerB.apk (61,388,859 B, arm64 only, "1.4-lite"), both versionCode 5.
+  Both carry 12 imported audio samples and the recoloured adviser sprites.
+- Phone crash suspects now closed: the project already exported with rendering_method
+  gl_compatibility for mobile (commit 3b5f075, before test-2), and the APK sets
+  extractNativeLibs=true with compressed libs, so neither the Vulkan path nor 16 KB page
+  alignment can be what killed test-2 at the splash.
