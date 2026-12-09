@@ -1,0 +1,45 @@
+# Narmer chapter 1 - state after the night of 8-9 December 2026
+
+## Finished
+- The court: ground, walls, gate, colonnade, dais, street outside the gate, NPC crowd.
+- The king's chamber, as a place: hung off the inside of the north wall west of the gate at
+  Vector3(-14, 0, -18.15), granite doorway facing the court, stone threshold that ramps the
+  floor from 0.06 up to 0.20, and collision on floor and all walls. Walk-in checked by
+  sampling the ground along the path (CAPTURE=route) and by a chest-height ray through the door.
+- The deathbed scene inside it: bed frame with the mattress inset, sheet that keeps the body's
+  form with the feet under it, linen bolster, clay lamp on a stand with a visible flame, low
+  chest at the foot. One warm key, a small cool fill from the doorway, everything else dark.
+- The cast: the rigged king (narmer-king-standing-b7024a04.glb, already posed, origin at the
+  feet) and the five reweighted LOD characters, all at scale 1, feet on the ground found by a
+  ray under each, posed by aiming the arm bones (CAST_POSE in scripts/world.gd).
+- Export fault found and fixed: the game used to load the cast from the raw .glb at run time,
+  which is not in an exported pack. It now loads the imported scenes, so a build carries them.
+
+## The build
+- Version 1.1 (export_presets.cfg version/code=2, version/name="1.1").
+- /downloads/gt/out/Narmer.exe   127,706,496 bytes  (Windows x86_64, pck embedded)
+- /downloads/gt/out/Narmer.apk    88,784,194 bytes  (arm64-v8a + armeabi-v7a, minSdk 21,
+  targetSdk 34, package com.narmer.chapter1, signed with /downloads/gt/debug.keystore,
+  certificate CN=Android Debug - installable, not a store key).
+- Verified: all six cast scenes are inside the APK pack (assets/.godot/imported/*.scn with
+  their textures), and the exported Linux build loads all six at run time.
+- The GitHub release v1.0 has NOT been touched; its assets are unchanged.
+
+## Open
+- The sheet at the foot end still steps into small ridges where it leaves the body instead of
+  falling as one curve. Foot lobes were softened and a smoothing pass added; not solved.
+- The cast placement is the judgement layout, not a final one, and the district layout that
+  should hold the crowd is not designed yet.
+- The walk-in has not been driven by a player in game; it was verified by ground sampling and
+  a doorway ray only.
+- The distant crowd is the game's own procedural NPCs; they are hidden only in CAPTURE=cast.
+
+## How to rebuild
+- Godot 4.3 at /downloads/gt/Godot_v4.3-stable_linux.x86_64, project at /downloads/narmer.
+- After editing any .obj or .glb: timeout 40 <godot> --headless --path . --import
+- Frames: CAPTURE=bedroom (chamber from the doorway), CAPTURE=cast (the six in the court),
+  CAPTURE=route (walk-in ground profile), CAPTURE=vendor (shoulder close-up),
+  CAPTURE=roomdump (lists every chamber mesh with its albedo colour).
+  All under: timeout 100 xvfb-run -a -s "-screen 0 1280x720x24" <godot> --path . --rendering-driver opengl3
+- Export: <godot> --headless --path . --export-release "Windows Desktop" /downloads/gt/out/Narmer.exe
+          <godot> --headless --path . --export-release "Android" /downloads/gt/out/Narmer.apk
