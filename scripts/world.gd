@@ -782,16 +782,13 @@ func _ground_y(x: float, z: float) -> float:
 func _build_cast() -> void:
 	var posed: Array = []
 	for entry in CAST_PLACEMENT:
-		var doc := GLTFDocument.new()
-		var st := GLTFState.new()
-		var err := doc.append_from_file(String(entry[0]), st)
-		if err != OK:
-			print("CAST fail ", entry[3], " err ", err)
+		# load the imported scene, not the raw .glb: the exporter packs the imported
+		# resource and leaves the source file out, so append_from_file fails in a build
+		var packed: PackedScene = load(String(entry[0]))
+		if packed == null:
+			print("CAST fail ", entry[3])
 			continue
-		var node: Node3D = doc.generate_scene(st)
-		if node == null:
-			print("CAST null ", entry[3])
-			continue
+		var node: Node3D = packed.instantiate()
 		node.name = "Cast_" + String(entry[3])
 		var p: Vector3 = entry[1]
 		node.position = Vector3.ZERO
