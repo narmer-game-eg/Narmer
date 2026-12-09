@@ -1367,7 +1367,8 @@ func _do_vendor() -> void:
 
 
 func _do_cast() -> void:
-	# the six the parent sent, in the court near the gate, from a standing camera
+	# the six painted figures the parent sent, standing in the court. Two frames: the
+	# judgement view square on to the arc, then the same group as a player meets them.
 	for k in 30:
 		await get_tree().process_frame
 	if world.player != null:
@@ -1377,18 +1378,34 @@ func _do_cast() -> void:
 		var nn = e.get("node")
 		if nn != null and is_instance_valid(nn):
 			nn.visible = false
+	# ground probe: which rows of the court are clear of the fallen column and its drums
+	for pz in [2.0, 3.0, 4.0, 5.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 12.0]:
+		var line := "PROBE z=%.1f" % pz
+		for px in [-5.0, -4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0]:
+			line += " %4.2f" % world._ground_y(px, pz)
+		print(line)
+	if world.hud != null:
+		world.hud.visible = false
 	var cam := Camera3D.new()
-	cam.fov = 58.0
+	cam.fov = 34.0
 	cam.near = 0.05
 	world.add_child(cam)
 	cam.current = true
-	cam.global_position = Vector3(4.2, 1.85, -5.4)
-	cam.look_at(Vector3(-0.5, 1.05, -9.9), Vector3.UP)
+	cam.global_position = Vector3(0.0, 1.62, 18.4)
+	cam.look_at(Vector3(0.0, 1.02, 9.6), Vector3.UP)
 	for k in 14:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_lineup.png")
+	print("CAST cam ground ", world._ground_y(0.0, 18.4))
+	# second frame: the group as the player sees it coming across the court
+	cam.fov = 50.0
+	cam.global_position = Vector3(2.2, 1.60, 15.0)
+	cam.look_at(Vector3(-0.4, 1.00, 9.6), Vector3.UP)
+	for k in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_court.png")
-	print("CAST cam ground ", world._ground_y(4.2, -5.4))
 	print("CAST shot")
 	get_tree().quit()
 

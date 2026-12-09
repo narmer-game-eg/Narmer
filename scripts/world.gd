@@ -46,7 +46,7 @@ func _ready() -> void:
 	_build_street()
 	_build_street_paving()
 	_build_npcs()
-	_build_cast()
+	_build_sprite_cast()
 	_build_intro()
 	_build_map_data()
 	_build_deathbed()
@@ -778,7 +778,63 @@ func _ground_y(x: float, z: float) -> float:
 	return hit.position.y
 
 
-# the cast the parent sent: the king and five, at scale 1, feet on the ground.
+# --- the painted cast --------------------------------------------------------
+# the parent's character sheet, cut to sprites and stood in the court. The six GLB
+# mannequins are retired: they are not built any more, the sprites stand where they
+# stood. Stage two rebuilds the guard and the pharaoh as real 3D from the same sheet.
+#
+# metres per sheet pixel: the palace official's 277 px body is 1.75 m, the height of
+# the player capsule, and the sheet draws all six at one scale, so one number covers
+# them. The pngs are twice the sheet's pixels, hence the halved pixel_size.
+const SPRITE_K := 0.006318
+# the six stand in a row on the approach across the court, in the order the sheet lists
+# them, south of the fallen column so the palace gate stands behind them. The old
+# cluster sat behind the low terrace, which blocked a square view of all six.
+const SPRITE_CAST := [
+	["guard", Vector3(-3.75, 0, 9.6)],
+	["official", Vector3(-2.25, 0, 9.6)],
+	["lady", Vector3(-0.75, 0, 9.6)],
+	["servant", Vector3(0.75, 0, 9.6)],
+	["citizen", Vector3(2.25, 0, 9.6)],
+	["pharaoh", Vector3(3.75, 0, 9.6)],
+]
+
+
+func _build_sprite_cast() -> void:
+	for entry in SPRITE_CAST:
+		var tag := String(entry[0])
+		var p: Vector3 = entry[1]
+		var tex: Texture2D = load("res://assets/sprites/%s.png" % tag)
+		if tex == null:
+			print("SPRITE fail ", tag)
+			continue
+		var holder := Node3D.new()
+		holder.name = "Cast_" + tag
+		level.add_child(holder)
+		var gy := _ground_y(p.x, p.z)
+		holder.position = Vector3(p.x, gy, p.z)
+		var s := Sprite3D.new()
+		s.name = "Sprite"
+		s.texture = tex
+		s.pixel_size = SPRITE_K * 0.5
+		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		# unshaded: the sheet is already lit and painted, so the court's sun must not
+		# add a second light on top of it
+		s.shaded = false
+		s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		s.alpha_scissor_threshold = 0.5
+		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var h := float(tex.get_height()) * s.pixel_size
+		# the sprite is centred on its node, so lift it by half its height to put the
+		# drawn feet exactly on the ground
+		s.position = Vector3(0, h * 0.5, 0)
+		holder.add_child(s)
+		_blob(holder, 0.42)
+		print("SPRITE ", tag, " h ", h, " ground ", gy)
+
+
+# retired: the GLB mannequins the parent rejected (kept for reference, not built).
 func _build_cast() -> void:
 	var posed: Array = []
 	for entry in CAST_PLACEMENT:
