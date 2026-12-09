@@ -43,3 +43,20 @@
   All under: timeout 100 xvfb-run -a -s "-screen 0 1280x720x24" <godot> --path . --rendering-driver opengl3
 - Export: <godot> --headless --path . --export-release "Windows Desktop" /downloads/gt/out/Narmer.exe
           <godot> --headless --path . --export-release "Android" /downloads/gt/out/Narmer.apk
+
+## Dec 9, stage one (commit 363f52f)
+The parent's painted six are in the game as sprites: assets/sprites/*.png cut from
+his sheet (floor grey, sheet shadows and captions removed, 1px eroded soft matte),
+stood as Sprite3D billboards by world.gd `_build_sprite_cast()` on the open court
+approach at z 9.6, scale SPRITE_K = 0.006318 m per sheet pixel (official 277 px =
+1.75 m = player capsule). The GLB mannequins are retired and not built. CAPTURE=cast
+shoots cast_lineup.png (fov 34, cam (0,1.62,18.4)) and cast_court.png, HUD hidden.
+
+## Next: stage two, 3D from the sheet
+Royal guard, then pharaoh: model from the front and back views, skin to the 23-joint
+skeleton, textured from the painted render. Parent's notes to carry: pectoral is a
+narrow band on and above the shoulders with bare chest below (never a sash); lady and
+official jewellery fitted at the neck and shoulder line; props held in the correct
+hand at the sheet's angle (spear, white staff, crook+flail, axe, basket, lady none);
+the six must read as six different classes. If the geometry cannot match the painting,
+say so plainly instead of shipping a different-looking character.
