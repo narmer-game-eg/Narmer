@@ -325,6 +325,19 @@ func consume_look() -> Vector2:
 	look_acc = Vector2.ZERO
 	return d
 
+func _draw_stamina() -> void:
+	var vp := _vp()
+	var w := 220.0
+	var pos := Vector2(vp.x * 0.5 - w * 0.5, vp.y - 34.0)
+	if touch_ui:
+		pos.y = vp.y - 120.0
+	root.draw_rect(Rect2(pos, Vector2(w, 14)), Color(0.06, 0.05, 0.04, 0.6), true)
+	var col := Color(0.85, 0.68, 0.34) if not exhausted else Color(0.75, 0.25, 0.2)
+	root.draw_rect(Rect2(pos + Vector2(2, 2), Vector2((w - 4.0) * clampf(stamina, 0.0, 1.0), 10)), col, true)
+	root.draw_rect(Rect2(pos, Vector2(w, 14)), Color(0.95, 0.88, 0.72, 0.6), false, 1.5)
+	if font != null:
+		root.draw_string(font, pos + Vector2(w + 10.0, 13.0), "طاقة", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.98, 0.93, 0.82))
+
 func _meter(pos: Vector2, value: float, col: Color, label: String) -> void:
 	var w := 190.0
 	var h := 16.0
@@ -372,6 +385,8 @@ func _draw_title_card() -> void:
 var fade := 0.0
 var caption := ""
 var cinematic := false
+var stamina := 1.0
+var exhausted := false
 
 func _on_draw() -> void:
 	_on_draw_main()
@@ -405,6 +420,7 @@ func _on_draw_main() -> void:
 	if title != null:
 		title.visible = true
 	_draw_minimap()
+	_draw_stamina()
 	_draw_objective()
 	if line_text != "":
 		_draw_line()

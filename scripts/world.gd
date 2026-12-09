@@ -865,7 +865,7 @@ func _build_sprite_cast() -> void:
 		level.add_child(actor)
 		var gy := _ground_y(p.x, p.z)
 		actor.position = Vector3(p.x, gy, p.z)
-		actor.setup(v, hh, false)
+		actor.setup(v, hh, false, tag)
 		actor.yaw = 0.0
 		if float(spec["walk"]) > 0.0:
 			actor.speed = float(spec["walk"])

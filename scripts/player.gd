@@ -215,7 +215,10 @@ func _input_dir() -> Vector2:
 		v = v.normalized()
 	return v
 
-func _sprint() -> bool:
+var stamina := 1.0
+var exhausted := false
+
+func _sprint_wanted() -> bool:
 	if scripted:
 		return s_sprint
 	if Input.is_physical_key_pressed(KEY_SHIFT):
@@ -223,6 +226,25 @@ func _sprint() -> bool:
 	if hud != null and hud.has_method("is_sprinting"):
 		return hud.is_sprinting()
 	return false
+
+# running needs stamina: it drains while running, refills when walking or standing, and when it
+# hits zero the player is walking until it has recovered to a quarter
+func _sprint() -> bool:
+	return _sprint_wanted() and not exhausted and stamina > 0.0
+
+func _stamina_tick(delta: float) -> void:
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.6
+	if _sprint_wanted() and moving and not exhausted:
+		stamina = maxf(0.0, stamina - delta / 5.0)
+		if stamina <= 0.0:
+			exhausted = true
+	else:
+		stamina = minf(1.0, stamina + delta * (0.16 if moving else 0.30))
+		if exhausted and stamina >= 0.25:
+			exhausted = false
+	if hud != null:
+		hud.stamina = stamina
+		hud.exhausted = exhausted
 
 func _jump_now() -> bool:
 	if scripted:
@@ -284,6 +306,7 @@ func _tick_disguise(delta: float) -> void:
 		hud.disguise = suspicion
 
 func _physics_process(delta: float) -> void:
+	_stamina_tick(delta)
 	_tick_look()
 	_tick_disguise(delta)
 	if state != St.FREE:

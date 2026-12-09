@@ -56,6 +56,8 @@ func _ready() -> void:
 		_crown_setup()
 	elif scene == "court":
 		_court_setup()
+	elif scene == "walk":
+		_walk_setup()
 	started = true
 
 func _kcam(tt: float) -> Array:
@@ -112,6 +114,8 @@ func _process(delta: float) -> void:
 		_crown(t)
 	elif scene == "court":
 		_court(t)
+	elif scene == "walk":
+		_walk(t)
 
 const OFF := 8.0
 func _bed(raw: float) -> void:
@@ -234,4 +238,37 @@ func _crown(tt: float) -> void:
 	cam.look_at(Vector3(0, 2.4, -16.8), Vector3.UP)
 	hud.caption = "(يتوج نعرمر ملكاً للجنوب)" if tt > 8.5 and tt < 12.2 else ""
 	hud.fade = clampf(1.0 - tt / 1.0, 0.0, 1.0) + clampf((tt - 12.0) / 1.0, 0.0, 1.0)
+	hud.root.queue_redraw()
+
+
+# a close, side-on shot of figures walking past a fixed camera, so the legs can be seen
+func _walk_setup() -> void:
+	player.visible = false
+	player.global_position = Vector3(40, 1.5, 40)
+	cam = Camera3D.new()
+	cam.fov = 38.0
+	world.add_child(cam)
+	cam.current = true
+	for tag in ["guard", "official", "lady", "servant", "citizen", "pharaoh"]:
+		var a = world.level.get_node_or_null("Cast_" + tag)
+		a.path = []
+		a.speed = 0.0
+		a.wander = 0.0
+		actors[tag] = a
+
+func _walk(tt: float) -> void:
+	var z := -1.0
+	cam.global_position = Vector3(0.0, 1.0, z + 3.3)
+	cam.look_at(Vector3(0.0, 0.95, z), Vector3.UP)
+	var plan := {"citizen": [-4.0, 1.0, 0.0], "servant": [3.5, -0.95, 1.0], "pharaoh": [-4.0, 1.05, 4.2]}
+	for tag in actors:
+		var a = actors[tag]
+		if not plan.has(tag):
+			a.position = Vector3(60, 0, 60)
+			continue
+		var pl: Array = plan[tag]
+		var x: float = pl[0] + (tt - float(pl[2])) * float(pl[1])
+		a.position = Vector3(x, world._ground_y(x, z), z)
+		a.yaw = atan2(float(pl[1]), 0.0)
+	hud.fade = clampf(1.0 - tt / 0.6, 0.0, 1.0)
 	hud.root.queue_redraw()
