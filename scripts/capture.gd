@@ -82,6 +82,9 @@ func _ready() -> void:
 	elif mode == "cast":
 		set_process(false)
 		_do_cast()
+	elif mode == "figs":
+		set_process(false)
+		_do_figs()
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
@@ -1666,4 +1669,50 @@ func _do_crown() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
 		print("CROWN ", sh[0])
+	get_tree().quit()
+
+
+func _do_figs() -> void:
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var kinds: Array = OS.get_environment("FIGS").split(",")
+	var cam := Camera3D.new()
+	cam.fov = 28.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var base := Vector3(0.0, 0.06, 12.0)
+	var figs := []
+	var i := 0
+	for kd in kinds:
+		var f := Node3D.new()
+		f.set_script(load("res://scripts/figure.gd"))
+		world.level.add_child(f)
+		f.position = base + Vector3(float(i) * 1.3 - float(kinds.size() - 1) * 0.65, 0, 0)
+		f.build(kd)
+		figs.append(f)
+		i += 1
+	for view in ["front", "back", "side"]:
+		var yaw := 0.0
+		if view == "back":
+			yaw = 180.0
+		if view == "side":
+			yaw = 90.0
+		for f in figs:
+			f.rotation_degrees.y = yaw
+		cam.global_position = base + Vector3(0, 1.05, 7.5)
+		cam.look_at(base + Vector3(0, 1.0, 0), Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/figs_%s.png" % view)
+	print("FIGS done")
 	get_tree().quit()
