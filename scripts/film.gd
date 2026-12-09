@@ -1,0 +1,227 @@
+extends Node
+# Offline film render of the opening. Run with STORYTEST=film FILM=court|bed|crown, FILM_T0 (seconds
+# into the scene to start from) and Godot's --write-movie --fixed-fps. Everything is a function of
+# the scene time t, so a scene can be rendered in pieces and joined.
+
+var world: Node3D
+var hud
+var player
+var room: Node3D
+var cam: Camera3D
+var scene := ""
+var t0 := 0.0
+var t := 0.0
+var fps := 24.0
+var started := false
+var bodies: Array = []
+var lamps: Array = []
+var lamp_base: Array = []
+var _past1 := false
+const LINE_T := [3.5, 18.6, 23.6, 56.8]
+const LINE_W := ["الأب", "نعرمر", "الأب", "نعرمر"]
+const LINE_TXT := [
+	["نعرمر... اقترب. الجسد يفنى، لكن الحلم لا يموت إلا إذا تخلى عنه صاحبه."],
+	["أنت عمود الجنوب يا أبي، لن تنكسر."],
+	["الجنوب وحده لا يكفي... انظر إلى النيل، إنه يبدأ من عندنا وينتهي في الشمال، فلماذا ينقسم شعبه؟",
+	 "حلمتُ طوال عمري أن أجمع التاج الأبيض والأحمر على رأس واحدة... تحت اسم واحد وراية واحدة. لا تترك أخي في الشمال فريسة للطغاة. أعدني يا بني..."],
+	["أقسم لك يا أبي، لن يهدأ لي بال حتى أرى هذه الأرض وطناً واحداً، مهما كلفني الأمر."],
+]
+const LINE_LEN := [14.48, 4.40, 32.56, 9.40]
+
+const KEYS := [
+	[0.0, Vector3(2.4, 1.9, 1.9), Vector3(0.5, 1.0, -0.4)],
+	[3.5, Vector3(0.8, 1.95, 2.5), Vector3(0.45, 1.1, -0.6)],
+	[18.0, Vector3(0.0, 1.9, 2.3), Vector3(0.25, 1.0, -0.7)],
+	[23.6, Vector3(-1.0, 1.65, 1.5), Vector3(0.35, 1.0, -0.5)],
+	[40.0, Vector3(-1.15, 1.6, 0.0), Vector3(0.3, 0.95, -0.6)],
+	[56.8, Vector3(1.7, 1.55, 1.6), Vector3(0.85, 1.2, -0.5)],
+	[70.0, Vector3(1.35, 1.6, 1.25), Vector3(0.85, 1.2, -0.5)],
+]
+
+func _ready() -> void:
+	world = get_parent()
+	scene = OS.get_environment("FILM")
+	t0 = float(OS.get_environment("FILM_T0")) if OS.get_environment("FILM_T0") != "" else 0.0
+	t = t0
+	hud = world.hud
+	player = world.player
+	room = world.level.get_node_or_null("Deathbed")
+	hud.cinematic = true
+	hud.objective = ""
+	if world.father != null:
+		world.father.visible = false
+	if scene == "bed":
+		_bed_setup()
+	elif scene == "crown":
+		_crown_setup()
+	elif scene == "court":
+		_court_setup()
+	started = true
+
+func _kcam(tt: float) -> Array:
+	var i := 0
+	while i < KEYS.size() - 2 and tt >= float(KEYS[i + 1][0]):
+		i += 1
+	var a = KEYS[i]
+	var b = KEYS[i + 1]
+	var k: float = clampf((tt - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	return [(a[1] as Vector3).lerp(b[1], k), (a[2] as Vector3).lerp(b[2], k)]
+
+func _bed_setup() -> void:
+	cam = Camera3D.new()
+	cam.fov = 48.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	for n in room.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh != null and (m.mesh.resource_path.contains("torso") or m.mesh.resource_path.contains("bed_sheet") or m.mesh.resource_path.contains("bed_cloth")):
+			bodies.append(m)
+	lamps = room.find_children("*", "OmniLight3D", true, false)
+	for l in lamps:
+		lamp_base.append((l as OmniLight3D).light_energy)
+	player.scripted = true
+	player.s_sprint = false
+	player.s_dir = Vector2.ZERO
+	# Narmer comes in through the door and walks to the bedside (first 3 s)
+	var door: Vector3 = room.to_global(Vector3(4.2, 0.3, 0.0))
+	if false:
+		player.global_position = door
+	else:
+		player.global_position = room.to_global(Vector3(0.85, 0.3, -0.55))
+		_face_bed()
+	player.velocity = Vector3.ZERO
+
+func _face_bed() -> void:
+	var toward: Vector3 = room.to_global(Vector3(0.0, 0.0, -0.40)) - player.global_position
+	player.model.rotation.y = atan2(toward.x, toward.z)
+	player._yaw_prev = player.model.rotation.y
+
+func _process(delta: float) -> void:
+	if not started:
+		return
+	t += 1.0 / fps
+	if t >= t0 + float(OS.get_environment("FILM_DUR")) - 0.001:
+		print("FILMDBG end pos=", player.global_position, " past1=", _past1, " yaw=", player.cam_yaw)
+		get_tree().quit()
+		return
+	if scene == "bed":
+		_bed(t)
+	elif scene == "crown":
+		_crown(t)
+	elif scene == "court":
+		_court(t)
+
+func _bed(tt: float) -> void:
+	var ck: Array = _kcam(tt)
+	cam.global_position = room.to_global(ck[0])
+	cam.look_at(room.to_global(ck[1]), Vector3.UP)
+	# walking in: from the door to the bedside, heading set through the camera yaw
+	if false:
+		var wp1: Vector3 = room.to_global(Vector3(1.9, 0.3, 0.0))
+		var wp2: Vector3 = room.to_global(Vector3(0.85, 0.3, -0.55))
+		var cur: Vector3 = player.global_position
+		var to: Vector3 = wp1
+		if Vector2(cur.x - wp1.x, cur.z - wp1.z).length() < 0.35 or _past1:
+			_past1 = true
+			to = wp2
+		var d: Vector3 = to - cur
+		d.y = 0.0
+		if d.length() > 0.18:
+			player.cam_yaw = atan2(-d.x, -d.z)
+			player.s_dir = Vector2(0, 0.55)
+		else:
+			player.s_dir = Vector2.ZERO
+			_face_bed()
+	else:
+		player.s_dir = Vector2.ZERO
+		if tt < 3.9:
+			_face_bed()
+	# the father breathes, slower and shallower until the end
+	var alive := tt < 66.4
+	var amp := 0.020 if alive else 0.0
+	if alive and tt > 40.0:
+		amp = 0.013
+	for b in bodies:
+		(b as Node3D).scale = Vector3(1, 1, 1.0 + amp * sin(tt * 1.5))
+	# lamp: a small flicker, sinking at the death
+	for i in lamps.size():
+		var l := lamps[i] as OmniLight3D
+		var base: float = lamp_base[i]
+		var flick := 1.0 + 0.05 * sin(tt * 9.0) + 0.03 * sin(tt * 17.3)
+		if tt > 66.4:
+			base *= lerpf(1.0, 0.06, clampf((tt - 66.4) / 2.6, 0.0, 1.0))
+		l.light_energy = base * flick
+	# subtitles
+	hud.clear_line()
+	for i in 4:
+		var s: float = LINE_T[i]
+		if tt >= s and tt < s + float(LINE_LEN[i]) + 0.4:
+			var parts: Array = LINE_TXT[i]
+			var idx := 0
+			if parts.size() > 1 and tt > s + float(LINE_LEN[i]) * 0.42:
+				idx = 1
+			hud.show_line(LINE_W[i], parts[idx])
+	if tt >= 66.6 and tt < 69.4:
+		hud.show_line("", "(يموت الأب)")
+	hud.fade = clampf(1.0 - tt / 1.2, 0.0, 1.0) + clampf((tt - 69.0) / 1.0, 0.0, 1.0)
+	hud.root.queue_redraw()
+
+func _court_setup() -> void:
+	player.scripted = true
+	player.s_sprint = true
+	player.global_position = Vector3(6.0, 1.5, 14.0)
+	var d: Vector3 = Vector3(-14.0, 0.0, -8.0) - player.global_position
+	player.cam_yaw = atan2(-d.x, -d.z)
+	player.snap_camera()
+
+func _court(tt: float) -> void:
+	player.s_dir = Vector2(0, 1.0) if tt > 0.4 else Vector2.ZERO
+	hud.fade = clampf(1.0 - tt / 1.0, 0.0, 1.0)
+	hud.root.queue_redraw()
+
+var actors := {}
+const SPOTS := {"pharaoh": Vector3(0, 0, -16.8), "guard": Vector3(-2.9, 0, -16.0), "official": Vector3(-4.2, 0, -16.3),
+	"lady": Vector3(-5.4, 0, -16.6), "servant": Vector3(2.9, 0, -16.0), "citizen": Vector3(4.2, 0, -16.3)}
+const STARTS := {"pharaoh": Vector3(0, 0, -7.5), "guard": Vector3(-9.0, 0, -6.0), "official": Vector3(-10.0, 0, -9.0),
+	"lady": Vector3(-11.0, 0, -7.0), "servant": Vector3(9.0, 0, -6.5), "citizen": Vector3(10.0, 0, -9.0)}
+
+func _crown_setup() -> void:
+	player.visible = false
+	cam = Camera3D.new()
+	cam.fov = 46.0
+	world.add_child(cam)
+	cam.current = true
+	for tag in SPOTS:
+		var a = world.level.get_node_or_null("Cast_" + tag)
+		actors[tag] = a
+		a.path = []
+		a.speed = 0.0
+		a.wander = 0.0
+	player.global_position = Vector3(40, 1.5, 40)
+
+func _crown(tt: float) -> void:
+	for tag in actors:
+		var a = actors[tag]
+		var s: Vector3 = STARTS[tag]
+		var e: Vector3 = SPOTS[tag]
+		var dur := 8.5 if tag == "pharaoh" else 6.5
+		var k := clampf((tt - (0.8 if tag == "pharaoh" else 0.0)) / dur, 0.0, 1.0)
+		var p := s.lerp(e, k)
+		a.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+		# face the way it walks: speed > 0 plays the stride, the actor turns by its own logic
+		a.speed = 1.0 if k < 1.0 and k > 0.0 else 0.0
+		if k > 0.0 and k < 1.0:
+			var dd := e - s
+			a.yaw = atan2(dd.x, dd.z)
+		else:
+			a.yaw = 0.0
+	var k2 := clampf(tt / 12.0, 0.0, 1.0)
+	k2 = k2 * k2 * (3.0 - 2.0 * k2)
+	var cp := Vector3(0, 2.0, -4.0).lerp(Vector3(0, 3.3, -10.5), k2)
+	cam.global_position = cp
+	cam.look_at(Vector3(0, 2.4, -16.8), Vector3.UP)
+	hud.caption = "(يتوج نعرمر ملكاً للجنوب)" if tt > 8.5 and tt < 12.2 else ""
+	hud.fade = clampf(1.0 - tt / 1.0, 0.0, 1.0) + clampf((tt - 12.0) / 1.0, 0.0, 1.0)
+	hud.root.queue_redraw()

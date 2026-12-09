@@ -32,7 +32,7 @@ const LINES := [
 
 func _ready() -> void:
 	world = get_parent()
-	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0":
+	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0" or OS.get_environment("STORYTEST") == "film":
 		set_process(false)
 		return
 	var menu = world.get_node_or_null("Menu")

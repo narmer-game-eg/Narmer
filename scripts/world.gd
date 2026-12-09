@@ -72,6 +72,11 @@ func _ready() -> void:
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"
 		add_child(menu)
+	if OS.get_environment("STORYTEST") == "film":
+		var film := Node.new()
+		film.set_script(load("res://scripts/film.gd"))
+		film.name = "Film"
+		add_child(film)
 	var story := Node.new()
 	story.set_script(load("res://scripts/story.gd"))
 	story.name = "Story"
