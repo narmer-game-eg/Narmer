@@ -43,7 +43,7 @@ const LINES := [
 
 func _ready() -> void:
 	world = get_parent()
-	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0" or OS.get_environment("STORYTEST") == "film" or OS.get_environment("CH2SHOT") != "":
+	if OS.get_environment("CAPTURE") != "" or OS.get_environment("STORY") == "0" or OS.get_environment("STORYTEST") == "film" or OS.get_environment("CH2SHOT") != "" or OS.get_environment("CH3SHOT") != "" or OS.get_environment("CH3TEST") != "":
 		set_process(false)
 		return
 	var menu = world.get_node_or_null("Menu")

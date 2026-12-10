@@ -35,10 +35,10 @@ const CHEST := Vector3(15.8, 0.0, 8.0)
 const LINES := [
 	["نعرمر", ["الجنود يطالبون بالزحف نحو الدلتا اليوم يا حور-م-حب."], 0.0],
 	["حور-م-حب", ["والزحف اليوم يعني الانتحار يا مولاي. حصون الشمال مبنية على المياه والمستنقعات، وجيشهم محمي بالمرتزقة.",
-		"والدك حاول بالسيف وفشل. إذا أردت عرش الشمال، فعليك أن تهدمه من الداخل أولاً."], 0.42],
+		"والدك حاول بالسيف وفشل. إذا أردت عرش الشمال، فعليك أن تهدمه من الداخل أولاً."], 0.57],
 	["نعرمر", ["وكيف يهدم الملك عرشاً دون جيشه؟"], 0.0],
 	["حور-م-حب", ["بأن يخلع تاجه، ويرتدي ثياب العامة. اذهب إلى مدينة (بوتو) الحدودية.",
-		"هناك رجل يُدعى (تيتي) يبيع الأسرار للتجار. اعرف منه من يحكم الشمال حقاً، ومن يكره الملك في الخفاء."], 0.45],
+		"هناك رجل يُدعى (تيتي) يبيع الأسرار للتجار. اعرف منه من يحكم الشمال حقاً، ومن يكره الملك في الخفاء."], 0.4],
 ]
 
 func _ready() -> void:
@@ -113,7 +113,7 @@ func _review() -> void:
 			await _shot("02_line2")
 		if i == 3:
 			await _shot("03_line4")
-		await _say(L[0], L[1], L[2])
+		await _say(L[0], L[1], L[2], "res://assets/audio/ch2_line%d.wav" % (i + 1))
 		i += 1
 	hud.clear_line()
 	await _shot("04_after_lines")
@@ -431,9 +431,13 @@ func _finish() -> void:
 	await _wait(3.0)
 	hud.caption = ""
 	hud.cinematic = false
-	hud.objective = "الفصل الثالث: عيون في الأسواق — مدينة بوتو (قيد الإعداد)"
+	hud.objective = "الفصل الثالث: عيون في الأسواق — مدينة بوتو"
 	hud.root.queue_redraw()
 	busy = false
+	# chapter 3 takes over here
+	var ch3 := get_parent().get_node_or_null("Chapter3")
+	if ch3 != null:
+		ch3.begin()
 	if OS.get_environment("CH2SHOT") != "":
 		await _wait(0.6)
 		_shot_quit()
@@ -450,15 +454,26 @@ func _play(path: String, db: float) -> void:
 	sfx.volume_db = db
 	sfx.play()
 
-func _say(who: String, parts: Array, split: float) -> void:
+func _say(who: String, parts: Array, split: float, path: String = "") -> void:
+	# the line is voiced: the subtitle is held to the recording, not to a reading guess
+	var dur := 0.0
+	if path != "":
+		var st = load(path)
+		if st != null:
+			voice.stream = st
+			voice.play()
+			dur = st.get_length() + 0.45
+	if dur <= 0.0:
+		dur = _dur(parts[0]) if parts.size() == 1 else _dur(parts[0]) + _dur(parts[1])
 	if parts.size() == 1:
 		hud.show_line(who, parts[0])
-		await _wait(_dur(parts[0]))
+		await _wait(dur)
 	else:
 		hud.show_line(who, parts[0])
-		await _wait(_dur(parts[0]) * split)
+		await _wait(dur * split)
 		hud.show_line(who, parts[1])
-		await _wait(_dur(parts[1]))
+		await _wait(dur * (1.0 - split))
+	hud.clear_line()
 
 func _dur(t: String) -> float:
 	return clampf(2.0 + float(t.length()) * 0.060, 3.0, 9.0)
