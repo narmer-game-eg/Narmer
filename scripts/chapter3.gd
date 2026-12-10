@@ -98,7 +98,7 @@ func _shot_driver() -> void:
 	var g := Vector3(pouch.global_position.x - 1.0, 0.0, pouch.global_position.z)
 	player.global_position = Vector3(g.x, world._ground_y(g.x, g.z), g.z)
 	await _wait(1.6)
-	var t := Vector3(TETI.x + 3.2, 0.0, TETI.z + 1.4)
+	var t := Vector3(TETI.x + 2.0, 0.0, TETI.z + 1.0)
 	player.global_position = Vector3(t.x, world._ground_y(t.x, t.z), t.z)
 	await _wait(6.0)
 
@@ -128,6 +128,21 @@ func _build() -> void:
 	# the table he takes the tax at
 	world._box(Vector3(COLLECTOR.x - 0.6, gy + 0.45, COLLECTOR.z + 0.9), Vector3(1.6, 0.9, 0.9), world.m_wall)
 	world._box(Vector3(COLLECTOR.x - 0.6, gy + 0.93, COLLECTOR.z + 0.9), Vector3(1.7, 0.07, 1.0), world.m_gold, false)
+	# the market crowd: the sheet's drawings again, standing and walking the street
+	var crowd := [
+		[Vector3(-2.2, 0, -28.5), "citizen"], [Vector3(2.6, 0, -31.0), "servant"],
+		[Vector3(-3.4, 0, -35.0), "lady"], [Vector3(3.2, 0, -39.5), "citizen"],
+		[Vector3(-2.8, 0, -46.5), "servant"], [Vector3(3.4, 0, -49.5), "citizen"],
+		[Vector3(-3.6, 0, -56.0), "lady"], [Vector3(2.8, 0, -59.0), "servant"],
+	]
+	for c in crowd:
+		var pos: Vector3 = c[0]
+		var tag: String = c[1]
+		var front := tag
+		var back := tag + "_back"
+		var hh := {"citizen": 1.744, "servant": 1.68, "lady": 1.718}
+		var a := _actor(tag, front, back, pos, float(hh[tag]), "Crowd_%d" % int(-pos.z))
+		a.yaw = randf_range(-PI, PI)
 	# the way marker
 	marker = Node3D.new()
 	var mm := MeshInstance3D.new()
@@ -217,9 +232,10 @@ func _talk() -> void:
 	var i := 0
 	for L in LINES:
 		if L[0] == "تيتي":
-			_cam(Vector3(TETI.x + 4.4, 1.95, TETI.z + 3.6), Vector3(TETI.x + 1.0, 1.58, TETI.z + 0.4), 36.0)
+			_cam(Vector3(TETI.x + 3.4, 1.92, TETI.z + 2.6), Vector3(TETI.x + 1.0, 1.55, TETI.z + 0.4), 34.0)
 		else:
-			_cam(Vector3(TETI.x - 2.2, 1.95, TETI.z + 3.2), Vector3(TETI.x + 1.9, 1.58, TETI.z + 0.7), 36.0)
+			var pp: Vector3 = player.position
+			_cam(pp + Vector3(1.9, 1.92, -2.5), TETI + Vector3(0.2, 1.55, 0.0), 36.0)
 		if i == 4:
 			await _shot("04_last_line")
 		await _say(L[0], L[1], L[2])
