@@ -39,7 +39,7 @@ var t := 0.0
 const HB := Vector3(200.0, 0.0, 0.0)
 const ARRIVE := Vector3(200.0, 0.0, 0.0)
 const CAPTAIN := Vector3(186.0, 0.0, 2.5)
-const FORT := Vector3(140.0, 0.0, 40.0)
+const FORT := Vector3(170.0, 0.0, -20.0)
 const FORT_Y := 0.06
 const QUAY_Y := 0.55
 const SHIP_Z := 11.5
@@ -509,8 +509,8 @@ func _to_fort() -> void:
 	var gy := FORT_Y
 	player.global_position = Vector3(FORT.x, gy + 0.06, FORT.z - 1.4)
 	player.velocity = Vector3.ZERO
-	player.model.rotation.y = PI
-	player.cam_yaw = 0.0
+	player.model.rotation.y = 0.0
+	player.cam_yaw = PI
 	if player.cam != null:
 		player.cam.current = true
 	if player.has_method("snap_camera"):
@@ -558,7 +558,7 @@ func _last_words() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var sp: Vector3 = sekhem.position
 	print("SHOTPOS sekhem=", sp, " player=", player.global_position)
-	_cam(sp + Vector3(3.8, 2.0, -4.4), sp + Vector3(0.2, 0.45, 0.3), 46.0)
+	_cam(Vector3(FORT.x + 7.5, gy + 2.6, FORT.z - 4.5), Vector3(FORT.x - 1.6, gy + 0.75, FORT.z + 2.6), 44.0)
 	await _fade(0.0, 0.7)
 	await _wait(1.2)
 	for L in LINES:
