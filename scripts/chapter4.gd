@@ -53,8 +53,133 @@ const LINES := [
 func _ready() -> void:
 	world = get_parent()
 	_build()
+	if OS.get_environment("LOOKTEST") != "":
+		call_deferred("_look_test")
+		return
 	if OS.get_environment("CH4TEST") != "":
 		call_deferred("_test_start")
+
+func _look_test() -> void:
+	hud = world.hud
+	player = world.player
+	var lk := OS.get_environment("LOOKTEST")
+	_apply_look(lk)
+	_burn(ships[1])
+	hud.cinematic = true
+	hud.fade = 0.0
+	hud.objective = ""
+	hud.root.queue_redraw()
+	cam = Camera3D.new()
+	cam.near = 0.05
+	world.add_child(cam)
+	_cam(Vector3(HB.x + 18.0, 5.0, HB.z + 20.0), Vector3(HB.x - 11.0, 3.4, HB.z + 11.0), 52.0)
+	var hud_name := ""
+	if hud != null:
+		hud_name = hud.name
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer and c.name != hud_name and c.name != "HUD":
+			c.visible = false
+	await _wait(5.0)
+	await _shot("look_%s_burn" % lk)
+	player.global_position = Vector3(FORT.x - 1.2, FORT_Y + 0.06, FORT.z + 0.2)
+	_cam(Vector3(FORT.x + 7.5, FORT_Y + 2.6, FORT.z - 4.5), Vector3(FORT.x - 1.6, FORT_Y + 0.75, FORT.z + 2.6), 44.0)
+	await _wait(2.0)
+	await _shot("look_%s_die" % lk)
+	get_tree().quit()
+
+func _apply_look(lk: String) -> void:
+	_night()
+	if lk == "A" or lk == "":
+		return
+	var flat := lk == "B"
+	var pal_b := [Color(0.09, 0.09, 0.10), Color(0.13, 0.22, 0.17), Color(0.72, 0.38, 0.20), Color(0.82, 0.70, 0.50)]
+	var light_c := Color(0.88, 0.80, 0.64)
+	var dark_c := Color(0.07, 0.07, 0.08)
+	for m in world.level.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var src: StandardMaterial3D = null
+		if mi.material_override is StandardMaterial3D:
+			src = mi.material_override
+		var base := Color(0.55, 0.48, 0.38)
+		if src != null:
+			base = src.albedo_color
+		var lum := base.get_luminance()
+		var col: Color
+		if flat:
+			var idx := 0
+			if lum > 0.42:
+				idx = 3
+			elif lum > 0.24:
+				idx = 2
+			elif lum > 0.13:
+				idx = 1
+			col = pal_b[idx]
+		else:
+			col = light_c if lum > 0.30 else dark_c
+		var nm := StandardMaterial3D.new()
+		nm.albedo_color = col
+		nm.roughness = 0.95
+		nm.metallic = 0.0
+		nm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		if not flat:
+			nm.emission_enabled = false
+		mi.material_override = nm
+	# the drawings keep their shape but lose their noise
+	for sp in world.level.find_children("*", "Sprite3D", true, false):
+		var s3 := sp as Sprite3D
+		var l2 := 0.6
+		if s3.texture != null:
+			l2 = 0.55
+		if flat:
+			s3.modulate = Color(0.92, 0.84, 0.70) if l2 > 0.4 else Color(0.35, 0.30, 0.26)
+		else:
+			s3.modulate = Color(0.95, 0.90, 0.80) if l2 > 0.4 else Color(0.18, 0.17, 0.16)
+	# the lights: one strong direction, a rim, and no fill
+	var dirs := world.find_children("*", "DirectionalLight3D", true, false)
+	for c in dirs:
+		var dl := c as DirectionalLight3D
+		if dl.name == "Sun":
+			if flat:
+				dl.light_energy = 0.85
+				dl.light_color = Color(1.0, 0.86, 0.66)
+				dl.rotation_degrees = Vector3(-34.0, 128.0, 0.0)
+			else:
+				dl.light_energy = 1.0
+				dl.light_color = Color(1.0, 0.92, 0.78)
+				dl.rotation_degrees = Vector3(-26.0, 140.0, 0.0)
+		elif dl.name == "Fill":
+			dl.light_energy = 0.0
+		else:
+			# a cold rim from behind, to cut the silhouettes out of the dark
+			dl.light_energy = 1.6
+			dl.light_color = Color(0.55, 0.72, 0.95)
+			dl.rotation_degrees = Vector3(-12.0, -70.0, 0.0)
+	# the point lights come down, so the stylised pass is not blown out by the torches
+	for o in world.level.find_children("*", "OmniLight3D", true, false):
+		var ol := o as OmniLight3D
+		ol.light_energy *= 0.35
+	# the environment: poster colour, no haze
+	var we: WorldEnvironment = null
+	var found := world.find_children("*", "WorldEnvironment", true, false)
+	for c in found:
+		if c is WorldEnvironment:
+			we = c
+			break
+	if we != null and we.environment != null:
+		var env: Environment = we.environment
+		env.fog_enabled = false
+		env.ambient_light_energy = 0.22 if flat else 0.02
+		env.tonemap_exposure = 0.95 if flat else 0.80
+		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
+			var sm: ProceduralSkyMaterial = env.sky.sky_material
+			if flat:
+				sm.sky_top_color = Color(0.06, 0.13, 0.12)
+				sm.sky_horizon_color = Color(0.30, 0.42, 0.34)
+			else:
+				sm.sky_top_color = Color(0.02, 0.03, 0.05)
+				sm.sky_horizon_color = Color(0.10, 0.10, 0.11)
+			sm.ground_bottom_color = Color(0.03, 0.04, 0.04)
+			sm.ground_horizon_color = Color(0.10, 0.12, 0.11)
 
 func _test_start() -> void:
 	hud = world.hud
@@ -596,6 +721,8 @@ func _end() -> void:
 func _play(path: String, db: float) -> void:
 	if OS.get_environment("CH4SHOT") != "":
 		return
+	if sfx == null:
+		return
 	var s := load(path)
 	if s == null:
 		return
@@ -641,7 +768,7 @@ func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
 
 func _shot(n: String) -> void:
-	if OS.get_environment("CH4SHOT") == "":
+	if OS.get_environment("CH4SHOT") == "" and OS.get_environment("LOOKTEST") == "":
 		return
 	# the capture runs faster than the fades: clear the fade so the frame is the scene
 	if hud != null:
