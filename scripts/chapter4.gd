@@ -31,15 +31,18 @@ var started := false
 var finished := false
 var step := 0
 var fort_done := false
+var cap_done := false
+var words_done := false
 var t := 0.0
 
 # the harbour runs east of the town; the fort is further along the marsh
-const ARRIVE := Vector3(0.0, 0.0, 63.5)
-const CAPTAIN := Vector3(-9.4, 0.0, 58.4)
-const FORT := Vector3(-30.0, 0.0, 64.0)
+const HB := Vector3(200.0, 0.0, 0.0)
+const ARRIVE := Vector3(200.0, 0.0, 0.0)
+const CAPTAIN := Vector3(186.0, 0.0, 2.5)
+const FORT := Vector3(140.0, 0.0, 40.0)
 const FORT_Y := 0.06
 const QUAY_Y := 0.55
-const SHIP_Z := 71.0
+const SHIP_Z := 11.5
 
 const LINES := [
 	["سيخم (مصدوماً)", ["من أنت؟ لم ترسلني الملك إلى هنا ليموت رجالي في الظلام!"], 0.0],
@@ -98,7 +101,7 @@ func _shot_driver() -> void:
 	cam = Camera3D.new()
 	cam.near = 0.05
 	world.add_child(cam)
-	_cam(Vector3(-16.0, 4.2, 68.0), Vector3(4.0, 1.6, 72.5), 54.0)
+	_cam(Vector3(HB.x + 25.0, 7.0, HB.z + 24.0), Vector3(HB.x - 2.0, 1.6, HB.z + 10.0), 58.0)
 	await _shot("01b_harbour")
 	cam.queue_free()
 	cam = null
@@ -107,7 +110,7 @@ func _shot_driver() -> void:
 	cam = Camera3D.new()
 	cam.near = 0.05
 	world.add_child(cam)
-	_cam(Vector3(6.0, 3.2, 63.5), Vector3(-8.5, 3.4, 71.0), 48.0)
+	_cam(Vector3(HB.x + 18.0, 5.0, HB.z + 20.0), Vector3(HB.x - 11.0, 3.4, HB.z + 11.0), 52.0)
 	await _shot("02_burning")
 	cam.queue_free()
 	cam = null
@@ -149,9 +152,9 @@ func _night() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.85
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.25
+	env.tonemap_exposure = 1.22
 	env.tonemap_white = 1.10
 	env.glow_enabled = false
 	env.fog_enabled = true
@@ -173,29 +176,49 @@ func _night() -> void:
 		world.add_child(nw)
 	if world.get_viewport() != null and world.get_viewport().world_3d != null:
 		world.get_viewport().world_3d.environment = env
-	if world.sun != null:
-		world.sun.light_energy = 0.85
-		world.sun.light_color = Color(0.55, 0.66, 1.0)
+	var dls := world.find_children("*", "DirectionalLight3D", true, false)
+	print("NIGHT lights=", dls.size())
+	for c in dls:
+		var dl := c as DirectionalLight3D
+		if dl.name == "Sun":
+			dl.light_energy = 1.15
+			dl.light_color = Color(0.52, 0.62, 1.0)
+		else:
+			dl.light_energy = 0.10
+			dl.light_color = Color(0.45, 0.55, 0.95)
+	for c in dls:
+		print("NIGHT light ", c.name, " e=", (c as DirectionalLight3D).light_energy)
+	var vp_env: Environment = world.get_viewport().world_3d.environment
+	print("NIGHT live env is mine=", vp_env == env, " fog=", vp_env.fog_light_color if vp_env != null else "none")
 
 func _build() -> void:
-	# --- the quay: a raised stone deck the player walks on, water beyond it
-	world._box(Vector3(0, QUAY_Y * 0.5, 64.0), Vector3(34, QUAY_Y, 12.0), world.m_pave)
-	world._box(Vector3(0, 0.62, 67.05), Vector3(34, 0.5, 0.5), world.m_granite)
-	# the river
+	# --- the bank, the quay and the river: open water in front, the far reeds behind it
+	world._box(Vector3(HB.x, -0.5, HB.z + 20.0), Vector3(110.0, 1.0, 120.0), world.m_sand)
+	world._box(Vector3(HB.x, QUAY_Y * 0.5, HB.z), Vector3(46.0, QUAY_Y, 12.0), world.m_pave)
+	world._box(Vector3(HB.x, 0.62, HB.z + 6.05), Vector3(46.0, 0.5, 0.5), world.m_granite)
 	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.07, 0.13, 0.21)
-	wmat.roughness = 0.12
-	wmat.metallic = 0.35
-	world._box(Vector3(0, 0.10, 86.0), Vector3(90, 0.20, 38.0), wmat, false)
+	wmat.albedo_color = Color(0.05, 0.09, 0.15)
+	wmat.roughness = 0.42
+	wmat.metallic = 0.08
+	world._box(Vector3(HB.x, 0.10, HB.z + 36.0), Vector3(110.0, 0.20, 58.0), wmat, false)
+	# the far bank: a dark reed line, so the river has another side
+	var bank := StandardMaterial3D.new()
+	bank.albedo_color = Color(0.09, 0.11, 0.08)
+	bank.roughness = 0.95
+	world._box(Vector3(HB.x, 0.35, HB.z + 66.0), Vector3(110.0, 0.7, 4.0), bank)
+	for k in 90:
+		var rx: float = HB.x + randf_range(-52.0, 52.0)
+		var rz: float = HB.z + 64.0 + randf_range(-1.5, 2.0)
+		world._box(Vector3(rx, 1.0, rz), Vector3(0.05, 1.6, 0.05), bank, false, null, randf_range(-0.3, 0.3))
 	# --- three supply ships, moored along the quay
 	for i in 3:
-		var sx := -8.5 + float(i) * 8.5
+		var sx := HB.x - 11.0 + float(i) * 11.0
 		_ship(sx, SHIP_Z, i)
 	# --- brazier, crates, barrels on the quay
-	for bx in [-14.5, 14.5, CAPTAIN.x + 2.6]:
-		_brazier(Vector3(bx, QUAY_Y, 65.0 if bx != CAPTAIN.x + 2.6 else CAPTAIN.z + 2.2))
-	world._box(Vector3(5.6, QUAY_Y + 0.35, 60.4), Vector3(1.0, 0.7, 1.0), world.m_dark)
-	world._box(Vector3(6.7, QUAY_Y + 0.25, 61.2), Vector3(0.7, 0.5, 0.7), world.m_dark)
+	for bx in [HB.x - 19.0, HB.x + 19.0, CAPTAIN.x + 3.4]:
+		_brazier(Vector3(bx, QUAY_Y, HB.z + 1.0 if bx != CAPTAIN.x + 3.4 else CAPTAIN.z + 2.0))
+	world._box(Vector3(HB.x + 5.6, QUAY_Y + 0.35, HB.z - 2.4), Vector3(1.0, 0.7, 1.0), world.m_dark)
+	world._box(Vector3(HB.x + 6.7, QUAY_Y + 0.25, HB.z - 1.6), Vector3(0.7, 0.5, 0.7), world.m_dark)
 	# --- the mercenary captain on the quay
 	captain = _actor("guard_red", "guard_red", "guard_red_back", CAPTAIN, 1.744, "Cast_captain")
 	captain.yaw = PI * 0.85
@@ -227,28 +250,59 @@ func _ship(sx: float, sz: float, i: int) -> void:
 	g.name = "Ship%d" % i
 	world.level.add_child(g)
 	var hull := StandardMaterial3D.new()
-	hull.albedo_color = Color(0.30, 0.22, 0.15)
-	hull.roughness = 0.85
-	world._box(Vector3(sx, 0.75, sz), Vector3(3.4, 1.5, 11.0), hull, true, g)
-	# prow and stern lifted
-	world._box(Vector3(sx, 1.35, sz - 5.9), Vector3(1.6, 0.7, 1.4), hull, false, g)
-	world._box(Vector3(sx, 1.35, sz + 5.9), Vector3(1.6, 0.7, 1.4), hull, false, g)
-	# deck and cargo of weapons
-	world._box(Vector3(sx, 1.55, sz), Vector3(2.9, 0.12, 9.6), world.m_dark, false, g)
-	world._box(Vector3(sx - 0.6, 1.85, sz + 1.2), Vector3(1.0, 0.5, 3.4), world.m_dark, false, g)
-	world._box(Vector3(sx + 0.7, 1.85, sz - 2.0), Vector3(0.9, 0.5, 2.6), world.m_dark, false, g)
-	# mast and sail
-	world._cyl(Vector3(sx, 6.4, sz - 0.6), 0.16, 9.6, world.m_dark, false, g)
+	hull.albedo_color = Color(0.24, 0.17, 0.11)
+	hull.roughness = 0.82
+	var deck := StandardMaterial3D.new()
+	deck.albedo_color = Color(0.42, 0.32, 0.20)
+	deck.roughness = 0.9
+	# the hull: nine slices along the length, narrow at bow and stern, ends lifted like a
+	# river boat, so the silhouette curves instead of sitting as one slab
+	var n := 9
+	for k in n:
+		var f := float(k) / float(n - 1)
+		var zz := sz - 5.6 + f * 11.2
+		var w := 1.5 + 2.0 * sin(PI * f)
+		var lift := pow(absf(f - 0.5) * 2.0, 2.2) * 1.05
+		var hgt := 1.25 - lift * 0.45
+		world._box(Vector3(sx, 0.62 + lift * 0.55, zz), Vector3(w, hgt, 1.55), hull, true, g)
+		# the deck edge, a lighter strip along the top of the hull
+		world._box(Vector3(sx, 0.62 + lift * 0.55 + hgt * 0.5, zz), Vector3(w + 0.06, 0.10, 1.55), deck, false, g)
+	# bow and stern posts
+	world._box(Vector3(sx, 1.95, sz - 6.2), Vector3(0.28, 1.9, 0.28), deck, false, g)
+	world._box(Vector3(sx, 1.95, sz + 6.2), Vector3(0.28, 1.9, 0.28), deck, false, g)
+	# the cargo of weapons, lashed under a hide cover
+	world._box(Vector3(sx - 0.5, 1.42, sz + 1.6), Vector3(1.1, 0.5, 3.2), world.m_dark, false, g)
+	world._box(Vector3(sx + 0.6, 1.40, sz - 1.6), Vector3(0.9, 0.45, 2.4), world.m_dark, false, g)
+	# the mast, stepped amidships, with its yard and square sail
+	world._cyl(Vector3(sx, 5.2, sz - 0.2), 0.13, 7.6, world.m_dark, false, g)
+	world._box(Vector3(sx, 8.6, sz - 0.2), Vector3(5.4, 0.13, 0.13), world.m_dark, false, g)
 	var sail := StandardMaterial3D.new()
-	sail.albedo_color = Color(0.40, 0.36, 0.30)
+	sail.albedo_color = Color(0.55, 0.50, 0.40)
 	sail.roughness = 0.95
 	sail.cull_mode = BaseMaterial3D.CULL_DISABLED
-	world._box(Vector3(sx, 6.6, sz - 0.6), Vector3(3.2, 2.8, 0.10), sail, false, g)
-	world._box(Vector3(sx, 8.1, sz - 0.6), Vector3(3.6, 0.10, 0.10), world.m_dark, false, g)
-	# oars
-	for k in 4:
-		world._box(Vector3(sx - 2.0, 0.9, sz - 3.0 + float(k) * 2.0), Vector3(2.2, 0.12, 0.12), world.m_dark, false, g)
-		world._box(Vector3(sx + 2.0, 0.9, sz - 3.0 + float(k) * 2.0), Vector3(2.2, 0.12, 0.12), world.m_dark, false, g)
+	var sail_mesh := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4.8, 3.6)
+	pm.subdivide_width = 6
+	pm.subdivide_depth = 4
+	sail_mesh.mesh = pm
+	sail_mesh.material_override = sail
+	sail_mesh.position = Vector3(sx, 6.8, sz - 0.2)
+	# a belly in the cloth, so the sail is not a flat board
+	var arr: Array = pm.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for vi in verts.size():
+		var v := verts[vi]
+		v.z += sin((v.x / 4.8 + 0.5) * PI) * 0.55
+		verts[vi] = v
+	arr[Mesh.ARRAY_VERTEX] = verts
+	var nm := ArrayMesh.new()
+	nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	sail_mesh.mesh = nm
+	g.add_child(sail_mesh)
+	# two steering oars over the stern
+	for k in 2:
+		world._box(Vector3(sx + (0.7 if k == 0 else -0.7), 1.1, sz + 5.4), Vector3(0.12, 1.9, 0.12), world.m_dark, false, g, 0.35 if k == 0 else -0.35)
 	ships.append({"node": g, "x": sx, "z": sz, "burnt": false, "hull": hull})
 
 func _brazier(p: Vector3) -> void:
@@ -277,7 +331,7 @@ func _flame(p: Vector3, sc: float) -> Node3D:
 		n.add_child(q)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.62, 0.26)
-	li.light_energy = 3.2 * sc
+	li.light_energy = 2.2 * sc
 	li.omni_range = 13.0 * sc
 	li.shadow_enabled = false
 	n.add_child(li)
@@ -301,9 +355,9 @@ func _fort() -> void:
 		world._box(Vector3(rx, gy + 0.5, rz), Vector3(0.035, 1.0, 0.035), reed, false, null, randf_range(-0.25, 0.25))
 	# torch by the gate
 	var torch := _flame(Vector3(FORT.x + 3.4, gy + 1.9, FORT.z + 2.1), 0.55)
-	torch.get_child(torch.get_child_count() - 1).light_energy = 3.0
+	torch.get_child(torch.get_child_count() - 1).light_energy = 1.5
 	var torch2 := _flame(Vector3(FORT.x - 3.4, gy + 1.3, FORT.z + 0.9), 0.6)
-	torch2.get_child(torch2.get_child_count() - 1).light_energy = 3.4
+	torch2.get_child(torch2.get_child_count() - 1).light_energy = 1.6
 	# (سيخم), the mercenary commander, slumped against the wall where the blade left him
 	sekhem = Node3D.new()
 	sekhem.name = "Cast_sekhem"
@@ -311,28 +365,28 @@ func _fort() -> void:
 	var body := Sprite3D.new()
 	var btex: Texture2D = load("res://assets/sprites/guard_red.png")
 	body.texture = btex
-	body.pixel_size = 1.74 / float(btex.get_height()) * 1.15
+	body.pixel_size = 1.74 / float(btex.get_height()) * 1.25
 	body.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	body.shaded = false
 	body.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	body.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.rotation_degrees = Vector3(-74, 0, 12)
+	body.rotation_degrees = Vector3(-84, 90, 0)
 	sekhem.add_child(body)
-	sekhem.position = Vector3(FORT.x - 2.3, gy + 0.55, FORT.z + 1.9)
+	sekhem.position = Vector3(FORT.x - 2.0, gy + 0.62, FORT.z + 1.85)
 	# what the night left under him
 	var pool := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.55
+	cm.top_radius = 0.75
+	cm.bottom_radius = 0.75
 	cm.height = 0.02
 	pool.mesh = cm
 	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color(0.11, 0.015, 0.015)
+	pm.albedo_color = Color(0.33, 0.03, 0.03)
 	pm.roughness = 0.95
 	pm.metallic = 0.0
 	pool.material_override = pm
-	pool.position = Vector3(FORT.x - 1.2, gy + 0.03, FORT.z + 1.5)
+	pool.position = Vector3(FORT.x - 1.9, gy + 0.035, FORT.z + 1.5)
 	world.level.add_child(pool)
 
 func _actor(tag: String, front: String, back: String, pos: Vector3, height: float, nm: String) -> Node3D:
@@ -371,7 +425,7 @@ func _process(d: float) -> void:
 		for s in ships:
 			if s["burnt"]:
 				continue
-			if absf(p.x - float(s["x"])) < 3.6 and p.z > 62.0 and p.z < 69.5:
+			if absf(p.x - float(s["x"])) < 4.2 and p.z > 6.4 and p.z < 14.5:
 				_burn(s)
 				return
 
@@ -407,6 +461,8 @@ func _go_captain() -> void:
 	pass
 
 func _talk_captain() -> void:
+	if cap_done:
+		return
 	step = 2
 	busy = true
 	marker.visible = false
@@ -425,7 +481,7 @@ func _talk_captain() -> void:
 	world.add_child(cam)
 	hud.cinematic = true
 	await _fade(1.0, 0.5)
-	_cam(Vector3(CAPTAIN.x + 2.9, QUAY_Y + 1.85, CAPTAIN.z + 3.1), Vector3(CAPTAIN.x + 0.5, QUAY_Y + 1.55, CAPTAIN.z + 0.3), 36.0)
+	_cam(Vector3(CAPTAIN.x + 3.0, QUAY_Y + 1.9, CAPTAIN.z + 3.2), Vector3(CAPTAIN.x + 0.4, QUAY_Y + 1.55, CAPTAIN.z + 0.2), 36.0)
 	await _fade(0.0, 0.7)
 	await _wait(1.0)
 	await _shot("03_captain")
@@ -439,6 +495,7 @@ func _talk_captain() -> void:
 	if fort_done:
 		return
 	hud.clear_line()
+	cap_done = true
 	await _to_fort()
 
 func _to_fort() -> void:
@@ -476,6 +533,9 @@ func _to_fort() -> void:
 	step = 4
 
 func _last_words() -> void:
+	if words_done:
+		return
+	words_done = true
 	step = 5
 	busy = true
 	marker.visible = false
@@ -493,11 +553,14 @@ func _last_words() -> void:
 	cam.near = 0.05
 	world.add_child(cam)
 	hud.cinematic = true
-	await _fade(1.0, 0.5)
-	_cam(Vector3(FORT.x + 3.2, gy + 2.05, FORT.z - 1.6), Vector3(FORT.x - 1.4, gy + 0.85, FORT.z + 2.0), 40.0)
+	hud.fade = 1.0
+	hud.root.queue_redraw()
+	await get_tree().create_timer(1.0).timeout
+	var sp: Vector3 = sekhem.position
+	print("SHOTPOS sekhem=", sp, " player=", player.global_position)
+	_cam(sp + Vector3(3.8, 2.0, -4.4), sp + Vector3(0.2, 0.45, 0.3), 46.0)
 	await _fade(0.0, 0.7)
 	await _wait(1.2)
-	await _shot("05_dying")
 	for L in LINES:
 		if L[0] == "نعرمر":
 			var pp: Vector3 = player.position
@@ -505,6 +568,8 @@ func _last_words() -> void:
 		else:
 			_cam(Vector3(FORT.x + 2.0, gy + 1.55, FORT.z - 0.2), Vector3(FORT.x - 1.6, gy + 0.90, FORT.z + 2.0), 34.0)
 		await _say(L[0], L[1], L[2])
+		if OS.get_environment("CH4SHOT") != "" and L == LINES[0]:
+			await _shot("05_dying")
 	hud.clear_line()
 	await _end()
 
@@ -578,6 +643,11 @@ func _wait(sec: float) -> void:
 func _shot(n: String) -> void:
 	if OS.get_environment("CH4SHOT") == "":
 		return
+	# the capture runs faster than the fades: clear the fade so the frame is the scene
+	if hud != null:
+		hud.fade = 0.0
+		hud.root.queue_redraw()
+	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch4_%s.png" % n)
 	print("SHOT ", n)
