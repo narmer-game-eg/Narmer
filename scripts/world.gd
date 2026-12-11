@@ -67,7 +67,7 @@ func _ready() -> void:
 	Boot.mark("_spawn_player done")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
-	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "":
+	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "":
 		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"
@@ -81,6 +81,10 @@ func _ready() -> void:
 	ch3.set_script(load("res://scripts/chapter3.gd"))
 	ch3.name = "Chapter3"
 	add_child(ch3)
+	var ch4 := Node.new()
+	ch4.set_script(load("res://scripts/chapter4.gd"))
+	ch4.name = "Chapter4"
+	add_child(ch4)
 	var ch2 := Node.new()
 	ch2.set_script(load("res://scripts/chapter2.gd"))
 	ch2.name = "Chapter2"

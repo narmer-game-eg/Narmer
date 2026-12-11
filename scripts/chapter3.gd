@@ -257,12 +257,17 @@ func _end() -> void:
 	if cam != null:
 		cam.queue_free()
 		cam = null
-	hud.objective = "الفصل الرابع: قطع الإمدادات — ميناء النهر (قيد الإعداد)"
+	hud.objective = ""
 	hud.root.queue_redraw()
 	busy = false
 	if OS.get_environment("CH3SHOT") != "":
 		await _wait(0.6)
 		get_tree().quit()
+		return
+	# hand over to chapter 4: the river port at night
+	var n4 = get_parent().get_node_or_null("Chapter4")
+	if n4 != null:
+		n4.begin()
 
 func _play(path: String, db: float) -> void:
 	if OS.get_environment("CH3SHOT") != "":
