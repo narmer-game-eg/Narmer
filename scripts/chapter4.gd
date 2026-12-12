@@ -24,6 +24,7 @@ var captain: Node3D
 var sekhem: Node3D
 var marker: Node3D
 var ships: Array = []
+var water_mat: StandardMaterial3D
 var fires: Array = []
 var burnt := 0
 var busy := false
@@ -72,7 +73,7 @@ func _look_test() -> void:
 	cam = Camera3D.new()
 	cam.near = 0.05
 	world.add_child(cam)
-	_cam(Vector3(HB.x + 18.0, 5.0, HB.z + 20.0), Vector3(HB.x - 11.0, 3.4, HB.z + 11.0), 52.0)
+	_cam(Vector3(HB.x + 13.0, 2.9, HB.z + 16.5), Vector3(HB.x - 7.0, 2.3, HB.z + 10.5), 50.0)
 	var hud_name := ""
 	if hud != null:
 		hud_name = hud.name
@@ -81,8 +82,14 @@ func _look_test() -> void:
 			c.visible = false
 	await _wait(5.0)
 	await _shot("look_%s_burn" % lk)
-	player.global_position = Vector3(FORT.x - 1.2, FORT_Y + 0.06, FORT.z + 0.2)
-	_cam(Vector3(FORT.x + 7.5, FORT_Y + 2.6, FORT.z - 4.5), Vector3(FORT.x - 1.6, FORT_Y + 0.75, FORT.z + 2.6), 44.0)
+	player.global_position = Vector3(FORT.x + 6.0, FORT_Y + 0.06, FORT.z - 6.0)
+	player.visible = false
+	if sekhem != null:
+		sekhem.visible = false
+	var pool_n = world.level.get_node_or_null("BloodPool")
+	if pool_n != null:
+		pool_n.visible = false
+	_cam(Vector3(FORT.x + 10.0, FORT_Y + 3.2, FORT.z - 8.0), Vector3(FORT.x - 1.0, FORT_Y + 1.0, FORT.z + 2.4), 46.0)
 	await _wait(2.0)
 	await _shot("look_%s_die" % lk)
 	get_tree().quit()
@@ -94,9 +101,12 @@ func _apply_look(lk: String) -> void:
 	var flat := lk == "B"
 	var pal_b := [Color(0.09, 0.09, 0.10), Color(0.13, 0.22, 0.17), Color(0.72, 0.38, 0.20), Color(0.82, 0.70, 0.50)]
 	var light_c := Color(0.88, 0.80, 0.64)
+	var mid_c := Color(0.46, 0.42, 0.35)
 	var dark_c := Color(0.07, 0.07, 0.08)
 	for m in world.level.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
+		if mi.name == "RiverWater":
+			continue
 		var src: StandardMaterial3D = null
 		if mi.material_override is StandardMaterial3D:
 			src = mi.material_override
@@ -114,6 +124,9 @@ func _apply_look(lk: String) -> void:
 			elif lum > 0.13:
 				idx = 1
 			col = pal_b[idx]
+		elif src != null and world.m_sand != null and src == world.m_sand:
+			# the ground sits back, so the walls and figures cut out of it
+			col = mid_c
 		else:
 			col = light_c if lum > 0.30 else dark_c
 		var nm := StandardMaterial3D.new()
@@ -140,11 +153,11 @@ func _apply_look(lk: String) -> void:
 		var dl := c as DirectionalLight3D
 		if dl.name == "Sun":
 			if flat:
-				dl.light_energy = 0.85
+				dl.light_energy = 0.72
 				dl.light_color = Color(1.0, 0.86, 0.66)
 				dl.rotation_degrees = Vector3(-34.0, 128.0, 0.0)
 			else:
-				dl.light_energy = 1.0
+				dl.light_energy = 1.30
 				dl.light_color = Color(1.0, 0.92, 0.78)
 				dl.rotation_degrees = Vector3(-26.0, 140.0, 0.0)
 		elif dl.name == "Fill":
@@ -158,6 +171,13 @@ func _apply_look(lk: String) -> void:
 	for o in world.level.find_children("*", "OmniLight3D", true, false):
 		var ol := o as OmniLight3D
 		ol.light_energy *= 0.35
+	if water_mat != null:
+		if flat:
+			water_mat.albedo_color = Color(0.13, 0.22, 0.17)
+		else:
+			water_mat.albedo_color = Color(0.33, 0.32, 0.29)
+		water_mat.roughness = 0.9
+		water_mat.metallic = 0.0
 	# the environment: poster colour, no haze
 	var we: WorldEnvironment = null
 	var found := world.find_children("*", "WorldEnvironment", true, false)
@@ -168,16 +188,16 @@ func _apply_look(lk: String) -> void:
 	if we != null and we.environment != null:
 		var env: Environment = we.environment
 		env.fog_enabled = false
-		env.ambient_light_energy = 0.22 if flat else 0.02
-		env.tonemap_exposure = 0.95 if flat else 0.80
+		env.ambient_light_energy = 0.30 if flat else 0.14
+		env.tonemap_exposure = 0.92 if flat else 0.88
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var sm: ProceduralSkyMaterial = env.sky.sky_material
 			if flat:
 				sm.sky_top_color = Color(0.06, 0.13, 0.12)
 				sm.sky_horizon_color = Color(0.30, 0.42, 0.34)
 			else:
-				sm.sky_top_color = Color(0.02, 0.03, 0.05)
-				sm.sky_horizon_color = Color(0.10, 0.10, 0.11)
+				sm.sky_top_color = Color(0.12, 0.12, 0.13)
+				sm.sky_horizon_color = Color(0.30, 0.28, 0.25)
 			sm.ground_bottom_color = Color(0.03, 0.04, 0.04)
 			sm.ground_horizon_color = Color(0.10, 0.12, 0.11)
 
@@ -235,7 +255,7 @@ func _shot_driver() -> void:
 	cam = Camera3D.new()
 	cam.near = 0.05
 	world.add_child(cam)
-	_cam(Vector3(HB.x + 18.0, 5.0, HB.z + 20.0), Vector3(HB.x - 11.0, 3.4, HB.z + 11.0), 52.0)
+	_cam(Vector3(HB.x + 13.0, 2.9, HB.z + 16.5), Vector3(HB.x - 7.0, 2.3, HB.z + 10.5), 50.0)
 	await _shot("02_burning")
 	cam.queue_free()
 	cam = null
@@ -277,9 +297,9 @@ func _night() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.85
+	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.22
+	env.tonemap_exposure = 1.12
 	env.tonemap_white = 1.10
 	env.glow_enabled = false
 	env.fog_enabled = true
@@ -306,7 +326,7 @@ func _night() -> void:
 	for c in dls:
 		var dl := c as DirectionalLight3D
 		if dl.name == "Sun":
-			dl.light_energy = 1.15
+			dl.light_energy = 1.45
 			dl.light_color = Color(0.52, 0.62, 1.0)
 		else:
 			dl.light_energy = 0.10
@@ -325,7 +345,9 @@ func _build() -> void:
 	wmat.albedo_color = Color(0.05, 0.09, 0.15)
 	wmat.roughness = 0.42
 	wmat.metallic = 0.08
-	world._box(Vector3(HB.x, 0.10, HB.z + 36.0), Vector3(110.0, 0.20, 58.0), wmat, false)
+	water_mat = wmat
+	var wmesh = world._box(Vector3(HB.x, 0.10, HB.z + 36.0), Vector3(110.0, 0.20, 58.0), wmat, false)
+	wmesh.name = "RiverWater"
 	# the far bank: a dark reed line, so the river has another side
 	var bank := StandardMaterial3D.new()
 	bank.albedo_color = Color(0.09, 0.11, 0.08)
@@ -511,6 +533,7 @@ func _fort() -> void:
 	pm.roughness = 0.95
 	pm.metallic = 0.0
 	pool.material_override = pm
+	pool.name = "BloodPool"
 	pool.position = Vector3(FORT.x - 1.9, gy + 0.035, FORT.z + 1.5)
 	world.level.add_child(pool)
 
