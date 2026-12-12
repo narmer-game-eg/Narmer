@@ -99,13 +99,13 @@ func _apply_look(lk: String) -> void:
 	if lk == "A" or lk == "":
 		return
 	var flat := lk == "B"
-	var pal_b := [Color(0.09, 0.09, 0.10), Color(0.13, 0.22, 0.17), Color(0.72, 0.38, 0.20), Color(0.82, 0.70, 0.50)]
-	var light_c := Color(0.88, 0.80, 0.64)
-	var mid_c := Color(0.46, 0.42, 0.35)
+	var pal_b := [Color(0.05, 0.05, 0.06), Color(0.11, 0.20, 0.15), Color(0.34, 0.27, 0.18), Color(0.62, 0.51, 0.35)]
+	var light_c := Color(0.74, 0.68, 0.55)
+	var mid_c := Color(0.42, 0.38, 0.30)
 	var dark_c := Color(0.07, 0.07, 0.08)
 	for m in world.level.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		if mi.name == "RiverWater":
+		if mi.name == "RiverWater" or mi.name == "FlameMesh":
 			continue
 		var src: StandardMaterial3D = null
 		if mi.material_override is StandardMaterial3D:
@@ -117,11 +117,12 @@ func _apply_look(lk: String) -> void:
 		var col: Color
 		if flat:
 			var idx := 0
-			if lum > 0.42:
+			if src != null and world.m_sand != null and src == world.m_sand:
+				# the ground is the low value the figures and walls cut out of
+				idx = 2
+			elif lum > 0.42:
 				idx = 3
 			elif lum > 0.24:
-				idx = 2
-			elif lum > 0.13:
 				idx = 1
 			col = pal_b[idx]
 		elif src != null and world.m_sand != null and src == world.m_sand:
@@ -129,14 +130,19 @@ func _apply_look(lk: String) -> void:
 			col = mid_c
 		else:
 			col = light_c if lum > 0.30 else dark_c
-		var nm := StandardMaterial3D.new()
-		nm.albedo_color = col
-		nm.roughness = 0.95
-		nm.metallic = 0.0
-		nm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		if not flat:
-			nm.emission_enabled = false
-		mi.material_override = nm
+		if flat:
+			var nm := StandardMaterial3D.new()
+			nm.albedo_color = col
+			nm.roughness = 0.95
+			nm.metallic = 0.0
+			nm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			mi.material_override = nm
+		else:
+			var rm := ShaderMaterial.new()
+			rm.shader = load("res://shaders/relief.gdshader")
+			rm.set_shader_parameter("base_col", col)
+			rm.set_shader_parameter("hatch_scale", 9.0)
+			mi.material_override = rm
 	# the drawings keep their shape but lose their noise
 	for sp in world.level.find_children("*", "Sprite3D", true, false):
 		var s3 := sp as Sprite3D
@@ -153,29 +159,33 @@ func _apply_look(lk: String) -> void:
 		var dl := c as DirectionalLight3D
 		if dl.name == "Sun":
 			if flat:
-				dl.light_energy = 0.72
-				dl.light_color = Color(1.0, 0.86, 0.66)
+				dl.light_energy = 0.22
+				dl.light_color = Color(1.0, 0.84, 0.62)
 				dl.rotation_degrees = Vector3(-34.0, 128.0, 0.0)
 			else:
-				dl.light_energy = 1.30
+				dl.light_energy = 0.85
 				dl.light_color = Color(1.0, 0.92, 0.78)
 				dl.rotation_degrees = Vector3(-26.0, 140.0, 0.0)
 		elif dl.name == "Fill":
 			dl.light_energy = 0.0
 		else:
 			# a cold rim from behind, to cut the silhouettes out of the dark
-			dl.light_energy = 1.6
+			if flat:
+				dl.light_energy = 0.18
+				dl.rotation_degrees = Vector3(-4.0, -70.0, 0.0)
+			else:
+				dl.light_energy = 0.90
+				dl.rotation_degrees = Vector3(-8.0, -70.0, 0.0)
 			dl.light_color = Color(0.55, 0.72, 0.95)
-			dl.rotation_degrees = Vector3(-12.0, -70.0, 0.0)
 	# the point lights come down, so the stylised pass is not blown out by the torches
 	for o in world.level.find_children("*", "OmniLight3D", true, false):
 		var ol := o as OmniLight3D
 		ol.light_energy *= 0.35
 	if water_mat != null:
 		if flat:
-			water_mat.albedo_color = Color(0.13, 0.22, 0.17)
+			water_mat.albedo_color = Color(0.30, 0.40, 0.38)
 		else:
-			water_mat.albedo_color = Color(0.33, 0.32, 0.29)
+			water_mat.albedo_color = Color(0.28, 0.27, 0.25)
 		water_mat.roughness = 0.9
 		water_mat.metallic = 0.0
 	# the environment: poster colour, no haze
@@ -188,13 +198,20 @@ func _apply_look(lk: String) -> void:
 	if we != null and we.environment != null:
 		var env: Environment = we.environment
 		env.fog_enabled = false
-		env.ambient_light_energy = 0.30 if flat else 0.14
-		env.tonemap_exposure = 0.92 if flat else 0.88
+		if flat:
+			# poster colour is flat fill, not shaded light: a plain ambient wash
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = Color(0.60, 0.66, 0.62)
+			env.ambient_light_energy = 0.85
+			env.tonemap_exposure = 0.85
+		else:
+			env.ambient_light_energy = 0.05
+			env.tonemap_exposure = 0.82
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var sm: ProceduralSkyMaterial = env.sky.sky_material
 			if flat:
-				sm.sky_top_color = Color(0.06, 0.13, 0.12)
-				sm.sky_horizon_color = Color(0.30, 0.42, 0.34)
+				sm.sky_top_color = Color(0.03, 0.07, 0.06)
+				sm.sky_horizon_color = Color(0.10, 0.17, 0.14)
 			else:
 				sm.sky_top_color = Color(0.12, 0.12, 0.13)
 				sm.sky_horizon_color = Color(0.30, 0.28, 0.25)
@@ -473,6 +490,7 @@ func _flame(p: Vector3, sc: float) -> Node3D:
 		sm.radius = (0.22 - float(k) * 0.05) * sc
 		sm.height = sm.radius * 2.2
 		q.mesh = sm
+		q.name = "FlameMesh"
 		q.material_override = fm
 		q.position = Vector3(0, float(k) * 0.20 * sc, 0)
 		n.add_child(q)
