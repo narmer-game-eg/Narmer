@@ -2969,5 +2969,13 @@ func _do_ships() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ships_after.png")
 	print("SHIPS draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	# second angle: the fort and the reeds, the rest of what chapter 4 builds
+	cam.global_position = Vector3(180.0, 6.0, 6.0)
+	cam.look_at(Vector3(170.0, 2.0, -20.0), Vector3.UP)
+	for k in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch4_fort.png")
+	print("SHIPS fort_draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	print("SHIPS done")
 	get_tree().quit()

@@ -354,14 +354,22 @@ func _night() -> void:
 	print("NIGHT live env is mine=", vp_env == env, " fog=", vp_env.fog_light_color if vp_env != null else "none")
 
 func _build() -> void:
+	# every chapter builds its scenery after the world's static batch pass has run, so
+	# whatever is added here arrives as one draw call per mesh. the children present now
+	# are the town's; anything added below is this chapter's and gets merged at the end
+	var pre: Array = world.level.get_children()
 	# --- the bank, the quay and the river: open water in front, the far reeds behind it
 	world._box(Vector3(HB.x, -0.5, HB.z + 20.0), Vector3(110.0, 1.0, 120.0), world.m_sand)
 	world._box(Vector3(HB.x, QUAY_Y * 0.5, HB.z), Vector3(46.0, QUAY_Y, 12.0), world.m_pave)
 	world._box(Vector3(HB.x, 0.62, HB.z + 6.05), Vector3(46.0, 0.5, 0.5), world.m_granite)
 	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.05, 0.09, 0.15)
-	wmat.roughness = 0.42
-	wmat.metallic = 0.08
+	# at grazing angle the river mirrored the sun into a hard white band, the same blowout
+	# the gold trim had. the water is matte now, and lighter than it was so that without a
+	# reflection it still reads as water rather than as a hole in the ground
+	wmat.albedo_color = Color(0.13, 0.19, 0.25)
+	wmat.roughness = 0.88
+	wmat.metallic = 0.0
+	wmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	water_mat = wmat
 	var wmesh = world._box(Vector3(HB.x, 0.10, HB.z + 36.0), Vector3(110.0, 0.20, 58.0), wmat, false)
 	wmesh.name = "RiverWater"
@@ -415,6 +423,23 @@ func _build() -> void:
 	marker.add_child(mm)
 	marker.visible = false
 	world.level.add_child(marker)
+	# the static scenery this chapter added goes into one container and is merged once.
+	# only plain meshes move: the ship groups, braziers and the way marker are groups that
+	# carry their own transforms and flames, so they keep their own nodes and animations
+	var ch4 := Node3D.new()
+	ch4.name = "Ch4Static"
+	world.level.add_child(ch4)
+	var allc: Array = world.level.get_children()
+	var moved := 0
+	for c in allc:
+		if c == ch4 or pre.has(c):
+			continue
+		if c is MeshInstance3D:
+			c.reparent(ch4)
+			moved += 1
+	print("CH4BATCH pre=", pre.size(), " level_children=", allc.size(), " moved=", moved, " container=", ch4.get_child_count())
+	var cb: Dictionary = load("res://scripts/batch.gd").batch(ch4)
+	print("CH4BATCH batches=", cb["batches"], " hidden=", cb["hidden"], " groups=", cb["groups"], " surfaces=", cb["surfaces"])
 
 func _ship(sx: float, sz: float, i: int) -> void:
 	var g := Node3D.new()
