@@ -24,7 +24,7 @@ var line_speaker := ""
 var line_text := ""
 var disguise_queued := false
 var title_card := 0.0
-var objective := "اتجه إلى بوابة القصر"
+var objective := ""  # chapter 1 sets the real first task; no objective before that
 var _jump_down := false
 var _sprint_down := false
 

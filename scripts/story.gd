@@ -106,6 +106,8 @@ func _txt_move() -> String:
 
 func _set_obj(i: int) -> void:
 	step = i
+	if OS.get_environment("STORYTEST") != "":
+		print("STEP ", i, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.01))
 	match i:
 		0: hud.objective = _txt_move()
 		1: hud.objective = "اقفز: زر القفز" if hud.touch_ui else "اقفز: مفتاح المسافة"
