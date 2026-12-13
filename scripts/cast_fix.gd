@@ -33,7 +33,9 @@ static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1,
 			var arr: Array = src.surface_get_arrays(si)
 			var mat: Material = src.surface_get_material(si)
 			var mname: String = mat.resource_name if mat != null else ""
-			if mname.begins_with("linen") and arr[Mesh.ARRAY_BONES] != null:
+			# only the garment itself: these files also carry little sash and cord strips
+			# under a linen name, and compressing those leaves a flap hanging off the dress
+			if mname.begins_with("linen") and arr[Mesh.ARRAY_BONES] != null and arr[Mesh.ARRAY_VERTEX].size() >= 80:
 				var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 				var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
@@ -43,6 +45,11 @@ static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1,
 				for vv in verts:
 					if vv.y < ymin:
 						ymin = vv.y
+				var ymaxc: float = -1e9
+				for vv in verts:
+					if vv.y > ymaxc:
+						ymaxc = vv.y
+				var band: float = minf(0.09, 0.35 * (ymaxc - ymin))
 				var yscale: float = 1.0
 				var hem_y: float = lift
 				if lift > 0.0 and ymin < KILT_TOP - 0.02:
@@ -75,7 +82,7 @@ static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1,
 						# the hem of a long dress is not a level edge in these files, so
 						# squeezing it up leaves a ragged wavy bottom. snap the last band
 						# flat, which is what a cut tunic hem looks like
-						if v.y < ymin + 0.09:
+						if v.y < ymin + band:
 							y = hem_y
 						f = 1.0 + (FLARE * 0.78) * t * t
 					verts[vi] = Vector3(v.x * f, y, v.z)

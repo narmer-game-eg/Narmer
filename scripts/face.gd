@@ -134,9 +134,9 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 	var hh: float = maxf(0.16, top - chin)
 	var eye_y: float = top - 0.58 * hh
 	var eye_x: float = hw * 0.40
-	var er: float = hw * 0.135
+	var er: float = hw * 0.105
 	var nose_y: float = top - 0.72 * hh
-	var mouth_y: float = top - 0.85 * hh
+	var mouth_y: float = top - 0.88 * hh
 	var jaw_y: float = top - 0.93 * hh
 	var skin: Color = Color(base_col.r * skin_tint.r, base_col.g * skin_tint.g, base_col.b * skin_tint.b, 1.0)
 	# 0 pale eye, 1 dark, 2 mouth, 3 nose shade, 4 jaw shade
@@ -161,21 +161,26 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 		eye.height = er * 2.0
 		eye.radial_segments = 10
 		eye.rings = 5
-		_add(acc, eye, Transform3D(Basis.from_scale(Vector3(1.0, 0.66, 0.30)), Vector3(ex, eye_y, ez + er * 0.02)), 0)
+		_add(acc, eye, Transform3D(Basis.from_scale(Vector3(1.0, 0.50, 0.26)), Vector3(ex, eye_y, ez - er * 0.16)), 0)
 		var pup := SphereMesh.new()
-		pup.radius = er * 0.46
-		pup.height = er * 0.92
+		pup.radius = er * 0.66
+		pup.height = er * 1.32
 		pup.radial_segments = 8
 		pup.rings = 4
-		_add(acc, pup, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.40)), Vector3(ex, eye_y, ez + er * 0.16)), 1)
+		_add(acc, pup, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.34)), Vector3(ex, eye_y, ez - er * 0.02)), 1)
+		# lid line across the top of the eye: the thing that stops a pale disc reading as a
+		# sticker is a dark edge where the lid meets it
+		var lid := BoxMesh.new()
+		lid.size = Vector3(er * 1.9, er * 0.26, er * 0.30)
+		_add(acc, lid, Transform3D(Basis(Vector3(0, 0, 1), -0.10 * side), Vector3(ex, eye_y + er * 0.46, ez + er * 0.06)), 1)
 		# brow: a short bar over the socket, tilted so the row is not a printed mask
 		var brow := BoxMesh.new()
-		brow.size = Vector3(er * 1.9, er * 0.34, er * 0.40)
-		var bz: float = _front_z(head, ex, eye_y + er * 1.5, 0.035)
+		brow.size = Vector3(er * 2.0, er * 0.40, er * 0.45)
+		var bz: float = _front_z(head, ex, eye_y + er * 1.35, 0.035)
 		if bz < zf - 0.09:
 			bz = ez
 		var brot := Basis(Vector3(0, 0, 1), -0.16 * side) * Basis(Vector3(1, 0, 0), -0.28)
-		_add(acc, brow, Transform3D(brot, Vector3(ex, eye_y + er * 1.5, bz + er * 0.08)), 1)
+		_add(acc, brow, Transform3D(brot, Vector3(ex, eye_y + er * 1.35, bz + er * 0.10)), 1)
 
 	# nose: small, but it has to stand proud of the face to read in profile
 	var nz: float = _front_z(head, 0.0, nose_y, 0.03)

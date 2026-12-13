@@ -112,6 +112,9 @@ func _ready() -> void:
 	elif mode == "ch1walk":
 		set_process(false)
 		_do_ch1walk()
+	elif mode == "castfull":
+		set_process(false)
+		_do_castfull()
 	elif mode == "npctest":
 		set_process(false)
 		_do_npctest2()
@@ -2469,3 +2472,61 @@ func _pose_walk(gsk: Skeleton3D, ph: float) -> void:
 	_rot(gsk, "LowerArm.L", -0.25 - 0.15 * maxf(0.0, -sw), 0.0, 0.0)
 	_rot(gsk, "LowerArm.R", -0.25 - 0.15 * maxf(0.0, sw), 0.0, 0.0)
 
+
+
+func _do_castfull() -> void:
+	# one long-cloth cast model head to feet, so the hem can actually be judged: the vendor
+	# and the priest side by side, front and profile, on the plaza ground
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	for n in world.find_children("*", "Node3D", true, false):
+		var f: String = n.name
+		if f.begins_with("Cast_") or f.begins_with("RigCast_") or f.begins_with("RigNpc_"):
+			n.visible = false
+	var spot := Vector3(0.0, world._ground_y(0.0, 10.0), 10.0)
+	var specs := [
+		["res://assets/cast/vendor_lod-c3feeb4b.glb", -0.9, Color(1.06, 0.99, 0.94), Color(1.0, 0.86, 0.70)],
+		["res://assets/cast/priest_lod-9da5eb83.glb", 0.9, Color(1.18, 1.10, 1.02), Color(1.0, 0.92, 0.72)],
+	]
+	for sp in specs:
+		var holder := Node3D.new()
+		holder.set_script(load("res://scripts/rig_walk.gd"))
+		world.add_child(holder)
+		var model: Node3D = load(String(sp[0])).instantiate()
+		holder.add_child(model)
+		holder.position = spot + Vector3(float(sp[1]), 0.0, 0.0)
+		holder.hem_lift = 0.62
+		holder.skin_tint = sp[2]
+		holder.kilt_tint = sp[3]
+		var box: AABB = world._cast_aabb(model)
+		model.position = Vector3(0, -box.position.y, 0)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	for k in 50:
+		await get_tree().process_frame
+	var aim: Vector3 = spot + Vector3(0.0, 0.86, 0.0)
+	cam.global_position = spot + Vector3(0.0, 1.0, 5.6)
+	cam.look_at(aim, Vector3.UP)
+	for k in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_full_front.png")
+	cam.global_position = spot + Vector3(5.6, 1.0, 0.0)
+	cam.look_at(aim, Vector3.UP)
+	for k in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_full_side.png")
+	print("CASTFULL done")
+	get_tree().quit()

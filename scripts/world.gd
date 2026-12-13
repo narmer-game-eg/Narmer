@@ -114,27 +114,35 @@ func _std_mat(diff: Texture2D, nor: Texture2D, rough: Texture2D, scale: float, t
 	m.roughness_texture = rough
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(scale, scale, scale)
+	# at plaza distance the fine grain of these maps turned into static, and the paving's
+	# sheen put a hard white glint on the ground, so the grain is coarser, the normals are
+	# soft and the stone carries no specular at all
+	m.normal_scale = 0.55
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	return m
 
 func _make_materials() -> void:
-	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.30, Color(1.0, 0.93, 0.84))
-	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.62, Color(1.0, 0.91, 0.76))
-	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.55, Color(0.92, 0.90, 0.88))
+	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.16, Color(1.0, 0.93, 0.84))
+	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.26, Color(1.0, 0.91, 0.76))
+	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.28, Color(0.76, 0.74, 0.70))
 	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75
 	m_gold = StandardMaterial3D.new()
 	m_gold.albedo_color = Color(0.78, 0.62, 0.28)
-	m_gold.metallic = 0.85
-	m_gold.roughness = 0.32
+	# the gold trim runs the length of the processional way, and at 0.85 metallic / 0.32
+	# roughness its top face mirrored the sun into a hard white streak on the ground
+	m_gold.metallic = 0.55
+	m_gold.roughness = 0.58
 	m_blue = StandardMaterial3D.new()
 	m_blue.albedo_color = Color(0.09, 0.20, 0.36)
 	m_blue.roughness = 0.65
 	m_red = StandardMaterial3D.new()
 	m_red.albedo_color = Color(0.42, 0.10, 0.09)
 	m_red.roughness = 0.85
-	m_pave = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.75, Color(1.0, 0.90, 0.73))
+	m_pave = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.30, Color(1.0, 0.90, 0.73))
 	m_mortar = StandardMaterial3D.new()
 	m_mortar.albedo_color = Color(0.44, 0.38, 0.30)
 	m_mortar.roughness = 0.95
