@@ -56,10 +56,10 @@ func _test_start() -> void:
 	await get_tree().create_timer(0.4).timeout
 	if OS.get_environment("CH2SHOTS") != "":
 		begin()
-		await get_tree().create_timer(2.0).timeout
-		await _shot("ch2_beat_a")
-		await get_tree().create_timer(4.5).timeout
-		await _shot("ch2_beat_b")
+		for step in [["a", 0.7], ["b", 1.4], ["c", 2.2], ["d", 3.2], ["e", 4.6]]:
+			await get_tree().create_timer(step[1]).timeout
+			await _shot("ch2_beat_" + step[0])
+			print("SHOT at +", step[1], " cam=", cam.global_position if cam != null else Vector3.ZERO, " cur=", cam.current if cam != null else false)
 		print("CH2 beats shot, objective=", hud.objective, " busy=", busy, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.01))
 		get_tree().quit()
 		return
@@ -105,7 +105,9 @@ func _review() -> void:
 	world.add_child(cam)
 	hud.cinematic = true
 	await _fade(1.0, 0.5)
-	_cam(Vector3(-13.3, 2.40, 9.6), Vector3(-13.0, 1.55, 0.0), 46.0)
+	# the opening shot used to sit inside a market stall at head height, so the first two
+	# seconds were a wall. It now looks down the lane from above the stall roofs.
+	_cam(Vector3(-13.0, 4.40, 10.6), Vector3(-12.9, 1.45, 3.6), 46.0)
 	await _fade(0.0, 0.7)
 	await _wait(1.6)
 	await _shot("01_army")
@@ -115,9 +117,11 @@ func _review() -> void:
 	var i := 0
 	for L in LINES:
 		if L[0] == "نعرم":
-			_cam(Vector3(-11.9, 2.05, 8.9), Vector3(-11.9, 1.52, 4.4), 42.0)
+			# also was inside a stall; now north of him in the open gap, looking south
+			_cam(Vector3(-13.0, 1.90, 0.45), Vector3(-13.0, 1.50, 4.5), 42.0)
 		else:
-			_cam(Vector3(-11.9, 2.00, 0.3), Vector3(-11.9, 1.52, 4.6), 42.0)
+			# this used to sit inside a stall at (-11.9, 0.3); it now stands in the lane south of him
+			_cam(Vector3(-10.15, 1.95, 0.85), Vector3(-9.8, 1.50, 4.5), 42.0)
 		if i == 1:
 			await _shot("02_line2")
 		if i == 3:
