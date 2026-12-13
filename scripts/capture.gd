@@ -145,6 +145,18 @@ func _ready() -> void:
 	elif mode == "awningcheck":
 		set_process(false)
 		_do_awningcheck()
+	elif mode == "playfilm":
+		# runs in _process: the level is not built yet when this node is ready
+		pass
+	elif mode == "probe_near":
+		set_process(false)
+		_do_probe_near()
+	elif mode == "probe_map":
+		set_process(false)
+		_do_probe_map()
+	elif mode == "heroshots":
+		set_process(false)
+		_do_heroshots()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -653,6 +665,9 @@ func _process(delta: float) -> void:
 		return
 	if mode == "alleyfilm":
 		_alleyfilm(delta)
+		return
+	if mode == "playfilm":
+		_playfilm(delta)
 		return
 	if mode != "movie":
 		return
@@ -3176,4 +3191,136 @@ func _do_awningcheck() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+	get_tree().quit()
+
+
+# the hero clip: the real player, the real follow camera, HUD on. open plaza ground east of the
+# tower and the fallen column, so there is room to walk, stop and turn without clipping a wall
+var _play_secs := 10.8
+
+func _playfilm(delta: float) -> void:
+	if _cut < 0:
+		_cut = 0
+		var p = world.player
+		p.scripted = true
+		p.global_position = Vector3(5.4, 0.30, 16.6)
+		p.cam_yaw = 0.0
+		p.cam_pitch = -0.12
+		p.snap_camera()
+		if world.hud != null:
+			world.hud.fade = 1.0
+	t += delta
+	var p2 = world.player
+	p2.scripted = true
+	p2.s_sprint = false
+	p2.s_jump = false
+	if t < 0.5:
+		p2.s_dir = Vector2.ZERO
+	elif t < 4.4:
+		p2.s_dir = Vector2(0, 1)
+	elif t < 6.7:
+		# stop, then the camera comes round the way a player swings it: he stands while it turns
+		p2.s_dir = Vector2.ZERO
+		p2.cam_yaw = lerpf(0.0, -PI * 0.5, clampf((t - 5.5) / 1.2, 0.0, 1.0))
+	elif t < 9.7:
+		p2.s_dir = Vector2(0, 1)
+	else:
+		p2.s_dir = Vector2.ZERO
+	if world.hud != null:
+		world.hud.fade = 1.0 - clampf(minf(t / 0.6, (_play_secs - t) / 0.5), 0.0, 1.0)
+	if t >= _play_secs:
+		get_tree().quit()
+
+
+func _do_probe_near() -> void:
+	# what actually stands in the patch of plaza the hero clip uses
+	for k in 12:
+		await get_tree().process_frame
+	var hits: Array = []
+	_collect_near(world.level, Rect2(2.0, 10.0, 16.0, 12.0), hits)
+	hits.sort_custom(func(a, b): return float(a[1]) > float(b[1]))
+	for h in hits.slice(0, 26):
+		print("NEAR ", h[0], " size=", h[1], " at=", h[2])
+	get_tree().quit()
+
+func _collect_near(n: Node, r: Rect2, out: Array) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and c.visible:
+			var mi := c as MeshInstance3D
+			var ab: AABB = mi.global_transform * mi.get_aabb()
+			var cx: float = ab.position.x + ab.size.x * 0.5
+			var cz: float = ab.position.z + ab.size.z * 0.5
+			if r.has_point(Vector2(cx, cz)):
+				out.append([mi.name, snappedf(ab.size.length(), 0.01), str(ab.position.snapped(Vector3(0.1, 0.1, 0.1))) + " s=" + str(ab.size.snapped(Vector3(0.1, 0.1, 0.1)))])
+		if c is Node3D:
+			_collect_near(c, r, out)
+
+
+func _do_probe_map() -> void:
+	for k in 12:
+		await get_tree().process_frame
+	var boxes: Array = []
+	_collect_boxes(world.level, boxes)
+	print("BOXES ", boxes.size())
+	var lines: Array = []
+	var z := 20.0
+	while z >= -12.0:
+		var line := ""
+		var x := -18.0
+		while x <= 18.0:
+			var blocked := false
+			for b in boxes:
+				var ab: AABB = b
+				if x >= ab.position.x - 0.35 and x <= ab.position.x + ab.size.x + 0.35 and z >= ab.position.z - 0.35 and z <= ab.position.z + ab.size.z + 0.35:
+					blocked = true
+					break
+			line += "#" if blocked else "."
+			x += 1.0
+		lines.append("%6.0f %s" % [z, line])
+		z -= 1.0
+	for l in lines:
+		print("MAP ", l)
+	print("MAP     " + "".join(range(37).map(func(i): return str(int((i - 18) % 10)))))
+	get_tree().quit()
+
+func _collect_boxes(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and c.visible:
+			var mi := c as MeshInstance3D
+			var ab: AABB = mi.global_transform * mi.get_aabb()
+			if ab.size.y > 0.25 and ab.position.y < 2.6 and ab.size.x < 30.0 and ab.size.z < 30.0:
+				out.append(ab)
+		if c is Node3D:
+			_collect_boxes(c, out)
+
+
+func _do_heroshots() -> void:
+	# candidate framings for the hero clip: same follow camera, player standing still
+	for k in 16:
+		await get_tree().process_frame
+	if world.player != null and world.player.cam != null:
+		world.player.cam.current = true
+	var spots := [
+		["A", Vector3(5.4, 0.30, 16.6), 0.0],
+		["B", Vector3(12.5, 0.30, 5.5), 0.0],
+		["C", Vector3(12.5, 0.30, 5.5), -PI * 0.5],
+		["D", Vector3(5.4, 0.30, 9.6), -PI * 0.5],
+		["E", Vector3(12.5, 0.30, 5.5), PI * 0.5],
+		["F", Vector3(12.5, 0.30, 0.0), -PI * 0.5],
+	]
+	for sp in spots:
+		var p = world.player
+		p.scripted = true
+		p.global_position = sp[1]
+		p.cam_yaw = sp[2]
+		p.cam_pitch = -0.12
+		p.snap_camera()
+		if world.hud != null:
+			world.hud.fade = 0.0
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.save_png("/downloads/shots/hs_%s.png" % sp[0])
+		print("SHOT ", sp[0], " at ", sp[1], " yaw=", sp[2], " cam=", world.player.cam.global_position, " cur=", world.player.cam.current)
 	get_tree().quit()
