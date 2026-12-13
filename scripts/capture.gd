@@ -142,6 +142,9 @@ func _ready() -> void:
 	elif mode == "alleyfilm":
 		# runs in _process: the level is not built yet when this node is ready
 		pass
+	elif mode == "awningcheck":
+		set_process(false)
+		_do_awningcheck()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -3146,3 +3149,31 @@ func _alleyfilm(delta: float) -> void:
 		world.hud.fade = 1.0 - clampf(minf(t / 0.7, (_alley_secs - t) / 0.5), 0.0, 1.0)
 	if t >= _alley_secs:
 		get_tree().quit()
+
+
+func _do_awningcheck() -> void:
+	# straight up at the underside of a market awning, and from an angle, to see whether the
+	# cloth still reads as a dark board from below
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 16:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var shots := [
+		["aw_up", Vector3(-7.6, 1.25, 4.8), Vector3(-7.6, 2.40, 4.85)],
+		["aw_side", Vector3(-9.2, 1.30, 2.2), Vector3(-7.2, 2.24, 4.4)],
+		["aw_row", Vector3(-11.2, 1.55, 1.2), Vector3(-7.0, 2.10, 4.0)],
+	]
+	for sh in shots:
+		cam.global_position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+	get_tree().quit()

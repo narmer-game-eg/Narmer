@@ -1200,12 +1200,22 @@ func _build_tower() -> void:
 			_cyl(Vector3(cx, 2.4, cz), 0.30, 4.8, m_granite, false)
 			_box(Vector3(cx, 4.85, cz), Vector3(0.8, 0.22, 0.8), m_gold, false)
 			_box(Vector3(cx, 0.2, cz), Vector3(0.8, 0.3, 0.8), m_gold, false)
-	# red banners with gold borders on the north, south and west faces
-	for f in [[Vector3(0, 2.2, -3.2), 0.0], [Vector3(0, 2.2, 3.2), 0.0], [Vector3(-3.2, 2.2, 0), PI * 0.5]]:
+	# the red panels were flat colour on the wall and read as paint. each one is now a door:
+	# the panel sits 0.14 back inside a gold frame that stands 0.20 proud of the wall, so the
+	# frame casts an edge and the red reads as a recessed leaf
+	for sz in [-1.0, 1.0]:
 		for k in [-1.4, 1.4]:
-			var off := Vector3(k, 0, 0) if absf(float(f[1])) < 0.1 else Vector3(0, 0, k)
-			_box(f[0] + off, Vector3(0.95, 2.4, 0.06) if absf(float(f[1])) < 0.1 else Vector3(0.06, 2.4, 0.95), m_gold, false)
-			_box(f[0] + off + (Vector3(0, 0, 0.04) if f[0].z > 0.1 else (Vector3(0, 0, -0.04) if f[0].z < -0.1 else Vector3(-0.04, 0, 0))), Vector3(0.82, 2.25, 0.06) if absf(float(f[1])) < 0.1 else Vector3(0.06, 2.25, 0.82), red, false)
+			_box(Vector3(k, 2.2, sz * 3.18), Vector3(0.94, 2.30, 0.06), red, false)
+			_box(Vector3(k - 0.53, 2.2, sz * 3.25), Vector3(0.14, 2.50, 0.20), m_gold, false)
+			_box(Vector3(k + 0.53, 2.2, sz * 3.25), Vector3(0.14, 2.50, 0.20), m_gold, false)
+			_box(Vector3(k, 3.43, sz * 3.25), Vector3(1.20, 0.14, 0.20), m_gold, false)
+			_box(Vector3(k, 0.97, sz * 3.25), Vector3(1.20, 0.14, 0.20), m_gold, false)
+	for k in [-1.4, 1.4]:
+		_box(Vector3(-3.18, 2.2, k), Vector3(0.06, 2.30, 0.94), red, false)
+		_box(Vector3(-3.25, 2.2, k - 0.53), Vector3(0.20, 2.50, 0.14), m_gold, false)
+		_box(Vector3(-3.25, 2.2, k + 0.53), Vector3(0.20, 2.50, 0.14), m_gold, false)
+		_box(Vector3(-3.25, 3.43, k), Vector3(0.20, 0.14, 1.20), m_gold, false)
+		_box(Vector3(-3.25, 0.97, k), Vector3(0.20, 0.14, 1.20), m_gold, false)
 	# landing and the stair on the east side: a sloped collider under visible steps
 	_box(Vector3(3.8, 2.4, 0), Vector3(1.3, 4.8, 2.6), m_wall)
 	_box(Vector3(3.8, 4.9, 0), Vector3(1.3, 0.2, 2.6), m_granite, false)
@@ -1271,6 +1281,24 @@ func _build_props() -> void:
 	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
 		_palm(pos)
 
+var _under_cache := {}
+
+func _under_mat(cloth: Material) -> Material:
+	# an unshaded tone for the underside of an awning, derived from the cloth so a red awning
+	# does not get a beige lining. cached, so the batch pass still sees one material per colour
+	var key: String = str(cloth)
+	if _under_cache.has(key):
+		return _under_cache[key]
+	var c := Color(0.82, 0.76, 0.66)
+	if cloth is StandardMaterial3D:
+		c = (cloth as StandardMaterial3D).albedo_color
+	var under := StandardMaterial3D.new()
+	under.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	under.albedo_color = c.lerp(Color(0.88, 0.82, 0.70), 0.62)
+	under.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_under_cache[key] = under
+	return under
+
 func _stall(p: Vector3, cloth: Material, v: int, wood: Material, bronze: Material) -> void:
 	# timber posts with a real section, an awning that sags a little over the ridge, and a
 	# valance whose two halves hang unevenly, so nothing here reads as a flat board on wire
@@ -1282,6 +1310,13 @@ func _stall(p: Vector3, cloth: Material, v: int, wood: Material, bronze: Materia
 	_box(p + Vector3(0, 2.24, 0.72), Vector3(3.1, 0.05, 1.1), cloth, false)
 	_box(p + Vector3(0, 2.16, -1.32), Vector3(3.1, 0.05, 0.22), cloth, false)
 	_box(p + Vector3(0, 2.16, 1.32), Vector3(3.1, 0.05, 0.22), cloth, false)
+	# the underside of cloth in shade is not a dark board: a lighter unshaded linen sits just
+	# under each panel, so looking up at an awning still reads as cloth
+	var under := _under_mat(cloth)
+	_box(p + Vector3(0, 2.20, -0.72), Vector3(3.08, 0.02, 1.08), under, false)
+	_box(p + Vector3(0, 2.20, 0.72), Vector3(3.08, 0.02, 1.08), under, false)
+	_box(p + Vector3(0, 2.12, -1.32), Vector3(3.08, 0.02, 0.20), under, false)
+	_box(p + Vector3(0, 2.12, 1.32), Vector3(3.08, 0.02, 0.20), under, false)
 	_box(p + Vector3(0, 0.52, 0.2), Vector3(2.5, 0.9, 1.1), m_wall)
 	_box(p + Vector3(0, 0.99, 0.2), Vector3(2.6, 0.09, 1.2), m_pave, false)
 	_box(p + Vector3(-0.7, 1.86, 1.30), Vector3(1.4, 0.36, 0.04), cloth, false)
