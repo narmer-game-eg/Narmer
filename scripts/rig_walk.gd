@@ -22,6 +22,8 @@ func _bind() -> void:
 	for c in find_children("*", "Skeleton3D", true, false):
 		sk = c
 		break
+	if get_child_count() > 0:
+		load("res://scripts/cast_fix.gd").fix(get_child(0))
 	if sk != null:
 		for i in sk.get_bone_count():
 			base[i] = sk.get_bone_pose_rotation(i)

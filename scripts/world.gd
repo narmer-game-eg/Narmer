@@ -850,6 +850,15 @@ const RIG_CAST := {
 }
 
 
+const RIG_CAST_YAW := {
+	"guard": 6.0,
+	"official": -34.0,
+	"lady": 22.0,
+	"servant": -58.0,
+	"citizen": 41.0,
+}
+
+
 func _build_rig_cast() -> void:
 	# the plaza row is the first cast a player sees, so the five with a real model stand
 	# there on their own skeletons with an idle, facing the way the player comes in
@@ -870,7 +879,9 @@ func _build_rig_cast() -> void:
 		var p: Vector3 = entry[1]
 		var gy := _ground_y(p.x, p.z)
 		holder.position = Vector3(p.x, gy, p.z)
-		holder.rotation_degrees = Vector3(0, 180.0, 0)
+		# facing the plaza the player walks in from, each turned a little differently so the
+		# row reads as people standing about rather than a line of mannequins
+		holder.rotation_degrees = Vector3(0, float(RIG_CAST_YAW.get(tag, 0.0)), 0)
 		var box := _cast_aabb(model)
 		model.position = Vector3(0, -box.position.y, 0)
 		print("RIGCAST ", tag, " at ", p)

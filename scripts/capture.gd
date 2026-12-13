@@ -97,6 +97,12 @@ func _ready() -> void:
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
+	elif mode == "kiltinfo":
+		set_process(false)
+		_do_kiltinfo()
+	elif mode == "ch1play":
+		set_process(false)
+		_do_ch1play()
 	elif mode == "ch1walk":
 		set_process(false)
 		_do_ch1walk()
@@ -2166,6 +2172,61 @@ func _pose_walk2(gsk: Skeleton3D, ph: float) -> void:
 	_keep_hands_steady(gsk)
 
 
+func _do_kiltinfo() -> void:
+	var packed: PackedScene = load("res://assets/cast/guard_lod-72404fcc.glb")
+	var m: Node3D = packed.instantiate()
+	world.add_child(m)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var mm: MeshInstance3D = mi
+		print("KILT mesh ", mm.name, " surfaces ", mm.mesh.get_surface_count())
+		var sk: Skeleton3D = null
+		for c in m.find_children("*", "Skeleton3D", true, false):
+			sk = c
+			break
+		for si in mm.mesh.get_surface_count():
+			var mat := mm.mesh.surface_get_material(si)
+			var mn: String = mat.resource_name if mat != null else "?"
+			var arr: Array = mm.mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones = arr[Mesh.ARRAY_BONES]
+			var wts = arr[Mesh.ARRAY_WEIGHTS]
+			print("KILT surf ", si, " mat ", mn, " verts ", verts.size(), " has_bones ", bones != null, " fmt ", mm.mesh.surface_get_format(si))
+			if bones == null:
+				continue
+			for vi in [0, verts.size() / 2, verts.size() - 1]:
+				var bi := int(vi)
+				var line := "KILT v%d y=%.3f x=%.3f bones=[" % [bi, verts[bi].y, verts[bi].x]
+				for k in 4:
+					var idx: int = int(bones[bi * 4 + k])
+					var nm: String = sk.get_bone_name(idx) if sk != null and idx < sk.get_bone_count() else str(idx)
+					line += "%s:%.2f " % [nm, wts[bi * 4 + k]]
+				print(line, "]")
+	get_tree().quit()
+
+
+func _do_ch1play() -> void:
+	# his own follow camera, walking up to the gate: no override, just place him and shoot
+	var p = world.player
+	p.scripted = true
+	p.cam_yaw = PI
+	p.cam_pitch = -0.03
+	for k in 10:
+		await get_tree().process_frame
+	var n := 0
+	for yaw in [0.0, PI * 0.5, PI, PI * 1.5]:
+		p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+		p.cam_yaw = yaw
+		p.snap_camera()
+		for k in 14:
+			await get_tree().process_frame
+		p.snap_camera()
+		await RenderingServer.frame_post_draw
+		n += 1
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/ch1_play%d.png" % n)
+	print("CH1PLAY done")
+	get_tree().quit()
+
+
 func _do_ch1walk() -> void:
 	# the live scene with the HUD on and the hero standing in it, shot from a scripted
 	# camera over the gate plaza where the two rigged walkers cross
@@ -2213,6 +2274,7 @@ func _do_npctest2() -> void:
 			n.visible = false
 	var guard: Node3D = load("res://assets/cast/guard_lod-72404fcc.glb").instantiate()
 	world.add_child(guard)
+	load("res://scripts/cast_fix.gd").fix(guard)
 	var gsk: Skeleton3D = null
 	for c in guard.find_children("*", "Skeleton3D", true, false):
 		gsk = c
