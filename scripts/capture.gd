@@ -133,6 +133,9 @@ func _ready() -> void:
 	elif mode == "ships":
 		set_process(false)
 		_do_ships()
+	elif mode == "walkcheck":
+		set_process(false)
+		_do_walkcheck()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -2978,4 +2981,27 @@ func _do_ships() -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch4_fort.png")
 	print("SHIPS fort_draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	print("SHIPS done")
+	get_tree().quit()
+
+
+func _do_walkcheck() -> void:
+	# four frames of the walk cycle, close, to see whether the legs and arms are actually moving
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	p.cam_yaw = PI * 0.5
+	p.cam_pitch = -0.05
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 8.0), 8.0)
+	for k in 20:
+		await get_tree().process_frame
+	p.s_dir = Vector2(0, 1)
+	for i in 4:
+		for k in 7:
+			await get_tree().process_frame
+		p.snap_camera()
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/wk%d.png" % (i + 1))
+		print("WK ", i + 1, " pos=", p.global_position, " anim=", p._cur_anim, " speed_scale=", p.anim.speed_scale if p.anim != null else -1)
+	p.s_dir = Vector2.ZERO
+	print("WK done")
 	get_tree().quit()

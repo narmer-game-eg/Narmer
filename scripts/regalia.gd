@@ -335,6 +335,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var kilt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 0.81, 0.005)))
 	if kilt != null:
 		_add_mesh(kilt, _cyl(0.188, 0.300, 0.44, 28), pleat, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.82))
+		# the kilt pivots at the belt and swings its hem, so the linen moves with the stride
+		# instead of travelling as a rigid cone
+		kilt.set_script(load("res://scripts/cloth_sway.gd"))
 		# front apron panel
 		var apron := BoxMesh.new()
 		apron.size = Vector3(0.17, 0.40, 0.02)

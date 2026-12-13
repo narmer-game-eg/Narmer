@@ -151,9 +151,14 @@ func _attach_ual(host: Node3D) -> void:
 			if tp.ends_with(":Head") or tp.ends_with(":neck_01"):
 				a.remove_track(i)
 		lib.add_animation(n, a)
-	# the controller asks for Idle / Walk / Run; map the library's locomotion names onto those
-	if lib.has_animation("Jog_Fwd"):
-		lib.add_animation("Run", lib.get_animation("Jog_Fwd").duplicate(true))
+	# the controller asks for Idle / Walk / Run / Sprint, but the library names its clips
+	# Idle_Loop, Walk_Loop, Jog_Fwd_Loop and Sprint_Loop. Without this mapping every request
+	# missed, nothing played, and the body stood in its rest pose while it slid forward
+	var alias := {"Idle": "Idle_Loop", "Walk": "Walk_Loop", "Run": "Jog_Fwd_Loop", "Sprint": "Sprint_Loop"}
+	for want in alias:
+		var src_name: String = alias[want]
+		if lib.has_animation(src_name) and not lib.has_animation(want):
+			lib.add_animation(want, lib.get_animation(src_name).duplicate(true))
 	ap.add_animation_library("", lib)
 	ual.free()
 
