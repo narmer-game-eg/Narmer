@@ -37,6 +37,16 @@ static func fix(model: Node3D, lift: float = 0.0) -> void:
 				var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 				var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+				# the hem is wherever this model's cloth actually ends, not a fixed height,
+				# because the dresses sit at different lengths in their own files
+				var ymin: float = 1e9
+				for vv in verts:
+					if vv.y < ymin:
+						ymin = vv.y
+				var yscale: float = 1.0
+				if lift > 0.0 and ymin < KILT_TOP - 0.02:
+					var target: float = lift
+					yscale = clamp((KILT_TOP - target) / (KILT_TOP - ymin), 0.0, 1.0)
 				for vi in verts.size():
 					var v: Vector3 = verts[vi]
 					if v.y > KILT_TOP:
@@ -61,7 +71,7 @@ static func fix(model: Node3D, lift: float = 0.0) -> void:
 					# of it, so those models get their hem raised toward the knee
 					var y: float = v.y
 					if lift > 0.0:
-						y = KILT_TOP - (KILT_TOP - v.y) * (1.0 - lift)
+						y = KILT_TOP - (KILT_TOP - v.y) * yscale
 						f = 1.0 + (FLARE * 0.5) * t * t
 					verts[vi] = Vector3(v.x * f, y, v.z)
 				arr[Mesh.ARRAY_VERTEX] = verts
