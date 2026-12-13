@@ -136,6 +136,9 @@ func _ready() -> void:
 	elif mode == "walkcheck":
 		set_process(false)
 		_do_walkcheck()
+	elif mode == "market":
+		set_process(false)
+		_do_market()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -3020,4 +3023,32 @@ func _do_walkcheck() -> void:
 	print("WK head euler=", p._skel.get_bone_pose_rotation(p._head_idx).get_euler() if p._head_idx >= 0 else "none")
 	p.s_dir = Vector2.ZERO
 	print("WK done")
+	get_tree().quit()
+
+
+func _do_market() -> void:
+	# the town side of the plaza, from the way and from inside the market row
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 16:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 58.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var shots := [
+		["market_way", Vector3(4.0, 7.5, 7.0), Vector3(-13.0, 1.2, -1.0)],
+		["market_in", Vector3(-11.0, 1.75, 14.0), Vector3(-12.0, 1.1, -8.0)],
+	]
+	for sh in shots:
+		cam.global_position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("MARKET shot ", sh[0], " draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	print("MARKET done")
 	get_tree().quit()

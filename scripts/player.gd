@@ -168,14 +168,16 @@ func _attach_ual(host: Node3D) -> void:
 			if tp.ends_with(":Head") or tp.ends_with(":neck_01"):
 				a.remove_track(i)
 		lib.add_animation(n, a)
-	# the controller asks for Idle / Walk / Run / Sprint, but the library names its clips
-	# Idle_Loop, Walk_Loop, Jog_Fwd_Loop and Sprint_Loop. Without this mapping every request
-	# missed, nothing played, and the body stood in its rest pose while it slid forward
-	var alias := {"Idle": "Idle_Loop", "Walk": "Walk_Loop", "Run": "Jog_Fwd_Loop", "Sprint": "Sprint_Loop"}
+	# the controller asks for Idle / Walk / Run / Sprint. the importer drops the library's
+	# _Loop suffix, so Idle, Walk and Sprint already match, but the jog clip arrives as
+	# Jog_Fwd and nothing was ever mapped onto Run. that missing name is what threw
+	# "Animation not found: Run" every time he moved faster than a walk
+	var alias := {"Run": "Jog_Fwd"}
 	for want in alias:
 		var src_name: String = alias[want]
 		if lib.has_animation(src_name) and not lib.has_animation(want):
 			lib.add_animation(want, lib.get_animation(src_name).duplicate(true))
+	print("ANIMLIST has_Walk=", lib.has_animation("Walk"), " has_Run=", lib.has_animation("Run"), " has_Sprint=", lib.has_animation("Sprint"))
 	ap.add_animation_library("", lib)
 	ual.free()
 

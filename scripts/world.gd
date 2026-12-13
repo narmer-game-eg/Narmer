@@ -50,6 +50,7 @@ func _ready() -> void:
 	Boot.mark("_build_dais done")
 	_build_parkour()
 	_build_props()
+	_build_market()
 	if not Boot.prev_failed:
 		_build_street()
 		_build_street_paving()
@@ -1268,6 +1269,69 @@ func _build_props() -> void:
 	# palms outside the walls
 	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
 		_palm(pos)
+
+func _stall(p: Vector3, cloth: Material, v: int) -> void:
+	# four posts, two sloping canopy panels, a counter with goods and a shade cloth on the
+	# front rail, so a stall has depth instead of reading as a flat card with legs
+	for px in [-1.0, 1.0]:
+		for pz in [-1.0, 1.0]:
+			_box(p + Vector3(px * 1.25, 1.05, pz * 1.25), Vector3(0.13, 2.1, 0.13), m_dark, false)
+	# one awning over the whole stall, with a ridge pole and a short valance on the front
+	# rail. two separate panels left a slot of sky between them and read as floating cards
+	_box(p + Vector3(0, 2.22, 0.0), Vector3(3.15, 0.06, 3.15), cloth, false)
+	_box(p + Vector3(0, 2.28, 0.0), Vector3(3.2, 0.05, 0.12), m_dark, false)
+	_box(p + Vector3(0, 0.52, 0.2), Vector3(2.5, 0.9, 1.1), m_wall)
+	_box(p + Vector3(0, 0.99, 0.2), Vector3(2.6, 0.09, 1.2), m_pave, false)
+	_box(p + Vector3(0, 1.92, 1.24), Vector3(2.8, 0.34, 0.04), cloth, false)
+	# goods on the counter: clay jars with one brass measure among them
+	for b in 3:
+		_cyl(p + Vector3(-0.8 + float(b) * 0.8, 1.12, 0.15), 0.19, 0.3, m_wall if b != 1 else m_gold, false)
+	if v % 2 == 0:
+		_cyl(p + Vector3(1.35, 0.42, -0.4), 0.3, 0.84, m_wall, false)
+		_cyl(p + Vector3(-1.4, 0.3, -0.35), 0.22, 0.6, m_wall, false)
+
+func _build_market() -> void:
+	# the town side of the plaza was open paving. this puts a working market on it: two rows
+	# of stalls, goods stacked between them, pots along the wall foot and cloth on a line.
+	# it all goes in before the batch pass, so the whole market costs a few draw calls
+	# muted dyed linen, not the gold trim: a canopy in the metal material read as a slab
+	var linen := StandardMaterial3D.new()
+	linen.albedo_color = Color(0.84, 0.80, 0.70)
+	linen.roughness = 1.0
+	linen.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var linen_red := StandardMaterial3D.new()
+	linen_red.albedo_color = Color(0.46, 0.17, 0.14)
+	linen_red.roughness = 1.0
+	linen_red.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var linen_blue := StandardMaterial3D.new()
+	linen_blue.albedo_color = Color(0.17, 0.24, 0.36)
+	linen_blue.roughness = 1.0
+	linen_blue.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var canopies := [linen_red, linen_blue, linen, m_wall]
+	var spots := []
+	for i in 5:
+		spots.append([Vector3(-7.6, 0.0, -8.2 + float(i) * 4.7), i])
+	for i in 4:
+		spots.append([Vector3(-14.8, 0.0, -5.8 + float(i) * 5.1), i + 2])
+	for sp in spots:
+		_stall(sp[0], canopies[int(sp[1]) % canopies.size()], int(sp[1]))
+	# crates and sacks stacked between the rows
+	for p in [Vector3(-10.9, 0, -5.6), Vector3(-11.4, 0, 2.3), Vector3(-10.8, 0, 7.6), Vector3(-17.7, 0, 0.7), Vector3(-17.3, 0, 8.6), Vector3(-4.6, 0, -10.4)]:
+		_box(p + Vector3(0, 0.32, 0), Vector3(0.82, 0.64, 0.82), m_wall, false)
+		_box(p + Vector3(0.92, 0.28, 0.32), Vector3(0.7, 0.56, 0.7), m_wall, false)
+		_box(p + Vector3(0.18, 0.92, -0.12), Vector3(0.62, 0.5, 0.62), m_wall, false)
+	# pots along the foot of the wall and in the gaps
+	for z in [-9.5, -3.2, 3.4, 9.8]:
+		_cyl(Vector3(-20.2, 0.42, z), 0.34, 0.84, m_wall, false)
+		_cyl(Vector3(-19.4, 0.3, z + 0.7), 0.24, 0.6, m_wall, false)
+	# a rope line with cloth hung on it, along the market's back edge
+	for z in [-9.0, -1.0, 7.0]:
+		_box(Vector3(-19.0, 1.5, z), Vector3(0.1, 3.0, 0.1), m_dark, false)
+	var hang := [linen_red, linen_blue, linen, linen_red]
+	var hi := 0
+	for z in [-6.6, -3.4, 2.4, 5.6]:
+		_box(Vector3(-19.0, 2.05, z), Vector3(0.04, 0.62, 1.15), hang[hi % hang.size()], false)
+		hi += 1
 
 # the opening scene: the father standing before the throne, facing his son
 func _build_intro() -> void:
