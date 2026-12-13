@@ -161,9 +161,8 @@ func _setup_env() -> void:
 	var lite := _is_lite()
 	if lite:
 		# weak phones: no bloom, no AO, no sun shadows, a smaller 3D render, capped frame rate
-		get_viewport().scaling_3d_scale = 0.5 if Boot.prev_failed else 0.7
-		if bool(ProjectSettings.get_setting("narmer/force_lite", false)):
-			get_viewport().scaling_3d_scale = 0.5
+		get_viewport().scaling_3d_scale = 0.5
+		get_viewport().scaling_3d_scale = 0.5
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		Engine.max_fps = 30
 	var sky_mat := ProceduralSkyMaterial.new()

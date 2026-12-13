@@ -43,7 +43,10 @@ static func apply(world: Node3D, level: int) -> void:
 			# low: built for a 2 GB phone. Render fewer pixels, no dynamic shadows at all,
 			# no fire lights, no glow, no fog. Fog is the expensive one because it runs per pixel.
 			vp.msaa_3d = Viewport.MSAA_DISABLED
-			vp.scaling_3d_scale = 0.70
+			# half resolution: a quarter of the pixels the phone would otherwise fill. on a
+			# weak GPU that is worth more than a hundred draw calls, and a soft image that
+			# runs beats a sharp one that stutters
+			vp.scaling_3d_scale = 0.5
 			vp.use_taa = false
 			RenderingServer.directional_shadow_atlas_set_size(1024, true)
 			if sun != null:
