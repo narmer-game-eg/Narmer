@@ -69,6 +69,11 @@ func _shot(n: String) -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/story_%s.png" % n)
 
 func _test_driver() -> void:
+	if OS.get_environment("STORYTEST") == "tut":
+		await get_tree().create_timer(1.5).timeout
+		await _shot("tutorial_new")
+		get_tree().quit()
+		return
 	if OS.get_environment("STORYTEST") == "death":
 		# straight into the deathbed, to check the scene runs through to the handover
 		busy = true

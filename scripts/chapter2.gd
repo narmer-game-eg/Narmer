@@ -54,6 +54,15 @@ func _test_start() -> void:
 	hud = world.hud
 	player = world.player
 	await get_tree().create_timer(0.4).timeout
+	if OS.get_environment("CH2SHOTS") != "":
+		begin()
+		await get_tree().create_timer(2.0).timeout
+		await _shot("ch2_beat_a")
+		await get_tree().create_timer(4.5).timeout
+		await _shot("ch2_beat_b")
+		print("CH2 beats shot, objective=", hud.objective, " busy=", busy, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.01))
+		get_tree().quit()
+		return
 	begin()
 
 # --- the chapter itself -------------------------------------------------------
