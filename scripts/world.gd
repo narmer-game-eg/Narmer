@@ -658,7 +658,85 @@ func _blob(target: Node3D, radius: float, y_offset: float = 0.0) -> void:
 	mi.y_offset = y_offset
 	level.add_child(mi)
 
+const RIG_NPC_MODEL := {
+	"citizen": "res://assets/cast/vendor_lod-c3feeb4b.glb",
+	"foe": "res://assets/cast/guard_lod-72404fcc.glb",
+	"servant": "res://assets/cast/labourer_lod-f49d9e20.glb",
+	"lady": "res://assets/cast/noblewoman_lod-694316df.glb",
+	"official": "res://assets/cast/priest_lod-9da5eb83.glb",
+	"walker": "res://assets/cast/labourer_lod-f49d9e20.glb",
+}
+
+const RIG_NPC_SPOTS := [
+	[Vector3(-7.5, 0, 9.5), "citizen"],
+	[Vector3(8.0, 0, 10.5), "foe"],
+	[Vector3(-11.0, 0, 1.0), "servant"],
+	[Vector3(11.5, 0, -7.0), "citizen"],
+	[Vector3(-3.0, 0, 13.5), "lady"],
+	[Vector3(6.0, 0, -9.0), "foe"],
+	[Vector3(-4.6, 0, -30.0), "servant"],
+	[Vector3(4.6, 0, -37.0), "lady"],
+	[Vector3(-4.6, 0, -44.0), "citizen"],
+	[Vector3(4.6, 0, -51.0), "official"],
+	[Vector3(-2.0, 0, -26.0), "walker"],
+	[Vector3(2.4, 0, -34.0), "walker"],
+	[Vector3(-1.6, 0, -47.0), "walker"],
+	[Vector3(1.8, 0, -56.0), "walker"],
+]
+
+
+func _rig_look(i: int) -> Dictionary:
+	# a deterministic spread of height, build, tone, cloth and head size, so the street
+	# crowd is not one body repeated fourteen times
+	var h := 0.92 + 0.16 * fmod(float(i) * 0.37, 1.0)
+	var b := 0.88 + 0.22 * fmod(float(i) * 0.61, 1.0)
+	var tone := 0.74 + 0.42 * fmod(float(i) * 0.29, 1.0)
+	var cloths: Array[Color] = [
+		Color(1.0, 0.98, 0.94), Color(1.0, 0.92, 0.74), Color(0.92, 0.95, 1.06),
+		Color(1.0, 0.88, 0.74), Color(0.96, 0.92, 0.86),
+	]
+	var cloth: Color = cloths[i % 5]
+	return {"h": h, "b": b, "skin": Color(tone, tone * 0.95, tone * 0.90), "kilt": cloth, "head": 0.94 + 0.16 * fmod(float(i) * 0.53, 1.0)}
+
+
+func _build_rig_npcs() -> void:
+	var i := 0
+	for sp in RIG_NPC_SPOTS:
+		var pos: Vector3 = sp[0]
+		var kind := String(sp[1])
+		var packed: PackedScene = load(String(RIG_NPC_MODEL[kind]))
+		i += 1
+		if packed == null:
+			continue
+		var holder := Node3D.new()
+		holder.name = "RigNpc_%d_%s" % [i, kind]
+		holder.set_script(load("res://scripts/rig_walk.gd"))
+		level.add_child(holder)
+		var model: Node3D = packed.instantiate()
+		holder.add_child(model)
+		var gy := _ground_y(pos.x, pos.z)
+		holder.position = Vector3(pos.x, gy, pos.z)
+		holder.rotation_degrees = Vector3(0, atan2(pos.x, pos.z) * 180.0 / PI, 0)
+		var look := _rig_look(i)
+		holder.scale = Vector3(float(look["b"]), float(look["h"]), float(look["b"]))
+		holder.skin_tint = look["skin"]
+		holder.kilt_tint = look["kilt"]
+		holder.head_scale = float(look["head"])
+		var box := _cast_aabb(model)
+		model.position = Vector3(0, -box.position.y, 0)
+		if kind == "walker":
+			holder.pts = [
+				Vector3(pos.x, gy, pos.z - 5.0),
+				Vector3(pos.x, gy, pos.z + 5.0),
+			]
+			holder.speed = 0.8
+		npcs.append({"node": holder, "kind": "foe" if kind == "foe" else "civ"})
+
+
 func _build_npcs() -> void:
+	if true:
+		_build_rig_npcs()
+		return
 	# bystanders are the parent's painted cast, not the low-poly mannequins they used to be:
 	# the sheet's drawings stood on the leg rig, with a red-dyed kilt for the two soldiers.
 	# the six drawings carry fourteen people, which is what the sheet gives us.

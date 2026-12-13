@@ -14,6 +14,8 @@ var pause := 0.0
 var skin_tint := Color(1, 1, 1)
 var kilt_tint := Color(1, 1, 1)
 var head_scale := 1.0
+var tick := 0
+var tick_rate := 2
 
 var bound := false
 
@@ -144,8 +146,11 @@ func _process(delta: float) -> void:
 		_bind()
 		if sk == null:
 			return
+	tick += 1
+	if tick % tick_rate != 0:
+		return
 	if pts.size() < 2:
-		phase += delta * 1.1
+		phase += delta * 1.1 * float(tick_rate)
 		_idle(phase)
 		return
 	if pause > 0.0:
@@ -159,7 +164,7 @@ func _process(delta: float) -> void:
 		seg = (seg + 1) % pts.size()
 		return
 	var dir := flat.normalized()
-	var step: float = speed * delta
+	var step: float = speed * delta * float(tick_rate)
 	global_position += dir * step
 	rotation.y = atan2(dir.x, dir.z)
 	phase += step * stride
