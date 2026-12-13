@@ -97,6 +97,9 @@ func _ready() -> void:
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
+	elif mode == "npctest":
+		set_process(false)
+		_do_npctest2()
 	elif mode == "lamp":
 		set_process(false)
 		_do_lamp()
@@ -1966,3 +1969,321 @@ func _do_castwalk() -> void:
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("/downloads/shots/walk_%d.png" % n)
 	get_tree().quit()
+
+
+func _do_npctest() -> void:
+	# A real rig: his painted guard mesh, skinned onto a humanoid skeleton, so it
+	# bends and walks instead of swapping drawings.
+	var rig: Node3D = load("res://assets/hero/UAL1_Standard.glb").instantiate()
+	world.add_child(rig)
+	var skel: Skeleton3D = null
+	for c in rig.find_children("*", "Skeleton3D", true, false):
+		skel = c
+		break
+	var ap: AnimationPlayer = null
+	for c in rig.find_children("*", "AnimationPlayer", true, false):
+		ap = c
+		break
+	print("RIG skel=", skel, " bones=", skel.get_bone_count() if skel else -1, " ap=", ap)
+	var src: Node3D = load("res://assets/tripo/guard.glb").instantiate()
+	var smi: MeshInstance3D = null
+	for c in src.find_children("*", "MeshInstance3D", true, false):
+		smi = c
+		break
+	var arrays := smi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bb: AABB = smi.mesh.get_aabb()
+	var sy := 1.75 / bb.size.y
+	# bone segments in skeleton space
+	var nb := skel.get_bone_count()
+	var a: Array[Vector3] = []
+	var b: Array[Vector3] = []
+	for i in nb:
+		var o: Vector3 = skel.get_bone_global_rest(i).origin
+		var p: int = skel.get_bone_parent(i)
+		var po: Vector3 = skel.get_bone_global_rest(p).origin if p >= 0 else o
+		a.append(po)
+		b.append(o)
+	# the lowest bone is the root, keep it out of the weighting
+	var bones := PackedInt32Array()
+	var wts := PackedFloat32Array()
+	var root_i := skel.get_bone_parent(0)
+	for vi in verts.size():
+		var v := verts[vi]
+		v = Vector3(v.x * sy, (v.y - bb.position.y) * sy, v.z * sy)
+		var best := [1e9, 1e9]
+		var bi := [0, 0]
+		for i in nb:
+			if i == 0:
+				continue
+			var d := _seg_dist(v, a[i], b[i])
+			if d < best[0]:
+				best[1] = best[0]
+				bi[1] = bi[0]
+				best[0] = d
+				bi[0] = i
+			elif d < best[1]:
+				best[1] = d
+				bi[1] = i
+		var w0 := 1.0 / pow(best[0] + 0.01, 2.0)
+		var w1 := 1.0 / pow(best[1] + 0.01, 2.0)
+		var t := w0 / (w0 + w1)
+		for k in 4:
+			if k == 0:
+				bones.append(bi[0])
+				wts.append(t)
+			elif k == 1:
+				bones.append(bi[1])
+				wts.append(1.0 - t)
+			else:
+				bones.append(0)
+				wts.append(0.0)
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = wts
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var skin := Skin.new()
+	for i in nb:
+		skin.add_bind(i, skel.get_bone_global_rest(i).affine_inverse())
+	var body := MeshInstance3D.new()
+	body.mesh = am
+	body.skin = skin
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.92
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	body.material_override = mat
+	skel.add_child(body)
+	body.skeleton = NodePath("..")
+	rig.position = world.player.global_position + Vector3(2.4, 0, -1.6)
+	rig.rotation_degrees.y = 200.0
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	world.add_child(cam)
+	cam.current = true
+	var tgt: Vector3 = rig.position + Vector3(0, 0.95, 0)
+	for k in 40:
+		await get_tree().process_frame
+	if ap != null:
+		print("ANIMS ", ap.get_animation_list())
+	# front and side, standing
+	cam.position = tgt + Vector3(0, 0.25, 3.1)
+	cam.look_at(tgt)
+	for k in 8:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_front.png")
+	cam.position = tgt + Vector3(3.1, 0.25, 0.2)
+	cam.look_at(tgt)
+	for k in 8:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_side.png")
+	# walking, two moments of the same cycle
+	if ap != null:
+		var name := ""
+		for n in ap.get_animation_list():
+			if String(n).to_lower().contains("walk"):
+				name = n
+				break
+		if name != "":
+			ap.play(name)
+			ap.seek(0.15, true)
+			for k in 6:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_walk1.png")
+			ap.seek(0.55, true)
+			for k in 6:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_walk2.png")
+	print("NPCTEST done")
+	get_tree().quit()
+
+func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 0.000001:
+		return p.distance_to(a)
+	var t: float = clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+const NPC_MAP := {
+	"pelvis": "Hips", "spine_01": "Spine", "spine_02": "Spine", "spine_03": "Chest",
+	"neck_01": "Neck", "Head": "Head",
+	"clavicle_l": "Shoulder.L", "upperarm_l": "UpperArm.L", "lowerarm_l": "LowerArm.L", "hand_l": "Hand.L",
+	"clavicle_r": "Shoulder.R", "upperarm_r": "UpperArm.R", "lowerarm_r": "LowerArm.R", "hand_r": "Hand.R",
+	"thigh_l": "UpperLeg.L", "calf_l": "LowerLeg.L", "foot_l": "Foot.L", "ball_l": "Toes.L",
+	"thigh_r": "UpperLeg.R", "calf_r": "LowerLeg.R", "foot_r": "Foot.R", "ball_r": "Toes.R",
+}
+
+func _pose_aim(gsk: Skeleton3D, bone: String, dir: Vector3) -> void:
+	world._aim_bone(gsk, bone, dir)
+	gsk.force_update_all_bone_transforms()
+
+
+func _pose_stand2(gsk: Skeleton3D) -> void:
+	_reset_rig(gsk)
+	_pose_aim(gsk, "UpperArm.L", Vector3(0.17, -0.98, 0.04))
+	_pose_aim(gsk, "UpperArm.R", Vector3(-0.17, -0.98, 0.04))
+	_pose_aim(gsk, "LowerArm.L", Vector3(0.10, -0.97, 0.10))
+	_pose_aim(gsk, "LowerArm.R", Vector3(-0.10, -0.97, 0.10))
+	_pose_aim(gsk, "UpperLeg.L", Vector3(0.04, -0.99, 0.0))
+	_pose_aim(gsk, "UpperLeg.R", Vector3(-0.04, -0.99, 0.0))
+	_pose_aim(gsk, "LowerLeg.L", Vector3(0.0, -0.99, 0.02))
+	_pose_aim(gsk, "LowerLeg.R", Vector3(0.0, -0.99, 0.02))
+
+
+func _pose_walk2(gsk: Skeleton3D, ph: float) -> void:
+	_reset_rig(gsk)
+	var sw: float = sin(ph)
+	var cw: float = cos(ph)
+	var a: float = 0.42 * sw
+	_pose_aim(gsk, "UpperLeg.L", Vector3(0.04, -cos(a), sin(a)))
+	_pose_aim(gsk, "UpperLeg.R", Vector3(-0.04, -cos(a), -sin(a)))
+	var bl: float = max(0.0, -sw) * 0.9 + 0.05
+	var br: float = max(0.0, sw) * 0.9 + 0.05
+	_pose_aim(gsk, "LowerLeg.L", Vector3(0.0, -cos(bl), -sin(bl)))
+	_pose_aim(gsk, "LowerLeg.R", Vector3(0.0, -cos(br), -sin(br)))
+	_pose_aim(gsk, "UpperArm.L", Vector3(0.17, -0.95, -0.28 * sw))
+	_pose_aim(gsk, "UpperArm.R", Vector3(-0.17, -0.95, 0.28 * sw))
+	_pose_aim(gsk, "LowerArm.L", Vector3(0.10, -0.95, -0.20 * sw))
+	_pose_aim(gsk, "LowerArm.R", Vector3(-0.10, -0.95, 0.20 * sw))
+	_pose_aim(gsk, "Spine", Vector3(0.0, 1.0, 0.06))
+	_pose_aim(gsk, "Chest", Vector3(0.0, 1.0, 0.04))
+
+
+func _do_npctest2() -> void:
+	# A real rigged NPC: his own guard model driven by its own 22-bone skeleton, posed
+	# and walked by aiming joints, so it moves with a rig instead of swapping drawings.
+	for k in 20:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	for n in world.find_children("*", "Node3D", true, false):
+		var f: String = n.name
+		if f.begins_with("Cast_") or f.begins_with("cast_"):
+			n.visible = false
+	var guard: Node3D = load("res://assets/cast/guard_lod-72404fcc.glb").instantiate()
+	world.add_child(guard)
+	var gsk: Skeleton3D = null
+	for c in guard.find_children("*", "Skeleton3D", true, false):
+		gsk = c
+		break
+	print("NPC guard bones=", gsk.get_bone_count())
+	_base_rot.clear()
+	for i in gsk.get_bone_count():
+		_base_rot[i] = gsk.get_bone_pose_rotation(i)
+	var spot := Vector3(0.0, world._ground_y(0.0, 10.5), 10.5)
+	guard.global_position = spot
+	guard.rotation_degrees.y = 0.0
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var tgt: Vector3 = spot + Vector3(0, 1.0, 0)
+	for k in 6:
+		await get_tree().process_frame
+	# untouched rig, as it comes out of the file
+	cam.global_position = spot + Vector3(0.0, 1.15, 4.6)
+	cam.look_at(tgt, Vector3.UP)
+	cam.current = true
+	for k in 8:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_rest.png")
+	_reset_rig(gsk)
+	for k in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_reset.png")
+	_pose_stand2(gsk)
+	for k in 8:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_front.png")
+	cam.global_position = spot + Vector3(4.6, 1.15, 0.0)
+	cam.look_at(tgt, Vector3.UP)
+	cam.current = true
+	for k in 8:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_side.png")
+	cam.global_position = spot + Vector3(3.4, 1.15, 3.4)
+	cam.look_at(tgt, Vector3.UP)
+	cam.current = true
+	for k in 8:
+		await get_tree().process_frame
+	for step in 3:
+		_pose_walk2(gsk, TAU * (0.12 + 0.33 * float(step)))
+		for k in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/npc_walk%d.png" % (step + 1))
+	print("NPCTEST2 done")
+	get_tree().quit()
+
+
+func _apply_retarget(gsk: Skeleton3D, usk: Skeleton3D, pairs: Array) -> void:
+	for p in pairs:
+		var ub: int = p[0]
+		var gi: int = p[1]
+		var u_rest: Quaternion = p[2]
+		var g_rest: Quaternion = p[3]
+		var u_now: Quaternion = usk.get_bone_pose_rotation(ub)
+		var delta: Quaternion = u_rest.inverse() * u_now
+		gsk.set_bone_pose_rotation(gi, g_rest * delta)
+
+
+func _rot(gsk: Skeleton3D, bone: String, x: float, y: float, z: float) -> void:
+	var i: int = gsk.find_bone(bone)
+	if i < 0:
+		return
+	gsk.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(x, y, z)))
+
+var _base_rot := {}
+
+func _reset_rig(gsk: Skeleton3D) -> void:
+	# back to the pose the file ships with: that is this rig's rest, identity is not
+	for i in gsk.get_bone_count():
+		if _base_rot.has(i):
+			gsk.set_bone_pose_rotation(i, _base_rot[i])
+	gsk.force_update_all_bone_transforms()
+
+func _pose_stand(gsk: Skeleton3D) -> void:
+	_reset_rig(gsk)
+	_rot(gsk, "UpperArm.L", 0.0, 0.0, 0.0)
+	_rot(gsk, "UpperArm.R", 0.0, 0.0, 0.0)
+	_rot(gsk, "LowerArm.L", 0.0, 0.0, 0.0)
+	_rot(gsk, "LowerArm.R", 0.0, 0.0, 0.0)
+	_rot(gsk, "UpperLeg.L", 0.0, 0.0, 0.0)
+	_rot(gsk, "UpperLeg.R", 0.0, 0.0, 0.0)
+	_rot(gsk, "LowerLeg.L", 0.0, 0.0, 0.0)
+	_rot(gsk, "LowerLeg.R", 0.0, 0.0, 0.0)
+	_rot(gsk, "Hips", 0.0, 0.0, 0.0)
+	_rot(gsk, "Chest", 0.0, 0.0, 0.0)
+	_rot(gsk, "Spine", 0.0, 0.0, 0.0)
+
+func _pose_walk(gsk: Skeleton3D, ph: float) -> void:
+	# a walk cycle written straight onto his guard's own skeleton
+	_reset_rig(gsk)
+	var sw := sin(ph)
+	_rot(gsk, "Hips", 0.02, 0.10 * sw, 0.0)
+	_rot(gsk, "Spine", 0.02, -0.05 * sw, 0.0)
+	_rot(gsk, "Chest", 0.0, -0.09 * sw, 0.0)
+	_rot(gsk, "UpperLeg.L", 0.55 * sw, 0.0, 0.0)
+	_rot(gsk, "UpperLeg.R", -0.55 * sw, 0.0, 0.0)
+	_rot(gsk, "LowerLeg.L", -maxf(0.0, 0.85 * sin(ph + 1.4)), 0.0, 0.0)
+	_rot(gsk, "LowerLeg.R", -maxf(0.0, 0.85 * sin(ph + 1.4 + PI)), 0.0, 0.0)
+	_rot(gsk, "Foot.L", 0.20 * sw, 0.0, 0.0)
+	_rot(gsk, "Foot.R", -0.20 * sw, 0.0, 0.0)
+	_rot(gsk, "UpperArm.L", -0.40 * sw, 0.0, 0.0)
+	_rot(gsk, "UpperArm.R", 0.40 * sw, 0.0, 0.0)
+	_rot(gsk, "LowerArm.L", -0.25 - 0.15 * maxf(0.0, -sw), 0.0, 0.0)
+	_rot(gsk, "LowerArm.R", -0.25 - 0.15 * maxf(0.0, sw), 0.0, 0.0)
+
