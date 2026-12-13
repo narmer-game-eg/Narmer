@@ -12,7 +12,7 @@ var shown_prev := ""
 var prev_failed := false
 
 func _ready() -> void:
-	if OS.get_environment("STORYTEST") != "" or OS.get_environment("CAPTURE") != "":
+	if OS.get_environment("STORYTEST") != "" or OS.get_environment("CAPTURE") != "" or OS.get_environment("CH2TEST") != "" or OS.get_environment("CH2SHOT") != "":
 		return
 	layer = 200
 	t0 = Time.get_ticks_msec()
