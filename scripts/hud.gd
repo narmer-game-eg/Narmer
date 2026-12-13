@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(root)
 	root.draw.connect(_on_draw)
 	title = Label.new()
-	title.text = "نعرمر — الفصل الأول"
+	title.text = "نعرم — الفصل الأول"
 	title.add_theme_font_override("font", font)
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.98, 0.93, 0.82))
@@ -378,7 +378,7 @@ func _draw_title_card() -> void:
 	if font == null:
 		return
 	var cy: float = s.y * 0.42
-	root.draw_string(font, Vector2(0, cy), "نعرمر", HORIZONTAL_ALIGNMENT_CENTER, s.x, 104, Color(0.93, 0.80, 0.46, a))
+	root.draw_string(font, Vector2(0, cy), "نعرم", HORIZONTAL_ALIGNMENT_CENTER, s.x, 104, Color(0.93, 0.80, 0.46, a))
 	root.draw_string(font, Vector2(0, cy + 72.0), "الفصل الأول", HORIZONTAL_ALIGNMENT_CENTER, s.x, 42, Color(0.97, 0.93, 0.84, a))
 	root.draw_line(Vector2(s.x * 0.5 - 140.0, cy + 96.0), Vector2(s.x * 0.5 + 140.0, cy + 96.0), Color(0.90, 0.80, 0.56, 0.75 * a), 2.0)
 

@@ -127,7 +127,7 @@ func _build() -> void:
 	emblem.draw.connect(_draw_emblem.bind(emblem))
 	col.add_child(emblem)
 
-	var t := _label("نعرمر", 74, GOLD)
+	var t := _label("نعرم", 74, GOLD)
 	col.add_child(t)
 	var sub := _label("الفصل الأول — توحيد القطرين", 24, CREAM)
 	col.add_child(sub)
@@ -147,7 +147,7 @@ func _build() -> void:
 	b_quit.pressed.connect(_on_quit)
 	col.add_child(b_quit)
 
-	var foot := _label("النسخة ١٫٠  •  قصة الملك نعرمر", 18, Color(0.62, 0.60, 0.52))
+	var foot := _label("النسخة ١٫٠  •  قصة الملك نعرم", 18, Color(0.62, 0.60, 0.52))
 	foot.anchor_left = 0.0
 	foot.anchor_right = 1.0
 	foot.anchor_top = 1.0

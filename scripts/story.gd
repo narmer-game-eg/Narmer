@@ -34,11 +34,11 @@ func _narrate(i: int) -> void:
 const DOOR := Vector3(3.6, 4.8, 0.0)
 
 const LINES := [
-	["الأب", ["نعرمر... اقترب. الجسد يفنى، لكن الحلم لا يموت إلا إذا تخلى عنه صاحبه."], 0.0],
-	["نعرمر", ["أنت عمود الجنوب يا أبي، لن تنكسر."], 0.0],
+	["الأب", ["نعرم... اقترب. الجسد يفنى، لكن الحلم لا يموت إلا إذا تخلى عنه صاحبه."], 0.0],
+	["نعرم", ["أنت عمود الجنوب يا أبي، لن تنكسر."], 0.0],
 	["الأب", ["الجنوب وحده لا يكفي... انظر إلى النيل، إنه يبدأ من عندنا وينتهي في الشمال، فلماذا ينقسم شعبه؟",
 		"حلمتُ طوال عمري أن أجمع التاج الأبيض والأحمر على رأس واحدة... تحت اسم واحد وراية واحدة. لا تترك أخي في الشمال فريسة للطغاة. أعدني يا بني..."], 0.42],
-	["نعرمر", ["أقسم لك يا أبي، لن يهدأ لي بال حتى أرى هذه الأرض وطناً واحداً، مهما كلفني الأمر."], 0.0],
+	["نعرم", ["أقسم لك يا أبي، لن يهدأ لي بال حتى أرى هذه الأرض وطناً واحداً، مهما كلفني الأمر."], 0.0],
 ]
 
 func _ready() -> void:
@@ -69,6 +69,15 @@ func _shot(n: String) -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/story_%s.png" % n)
 
 func _test_driver() -> void:
+	if OS.get_environment("STORYTEST") == "death":
+		# straight into the deathbed, to check the scene runs through to the handover
+		busy = true
+		Engine.time_scale = float(OS.get_environment("TS")) if OS.get_environment("TS") != "" else 6.0
+		await get_tree().create_timer(0.5).timeout
+		await _deathbed()
+		print("LOOP step=", step, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.01))
+		get_tree().quit()
+		return
 	if OS.get_environment("STORYTEST") == "corona":
 		busy = true
 		cam = Camera3D.new()
@@ -102,7 +111,7 @@ func _test_driver() -> void:
 	get_tree().quit()
 
 func _txt_move() -> String:
-	return "حرّك نعرمر: اسحب العصا الأيسر" if hud.touch_ui else "حرّك نعرمر: مفاتيح W A S D"
+	return "حرّك نعرم: اسحب العصا الأيسر" if hud.touch_ui else "حرّك نعرم: مفاتيح W A S D"
 
 func _set_obj(i: int) -> void:
 	step = i
@@ -197,6 +206,10 @@ func _fade(to: float, secs: float) -> void:
 	hud.fade = to
 	hud.root.queue_redraw()
 
+func _mark(m: String) -> void:
+	if OS.get_environment("STORYTEST") != "":
+		print("MARK ", m, " t=", snappedf(Time.get_ticks_msec() / 1000.0, 0.01))
+
 func _deathbed() -> void:
 	Boot.mark("story: deathbed start")
 	voice = AudioStreamPlayer.new()
@@ -206,6 +219,7 @@ func _deathbed() -> void:
 	player.s_dir = Vector2.ZERO
 	player.s_sprint = false
 	await _fade(1.0, 0.8)
+	_mark("DB1 faded in")
 	hud.cinematic = true
 	hud.objective = ""
 	# Narmer at the bedside, on the door side of the bed
@@ -225,6 +239,7 @@ func _deathbed() -> void:
 	cam.look_at(look, Vector3.UP)
 	cam.current = true
 	await _fade(0.0, 0.8)
+	_mark("DB2 camera up")
 	var total := 0.0
 	await _narrate(2)
 	await _narrate(3)
@@ -232,6 +247,8 @@ func _deathbed() -> void:
 		var st = load("res://assets/audio/line%d.wav" % (LINES.find(L) + 1))
 		_say_cam(cam, ca, cb, look)
 		await _say(L[0], L[1], L[2], st)
+		_mark("DB line %d done" % (LINES.find(L) + 1))
+	_mark("DB lines done")
 	Boot.mark("story: lines done")
 	hud.clear_line()
 	# the father dies: the lamp sinks
@@ -244,9 +261,12 @@ func _deathbed() -> void:
 	for l in lamps:
 		tw.parallel().tween_property(l, "light_energy", 0.05, 2.6)
 	await get_tree().create_timer(3.4).timeout
+	_mark("DB father dead")
 	hud.clear_line()
 	await _fade(1.0, 1.2)
+	_mark("DB faded out")
 	await _coronation()
+	_mark("DB coronation returned")
 
 var _drift: Array = []
 func _say_cam(c: Camera3D, a: Vector3, b: Vector3, look: Vector3) -> void:
@@ -286,7 +306,7 @@ func _coronation() -> void:
 	cam2.look_at(Vector3(0, 2.6, -17.0), Vector3.UP)
 	cam2.fov = 44.0
 	await _fade(0.0, 1.0)
-	hud.caption = "(يتوج نعرمر ملكاً للجنوب)"
+	hud.caption = "(يتوج نعرم ملكاً للجنوب)"
 	_evshot("crown_a", 0.5)
 	_evshot("crown_b", 5.0)
 	hud.root.queue_redraw()

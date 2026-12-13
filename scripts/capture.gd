@@ -599,7 +599,7 @@ func _teaser(delta: float) -> void:
 			_cam2.look_at(Vector3(0.55, 1.26, -10.50), Vector3.UP)
 			_cam2.current = true
 			if hud != null:
-				hud.show_line("الأب", "يا نعرمر، القطران صارا أرضاً واحدة، لكنهما ما زالا شطرين: تاج في الشمال، وتاج في الجنوب.")
+				hud.show_line("الأب", "يا نعرم، القطران صارا أرضاً واحدة، لكنهما ما زالا شطرين: تاج في الشمال، وتاج في الجنوب.")
 		if _cam2 != null:
 			var k: float = clampf((t - 2.0) / 3.6, 0.0, 1.0)
 			_cam2.global_position = Vector3(5.05, 1.62, -10.50).lerp(Vector3(4.30, 1.52, -10.36), k)

@@ -1,7 +1,7 @@
 extends Node
 # Chapter 2 of the PDF: "الفصل الثاني: لعبة الظلال (التخطيط الاستراتيجي)".
 #
-# From the PDF, word for word: the four dialogue lines between نعرمر and حور-م-حب, and the
+# From the PDF, word for word: the four dialogue lines between نعرم and حور-م-حب, and the
 # situation the Events line gives (the army is reviewed, the adviser stops the march north,
 # a first training mission on stealth inside a friendly camp to win a merchant passage permit).
 #
@@ -33,10 +33,10 @@ const ENTRY := Vector3(7.5, 0.0, 8.5)
 const CHEST := Vector3(15.8, 0.0, 8.0)
 
 const LINES := [
-	["نعرمر", ["الجنود يطالبون بالزحف نحو الدلتا اليوم يا حور-م-حب."], 0.0],
+	["نعرم", ["الجنود يطالبون بالزحف نحو الدلتا اليوم يا حور-م-حب."], 0.0],
 	["حور-م-حب", ["والزحف اليوم يعني الانتحار يا مولاي. حصون الشمال مبنية على المياه والمستنقعات، وجيشهم محمي بالمرتزقة.",
 		"والدك حاول بالسيف وفشل. إذا أردت عرش الشمال، فعليك أن تهدمه من الداخل أولاً."], 0.57],
-	["نعرمر", ["وكيف يهدم الملك عرشاً دون جيشه؟"], 0.0],
+	["نعرم", ["وكيف يهدم الملك عرشاً دون جيشه؟"], 0.0],
 	["حور-م-حب", ["بأن يخلع تاجه، ويرتدي ثياب العامة. اذهب إلى مدينة (بوتو) الحدودية.",
 		"هناك رجل يُدعى (تيتي) يبيع الأسرار للتجار. اعرف منه من يحكم الشمال حقاً، ومن يكره الملك في الخفاء."], 0.4],
 ]
@@ -68,7 +68,7 @@ func _review() -> void:
 	busy = true
 	hud = world.hud
 	player = world.player
-	hud.title.text = "نعرمر — الفصل الثاني"
+	hud.title.text = "نعرم — الفصل الثاني"
 	hud.objective = "استعراض الجيش"
 	hud.root.queue_redraw()
 	voice = AudioStreamPlayer.new()
@@ -105,7 +105,7 @@ func _review() -> void:
 	# the four lines, cut between the two men as they speak
 	var i := 0
 	for L in LINES:
-		if L[0] == "نعرمر":
+		if L[0] == "نعرم":
 			_cam(Vector3(-11.9, 2.05, 8.9), Vector3(-11.9, 1.52, 4.4), 42.0)
 		else:
 			_cam(Vector3(-11.9, 2.00, 0.3), Vector3(-11.9, 1.52, 4.6), 42.0)

@@ -1,14 +1,14 @@
 extends Node
 # Chapter 3 of the PDF: "الفصل الثالث: عيون في الأسواق (التحقيق الأول)".
 #
-# From the PDF, word for word: the five dialogue lines between تيتي and نعرمر, and the
+# From the PDF, word for word: the five dialogue lines between تيتي and نعرم, and the
 # situation the Events line gives (Narmer reaches بوتو in disguise, works through the
 # crowded town, steals a gold pouch from a corrupt tax collector to pay تيتي for what
 # he knows).
 #
 # INVENTED, because the PDF gives no scene for it: the market layout, the stalls, the tax
 # collector himself, the pouch, the approach, the objectives, the camera angles and the
-# order the beats play in. The PDF's own words are only: "يصل نعرمر متنكراً إلى مدينة
+# order the beats play in. The PDF's own words are only: "يصل نعرم متنكراً إلى مدينة
 # (بوتو) المزدحمة. يقوم اللاعب يتسلل المعابد لاستطلاع المنطقة، ويتصنت على الحراس، ويسرق
 # كيس ذهب من جاني ضرائب فاسد ليدفع ثمن المعلومات للمخبر (تيتي)."
 
@@ -34,10 +34,10 @@ const TETI := Vector3(-6.2, 0.0, -52.4)
 
 const LINES := [
 	["تيتي", ["ثيابك ثياب تاجر، لكن وقفتك وقفة محارب لم ينحنِ لأحد من قبل. ماذا تريد من (تيتي)؟"], 0.0],
-	["نعرمر", ["أريد معرفة نقاط ضعف ملك الشمال."], 0.0],
+	["نعرم", ["أريد معرفة نقاط ضعف ملك الشمال."], 0.0],
 	["تيتي", ["الملك (واضجيت-رع) جبان، لكنه يختبئ خلف ثلاثة دروع: الأول هو (سيخم) قائد المرتزقة الذي يحمي الحدود،",
 		"والثاني هو كبير كهنة (خوفو-نخت) الذي يجمع له الذهب، والثالث هو قائد جيشه (با-سر)."], 0.45],
-	["نعرمر", ["وأي هذه الدروع به شرح؟"], 0.0],
+	["نعرم", ["وأي هذه الدروع به شرح؟"], 0.0],
 	["تيتي", ["(سيخم) يحب الذهب أكثر من الملك، لكنه لا يثق بأحد. اذهب إلى ميناء النهر الليلة.",
 		"ستجد شحنة أسلحة سرية قادمة له. اعترضها، وستعرف كيف تكسر أول درع للملك."], 0.5],
 ]
@@ -66,7 +66,7 @@ func begin() -> void:
 	player = world.player
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
-	hud.title.text = "نعرمر — الفصل الثالث"
+	hud.title.text = "نعرم — الفصل الثالث"
 	await _fade(1.0, 0.6)
 	# he reaches Buto in disguise: a trader's clothes, not the king's
 	player.set_disguised(true)

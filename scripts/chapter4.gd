@@ -2,9 +2,9 @@ extends Node
 # Chapter 4 of the PDF: "الفصل الرابع: قطع الإمدادات (اغتيال قائد المرتزقة)".
 #
 # From the PDF, word for word, the three lines spoken in this chapter (the last words of
-# (سيخم) and نعرمر's one answer), and the situation its Events line gives:
-# "يتسلل نعرمر ليلاً إلى ميناء النهر، يحرق سفن الإمداد، ويستجوب أحد قادة المرتزقة ليعرف
-# مكان اختباء (سيخم) في حصن المستنقعات. يخطط نعرمر لاغتياله بصمت ليفقد ملك الشمال خط
+# (سيخم) and نعرم's one answer), and the situation its Events line gives:
+# "يتسلل نعرم ليلاً إلى ميناء النهر، يحرق سفن الإمداد، ويستجوب أحد قادة المرتزقة ليعرف
+# مكان اختباء (سيخم) في حصن المستنقعات. يخطط نعرم لاغتياله بصمت ليفقد ملك الشمال خط
 # دفاعه الأول."
 #
 # INVENTED, because the PDF gives no scene for it: the harbour layout, the quay, the three
@@ -47,7 +47,7 @@ const SHIP_Z := 11.5
 
 const LINES := [
 	["سيخم (مصدوماً)", ["من أنت؟ لم ترسلني الملك إلى هنا ليموت رجالي في الظلام!"], 0.0],
-	["نعرمر", ["أنا نهاية المرتزقة في هذه الأرض، أخبرني، لمن كان يُرسل هذا الذهب؟"], 0.0],
+	["نعرم", ["أنا نهاية المرتزقة في هذه الأرض، أخبرني، لمن كان يُرسل هذا الذهب؟"], 0.0],
 	["سيخم (يسعل دماً)", ["إلى... كبير الكهنة (خوفو-نخت)... إنه يشتري ولاء القبائل به... لن تصل إلى الملك... ما دام الكاهن حياً..."], 0.55],
 ]
 
@@ -233,7 +233,7 @@ func begin() -> void:
 	player = world.player
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
-	hud.title.text = "نعرمر — الفصل الرابع"
+	hud.title.text = "نعرم — الفصل الرابع"
 	_night()
 	await _fade(1.0, 0.6)
 	player.set_disguised(true)
@@ -760,7 +760,7 @@ func _last_words() -> void:
 	await _fade(0.0, 0.7)
 	await _wait(1.2)
 	for L in LINES:
-		if L[0] == "نعرمر":
+		if L[0] == "نعرم":
 			var pp: Vector3 = player.position
 			_cam(pp + Vector3(1.7, 1.75, -2.2), Vector3(FORT.x - 1.5, gy + 0.95, FORT.z + 2.0), 36.0)
 		else:
