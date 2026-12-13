@@ -3,6 +3,16 @@ extends RefCounted
 # One place that decides what "low / medium / high" actually means, so the menu, the
 # performance probe and any future in-game toggle all change the same things.
 
+static func _blobs(world: Node3D, level: int) -> void:
+	# the soft contact shadows under props are their own meshes, one draw call each. on the
+	# phone level the sun casts no shadow at all, so they buy nothing and go.
+	var on := level > 0
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var sc = n.get_script()
+		if sc != null and String(sc.resource_path).ends_with("blob.gd"):
+			(n as MeshInstance3D).visible = on
+
+
 static func _crowd(world: Node3D, level: int) -> void:
 	# the crowd is the biggest lever on a 2 GB phone: cap the skinned characters and let
 	# the rest stand in as painted quads
@@ -24,6 +34,7 @@ static func _lights(world: Node3D, on: bool) -> void:
 
 static func apply(world: Node3D, level: int) -> void:
 	_crowd(world, level)
+	_blobs(world, level)
 	var vp := world.get_viewport()
 	var env := _env(world)
 	var sun: DirectionalLight3D = world.get("sun")

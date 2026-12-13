@@ -65,6 +65,8 @@ func _ready() -> void:
 	_build_map_data()
 	_build_deathbed()
 	Boot.mark("_build_deathbed done")
+	var b: Dictionary = load("res://scripts/batch.gd").batch(level)
+	print("BATCH batches=", b["batches"], " hidden=", b["hidden"], " groups=", b["groups"])
 	_spawn_player()
 	Boot.mark("_spawn_player done")
 	_setup_hud()
@@ -764,6 +766,8 @@ func _build_rig_npcs() -> void:
 		holder.head_scale = float(look["head"])
 		if kind == "lady":
 			holder.hem_lift = 0.34
+		elif kind == "citizen":
+			holder.hem_lift = 0.28
 		var box := _cast_aabb(model)
 		model.position = Vector3(0, -box.position.y, 0)
 		if kind == "walker":
@@ -984,7 +988,7 @@ const RIG_CAST_LOOK := {
 	"official": {"h": 0.97, "b": 0.93, "skin": Color(1.18, 1.10, 1.02), "kilt": Color(1.0, 0.92, 0.72), "head": 1.06},
 	"lady": {"h": 0.90, "b": 0.92, "skin": Color(1.10, 1.02, 0.98), "kilt": Color(0.90, 0.94, 1.08), "head": 0.94, "lift": 0.34},
 	"servant": {"h": 0.94, "b": 0.86, "skin": Color(0.72, 0.64, 0.58), "kilt": Color(0.94, 0.90, 0.84), "head": 0.98},
-	"citizen": {"h": 1.03, "b": 1.12, "skin": Color(1.06, 0.99, 0.94), "kilt": Color(1.0, 0.86, 0.70), "head": 1.10},
+	"citizen": {"h": 1.03, "b": 1.12, "skin": Color(1.06, 0.99, 0.94), "kilt": Color(1.0, 0.86, 0.70), "head": 1.10, "lift": 0.28},
 }
 
 
