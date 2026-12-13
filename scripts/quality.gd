@@ -3,6 +3,13 @@ extends RefCounted
 # One place that decides what "low / medium / high" actually means, so the menu, the
 # performance probe and any future in-game toggle all change the same things.
 
+static func _crowd(world: Node3D, level: int) -> void:
+	# the crowd is the biggest lever on a 2 GB phone: cap the skinned characters and let
+	# the rest stand in as painted quads
+	if world.has_method("apply_crowd_budget"):
+		world.apply_crowd_budget(level)
+
+
 static func _env(world: Node3D) -> Environment:
 	for c in world.get_children():
 		if c is WorldEnvironment:
@@ -16,6 +23,7 @@ static func _lights(world: Node3D, on: bool) -> void:
 		(n as SpotLight3D).visible = on
 
 static func apply(world: Node3D, level: int) -> void:
+	_crowd(world, level)
 	var vp := world.get_viewport()
 	var env := _env(world)
 	var sun: DirectionalLight3D = world.get("sun")

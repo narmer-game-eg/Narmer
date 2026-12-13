@@ -100,6 +100,9 @@ func _ready() -> void:
 	elif mode == "kiltinfo":
 		set_process(false)
 		_do_kiltinfo()
+	elif mode == "walkclip":
+		set_process(false)
+		_do_walkclip()
 	elif mode == "ch1clip":
 		set_process(false)
 		_do_ch1clip()
@@ -2227,6 +2230,24 @@ func _do_kiltinfo() -> void:
 					var nm: String = sk.get_bone_name(idx) if sk != null and idx < sk.get_bone_count() else str(idx)
 					line += "%s:%.2f " % [nm, wts[bi * 4 + k]]
 				print(line, "]")
+	get_tree().quit()
+
+
+func _do_walkclip() -> void:
+	# three seconds of the walking guard crossing the court, close, to judge foot contact
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(0.0, 1.5, 1.2)
+	cam.look_at(Vector3(0.0, 0.95, 6.0), Vector3.UP)
+	if world.hud != null:
+		world.hud.visible = false
+	for i in 90:
+		cam.current = true
+		await get_tree().process_frame
+	print("WALKCLIP done")
 	get_tree().quit()
 
 

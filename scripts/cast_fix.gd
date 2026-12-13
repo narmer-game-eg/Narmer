@@ -10,7 +10,7 @@ const LEG_MAX := 0.55
 const FLARE := 0.13
 
 
-static func fix(model: Node3D) -> void:
+static func fix(model: Node3D, lift: float = 0.0) -> void:
 	var sk: Skeleton3D = null
 	for c in model.find_children("*", "Skeleton3D", true, false):
 		sk = c
@@ -57,7 +57,13 @@ static func fix(model: Node3D) -> void:
 					# widen the hem across the body only: scaling depth too made the back
 					# of the kilt stand out like a bustle
 					var f: float = 1.0 + FLARE * t * t
-					verts[vi] = Vector3(v.x * f, v.y, v.z)
+					# an ankle-length dress on this rig reads as a tube with arms coming out
+					# of it, so those models get their hem raised toward the knee
+					var y: float = v.y
+					if lift > 0.0:
+						y = KILT_TOP - (KILT_TOP - v.y) * (1.0 - lift)
+						f = 1.0 + (FLARE * 0.5) * t * t
+					verts[vi] = Vector3(v.x * f, y, v.z)
 				arr[Mesh.ARRAY_VERTEX] = verts
 				arr[Mesh.ARRAY_BONES] = bones
 				arr[Mesh.ARRAY_WEIGHTS] = wts

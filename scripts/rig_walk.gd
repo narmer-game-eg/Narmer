@@ -7,7 +7,7 @@ var base := {}
 var hand_rest := {}
 var phase := 0.0
 var speed := 0.9
-var stride := 3.1
+var stride := 6.2
 var pts: Array = []
 var seg := 0
 var pause := 0.0
@@ -16,6 +16,7 @@ var kilt_tint := Color(1, 1, 1)
 var head_scale := 1.0
 var tick := 0
 var tick_rate := 2
+var hem_lift := 0.0
 
 var bound := false
 
@@ -29,7 +30,7 @@ func _bind() -> void:
 		break
 	if get_child_count() > 0:
 		var model: Node3D = get_child(0)
-		load("res://scripts/cast_fix.gd").fix(model)
+		load("res://scripts/cast_fix.gd").fix(model, hem_lift)
 		_tint(model)
 	if sk != null:
 		for i in sk.get_bone_count():
@@ -100,7 +101,7 @@ func _reset() -> void:
 
 func _pose(ph: float, moving: float) -> void:
 	_reset()
-	var a: float = 0.24 * sin(ph) * moving
+	var a: float = 0.30 * sin(ph) * moving
 	var sw: float = sin(ph) * moving
 	_aim("UpperLeg.L", Vector3(0.04, -cos(a), sin(a)))
 	_aim("UpperLeg.R", Vector3(-0.04, -cos(a), -sin(a)))

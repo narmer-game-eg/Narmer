@@ -658,6 +658,13 @@ func _blob(target: Node3D, radius: float, y_offset: float = 0.0) -> void:
 	mi.y_offset = y_offset
 	level.add_child(mi)
 
+var rig_crowd: Array = []
+
+const RIG_NPC_SPRITE := {
+	"citizen": "citizen", "foe": "guard", "servant": "servant",
+	"lady": "lady", "official": "official", "walker": "citizen",
+}
+
 const RIG_NPC_MODEL := {
 	"citizen": "res://assets/cast/vendor_lod-c3feeb4b.glb",
 	"foe": "res://assets/cast/guard_lod-72404fcc.glb",
@@ -699,6 +706,39 @@ func _rig_look(i: int) -> Dictionary:
 	return {"h": h, "b": b, "skin": Color(tone, tone * 0.95, tone * 0.90), "kilt": cloth, "head": 0.94 + 0.16 * fmod(float(i) * 0.53, 1.0)}
 
 
+func apply_crowd_budget(level: int) -> void:
+	# a hard ceiling on how many skinned characters are drawn at once. the rest of the
+	# crowd keeps its place as a painted stand-in, so the street still reads as busy.
+	var budget := 21
+	match level:
+		0:
+			budget = 6
+		1:
+			budget = 12
+		_:
+			budget = 21
+	var p: Vector3 = player.global_position if player != null else Vector3.ZERO
+	var ranked := []
+	for e in rig_crowd:
+		var n: Node3D = e["node"]
+		if n == null or not is_instance_valid(n):
+			continue
+		ranked.append([n.global_position.distance_to(p), e])
+	ranked.sort_custom(func(a, b): return a[0] < b[0])
+	var on := 0
+	for r in ranked:
+		var e: Dictionary = r[1]
+		var rigged: bool = on < budget
+		(e["node"] as Node3D).visible = rigged
+		(e["node"] as Node3D).process_mode = Node.PROCESS_MODE_INHERIT if rigged else Node.PROCESS_MODE_DISABLED
+		var st = e["stand_in"]
+		if st != null and is_instance_valid(st):
+			(st as Node3D).visible = not rigged
+		if rigged:
+			on += 1
+	print("CROWD level=", level, " rigged=", on, " of ", ranked.size())
+
+
 func _build_rig_npcs() -> void:
 	var i := 0
 	for sp in RIG_NPC_SPOTS:
@@ -722,6 +762,8 @@ func _build_rig_npcs() -> void:
 		holder.skin_tint = look["skin"]
 		holder.kilt_tint = look["kilt"]
 		holder.head_scale = float(look["head"])
+		if kind == "lady":
+			holder.hem_lift = 0.34
 		var box := _cast_aabb(model)
 		model.position = Vector3(0, -box.position.y, 0)
 		if kind == "walker":
@@ -731,6 +773,13 @@ func _build_rig_npcs() -> void:
 			]
 			holder.speed = 0.8
 		npcs.append({"node": holder, "kind": "foe" if kind == "foe" else "civ"})
+		# a painted stand-in at the same spot: on the phone budget most of the crowd is
+		# shown as these, one quad each, and only the nearest few stay rigged
+		var sp_tag: String = RIG_NPC_SPRITE.get(kind, "citizen")
+		var back: String = sp_tag + "_back"
+		var stand: Node3D = _painted(sp_tag, pos, sp_tag, back)
+		stand.visible = false
+		rig_crowd.append({"node": holder, "stand_in": stand})
 
 
 func _build_npcs() -> void:
@@ -933,7 +982,7 @@ const RIG_CAST_LOOK := {
 	# people reading as seven copies of one body
 	"guard": {"h": 1.08, "b": 1.06, "skin": Color(0.80, 0.72, 0.66), "kilt": Color(0.98, 0.96, 0.92), "head": 0.96},
 	"official": {"h": 0.97, "b": 0.93, "skin": Color(1.18, 1.10, 1.02), "kilt": Color(1.0, 0.92, 0.72), "head": 1.06},
-	"lady": {"h": 0.90, "b": 0.92, "skin": Color(1.10, 1.02, 0.98), "kilt": Color(0.90, 0.94, 1.08), "head": 0.94},
+	"lady": {"h": 0.90, "b": 0.92, "skin": Color(1.10, 1.02, 0.98), "kilt": Color(0.90, 0.94, 1.08), "head": 0.94, "lift": 0.34},
 	"servant": {"h": 0.94, "b": 0.86, "skin": Color(0.72, 0.64, 0.58), "kilt": Color(0.94, 0.90, 0.84), "head": 0.98},
 	"citizen": {"h": 1.03, "b": 1.12, "skin": Color(1.06, 0.99, 0.94), "kilt": Color(1.0, 0.86, 0.70), "head": 1.10},
 }
@@ -977,6 +1026,7 @@ func _build_rig_cast() -> void:
 			holder.skin_tint = look["skin"]
 			holder.kilt_tint = look["kilt"]
 			holder.head_scale = float(look["head"])
+			holder.hem_lift = float(look.get("lift", 0.0))
 		var box := _cast_aabb(model)
 		model.position = Vector3(0, -box.position.y, 0)
 		print("RIGCAST ", tag, " at ", p)
