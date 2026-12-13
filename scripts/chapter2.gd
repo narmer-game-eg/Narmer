@@ -118,7 +118,7 @@ func _review() -> void:
 	for L in LINES:
 		if L[0] == "نعرم":
 			# also was inside a stall; now north of him in the open gap, looking south
-			_cam(Vector3(-13.0, 1.90, 0.45), Vector3(-13.0, 1.50, 4.5), 42.0)
+			_cam(Vector3(-13.0, 1.95, 2.15), Vector3(-13.0, 1.52, 4.55), 46.0)
 		else:
 			# this used to sit inside a stall at (-11.9, 0.3); it now stands in the lane south of him
 			_cam(Vector3(-10.15, 1.95, 0.85), Vector3(-9.8, 1.50, 4.5), 42.0)
