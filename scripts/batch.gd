@@ -7,14 +7,18 @@ const SKIP_PREFIX := ["Walker_", "RigNpc_", "RigCast_", "Cast_", "Rig_", "Player
 
 
 static func _skipped(n: Node, level: Node3D) -> bool:
+	# skinned meshes move on a skeleton and cannot be baked into a static batch
+	var mi := n as MeshInstance3D
+	if mi != null and mi.skin != null:
+		return true
+	# a script on a parent used to rule a node out. that was too broad: hundreds of ordinary
+	# static props hang under scripted containers, so only the known movers are skipped now
 	var c: Node = n
 	while c != null and c != level:
 		var nm: String = c.name
 		for p in SKIP_PREFIX:
 			if nm.begins_with(p):
 				return true
-		if c.get_script() != null:
-			return true
 		c = c.get_parent()
 	return false
 

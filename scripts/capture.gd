@@ -2542,6 +2542,7 @@ func _do_census() -> void:
 	var lvl: Node3D = world.level
 	var counts := {}
 	var per_mat := {}
+	var by_owner := {}
 	var total := 0
 	var groups := {}
 	for n in lvl.find_children("*", "MeshInstance3D", true, false):
@@ -2574,6 +2575,14 @@ func _do_census() -> void:
 			per_mat[nm] = int(per_mat.get(nm, 0)) + 1
 			reason = "grouped"
 		counts[reason] = int(counts.get(reason, 0)) + 1
+		if reason == "scripted":
+			var top: Node = mi
+			var onm := ""
+			while top != null and top != lvl:
+				if top.get_script() != null:
+					onm = String(top.name) + ":" + String(top.get_script().resource_path).get_file()
+				top = top.get_parent()
+			by_owner[onm] = int(by_owner.get(onm, 0)) + 1
 	print("CENSUS total=", total, " ", counts)
 	var uniq := 0
 	var multi := 0
@@ -2589,4 +2598,6 @@ func _do_census() -> void:
 	names.sort_custom(func(a, b): return a[0] > b[0])
 	for i in mini(12, names.size()):
 		print("CENSUS mat ", names[i][1], " nodes=", names[i][0])
+	for k in by_owner:
+		print("CENSUS owner ", k, " nodes=", by_owner[k])
 	get_tree().quit()

@@ -25,7 +25,12 @@ static func _palette_mat(cols: Array) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.roughness = 1.0
 	m.metallic = 0.0
+	# the nose was catching the sun as a hard highlight and reading as plastic, so the face
+	# paint is fully matte: no specular, no metallic sheen, shade only
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.metallic_specular = 0.0
+	m.metallic = 0.0
+	m.roughness = 1.0
 	return m
 
 
@@ -176,7 +181,7 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 		Color(0.90, 0.87, 0.80),
 		Color(0.06, 0.04, 0.03),
 		Color(skin.r * 0.52, skin.g * 0.48, skin.b * 0.46, 1.0),
-		Color(skin.r * 0.80, skin.g * 0.76, skin.b * 0.74, 1.0),
+		Color(skin.r * 0.74, skin.g * 0.70, skin.b * 0.68, 1.0),
 		Color(skin.r * 0.66, skin.g * 0.62, skin.b * 0.60, 1.0),
 		Color(0.30, 0.17, 0.08),
 	]
