@@ -3041,7 +3041,8 @@ func _do_market() -> void:
 	var shots := [
 		["market_way", Vector3(4.0, 7.5, 7.0), Vector3(-13.0, 1.2, -1.0)],
 		["market_in", Vector3(-11.0, 1.75, 14.0), Vector3(-12.0, 1.1, -8.0)],
-		["alley", Vector3(-9.9, 1.72, 5.4), Vector3(-18.4, 1.25, -1.6)],
+		["alley", Vector3(-15.6, 1.68, 9.0), Vector3(-15.6, 1.35, -12.0)],
+		["plaza_wide", Vector3(13.0, 8.5, 15.0), Vector3(-17.0, 2.2, -1.0)],
 		["alley_out", Vector3(-13.2, 1.68, 1.2), Vector3(-4.0, 1.4, 1.0)],
 	]
 	for sh in shots:

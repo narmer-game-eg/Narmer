@@ -51,6 +51,7 @@ func _ready() -> void:
 	_build_parkour()
 	_build_props()
 	_build_market()
+	_build_district()
 	if not Boot.prev_failed:
 		_build_street()
 		_build_street_paving()
@@ -1311,6 +1312,56 @@ func _stall_figure(path: String, pos: Vector3, yaw: float, tint: Color, kilt: Co
 	holder.skin_tint = tint
 	holder.kilt_tint = kilt
 
+func _house_block(p: Vector3, w: float, d: float, h: float, brick: Material, v: int) -> void:
+	# one mudbrick house: battered walls, a flat roof with a parapet, a doorway facing the
+	# lane, a window or two high up, beam ends under the roof and, on some, a stair
+	_box(p + Vector3(0, h * 0.5, 0), Vector3(d, h, w), brick)
+	_box(p + Vector3(0, h + 0.06, 0), Vector3(d + 0.12, 0.12, w + 0.12), m_pave, false)
+	var t := 0.22
+	_box(p + Vector3(0, h + 0.42, -w * 0.5), Vector3(d + 0.12, 0.62, t), brick, false)
+	_box(p + Vector3(0, h + 0.42, w * 0.5), Vector3(d + 0.12, 0.62, t), brick, false)
+	_box(p + Vector3(-d * 0.5, h + 0.42, 0), Vector3(t, 0.62, w + 0.12), brick, false)
+	_box(p + Vector3(d * 0.5, h + 0.42, 0), Vector3(t, 0.62, w + 0.12), brick, false)
+	# doorway and windows on the lane side (east face, +x)
+	_box(p + Vector3(d * 0.5 + 0.02, 1.05, w * 0.18), Vector3(0.12, 2.1, 0.95), m_dark, false)
+	_box(p + Vector3(d * 0.5 + 0.02, h - 1.0, -w * 0.22), Vector3(0.1, 0.7, 0.6), m_dark, false)
+	if v % 2 == 0:
+		_box(p + Vector3(d * 0.5 + 0.02, h - 1.0, w * 0.30), Vector3(0.1, 0.55, 0.5), m_dark, false)
+	# beam ends under the roof line
+	for k in 3:
+		_box(p + Vector3(d * 0.5 + 0.1, h - 0.16, -w * 0.3 + float(k) * w * 0.3), Vector3(0.5, 0.14, 0.14), m_dark, false)
+	# a stair up the side of every third house
+	if v % 3 == 0:
+		for st in 4:
+			_box(p + Vector3(d * 0.5 + 0.55 + float(st) * 0.42, 0.25 + float(st) * 0.5, -w * 0.5 + 0.9), Vector3(0.42, 0.5 + float(st) * 1.0, 1.1), brick, false)
+
+func _build_district() -> void:
+	# houses on the town side only. the gate, the processional way and the open square stay
+	# clear: the district grows along the west edge and the lane between it and the market
+	# is the alley. a small set of shapes, heights and brick colours is reused, and it all
+	# goes in before the batch pass so the whole district costs a few draw calls
+	var brick_a := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.13, Color(0.92, 0.84, 0.72))
+	var brick_b := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.13, Color(1.02, 0.90, 0.76))
+	var brick_c := _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.13, Color(0.84, 0.76, 0.66))
+	var bricks := [brick_a, brick_b, brick_c]
+	# the district edge runs north to south along the west of the plaza, in blocks with
+	# alleys between them. gaps of about 2.4 m are the passages
+	var z := -16.0
+	var i := 0
+	while z < 17.0:
+		var w: float = 4.4 + float(i % 3) * 0.9
+		var d: float = 4.6 + float(i % 2) * 0.8
+		var h: float = 3.6 + float(i % 3) * 0.9
+		_house_block(Vector3(-18.2 - (d - 4.6) * 0.5, 0, z + w * 0.5), w, d, h, bricks[i % bricks.size()], i)
+		z += w + 2.4
+		i += 1
+	# the ends of the lane close with a house across it at each end, so the alley is a
+	# passage between buildings rather than a gap that opens onto nothing
+	_house_block(Vector3(-15.4, 0, -18.4), 5.6, 4.8, 4.1, bricks[1], 3)
+	_house_block(Vector3(-15.4, 0, 19.0), 5.6, 4.8, 3.7, bricks[2], 4)
+	# the lane floor between the market and the houses
+	_box(Vector3(-15.6, 0.035, 0.0), Vector3(2.6, 0.07, 34.0), m_pave, false)
+
 func _build_market() -> void:
 	# the town side of the plaza was open paving. this puts a working market on it: two rows
 	# of stalls split by an alley, goods stacked between them, pots along the wall foot,
@@ -1341,14 +1392,12 @@ func _build_market() -> void:
 	# row A runs along the way, row B against the wall, and the gap between the third and
 	# fourth stall of row A is the mouth of an alley that runs west between the two rows
 	var row_a := [-8.2, -3.6, 4.8, 9.4]
-	var row_b := [-5.8, -0.7, 4.4, 9.5]
+	var row_b := []
 	var idx := 0
 	for z in row_a:
 		_stall(Vector3(-7.6, 0.0, float(z)), canopies[idx % canopies.size()], idx, wood, bronze)
 		idx += 1
-	for z in row_b:
-		_stall(Vector3(-16.6, 0.0, float(z)), canopies[idx % canopies.size()], idx, wood, bronze)
-		idx += 1
+	# the second row of stalls moved out to make room for the houses of the district
 	# a middle row splits the wide lane into two narrow alleys either side of a crossing at
 	# z = 1.2. without it the gap between the rows was eight metres wide and read as a street
 	for z in [-6.6, -2.2, 6.4, 10.6]:
