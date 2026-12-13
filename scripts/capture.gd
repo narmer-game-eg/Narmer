@@ -115,6 +115,24 @@ func _ready() -> void:
 	elif mode == "census":
 		set_process(false)
 		_do_census()
+	elif mode == "split":
+		set_process(false)
+		_do_split()
+	elif mode == "attrib":
+		set_process(false)
+		_do_attrib()
+	elif mode == "buckets":
+		set_process(false)
+		_do_buckets()
+	elif mode == "shipinfo":
+		set_process(false)
+		_do_shipinfo()
+	elif mode == "farwhat":
+		set_process(false)
+		_do_farwhat()
+	elif mode == "ships":
+		set_process(false)
+		_do_ships()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -2600,4 +2618,356 @@ func _do_census() -> void:
 		print("CENSUS mat ", names[i][1], " nodes=", names[i][0])
 	for k in by_owner:
 		print("CENSUS owner ", k, " nodes=", by_owner[k])
+	get_tree().quit()
+
+
+func _vis_in_frustum(cam: Camera3D, mi: MeshInstance3D) -> bool:
+	# a mesh counts as drawn if any corner of its world AABB lands inside the camera frustum
+	var box: AABB = mi.global_transform * mi.get_aabb()
+	if cam.is_position_in_frustum(box.get_center()):
+		return true
+	for i in 8:
+		if cam.is_position_in_frustum(box.get_endpoint(i)):
+			return true
+	return false
+
+
+func _owner_name(mi: Node) -> String:
+	# the nearest named ancestor that is not a plain container, so a batch is reported
+	# under the thing it was built from
+	var n: Node = mi.get_parent()
+	var fallback := String(mi.name)
+	while n != null and n != world and n != world.level:
+		if String(n.name).begins_with("Batch") or String(n.name).begins_with("Merged"):
+			return String(n.name)
+		if n.get_script() != null:
+			return String(n.name) + ":" + String(n.get_script().resource_path).get_file()
+		fallback = String(n.name)
+		n = n.get_parent()
+	return fallback
+
+
+func _do_split() -> void:
+	# the west view is the worst one, so measure what actually costs draw calls there:
+	# colour pass against shadow pass, and the geometry the frustum really holds
+	var p = world.player
+	p.scripted = true
+	var ql: int = int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 0
+	load("res://scripts/quality.gd").apply(world, ql)
+	print("SPLIT quality=", ql)
+	for k in 12:
+		await get_tree().process_frame
+	var sun: DirectionalLight3D = world.get("sun")
+	var i := 0
+	for yaw in [0.0, PI * 0.5, PI, PI * 1.5]:
+		i += 1
+		p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+		p.cam_yaw = yaw
+		p.snap_camera()
+		for k in 14:
+			await get_tree().process_frame
+		p.snap_camera()
+		await RenderingServer.frame_post_draw
+		var base: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		var shadow_was: bool = sun.shadow_enabled
+		var dist_was: float = sun.directional_shadow_max_distance
+		sun.shadow_enabled = true
+		sun.directional_shadow_max_distance = 24.0
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var with_shadow: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		sun.shadow_enabled = shadow_was
+		sun.directional_shadow_max_distance = dist_was
+		for k in 6:
+			await get_tree().process_frame
+		var cam: Camera3D = world.get_viewport().get_camera_3d()
+		var meshes := 0
+		var surfs := 0
+		var casters := 0
+		var caster_surfs := 0
+		var by_owner := {}
+		var by_mat := {}
+		for n in world.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			if not _vis_in_frustum(cam, mi):
+				continue
+			meshes += 1
+			var sc: int = mi.mesh.get_surface_count()
+			surfs += sc
+			if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				casters += 1
+				caster_surfs += sc
+			var onm := _owner_name(mi)
+			by_owner[onm] = int(by_owner.get(onm, 0)) + sc
+			var mn := ""
+			if mi.material_override != null:
+				mn = String(mi.material_override.resource_name)
+			elif sc > 0 and mi.mesh.surface_get_material(0) != null:
+				mn = String(mi.mesh.surface_get_material(0).resource_name)
+			by_mat[mn] = int(by_mat.get(mn, 0)) + sc
+		print("SPLIT view=", i, " colour=", base, " with_shadow=", with_shadow, " shadow_cost=", with_shadow - base, " meshes=", meshes, " surfaces=", surfs, " casters=", casters, " caster_surfaces=", caster_surfs)
+		if i == 4:
+			var arr := []
+			for k2 in by_owner:
+				arr.append([int(by_owner[k2]), String(k2)])
+			arr.sort_custom(func(a, b): return a[0] > b[0])
+			for j in mini(18, arr.size()):
+				print("SPLIT owner ", arr[j][1], " surfaces=", arr[j][0])
+			var am := []
+			for k2 in by_mat:
+				am.append([int(by_mat[k2]), String(k2)])
+			am.sort_custom(func(a, b): return a[0] > b[0])
+			for j in mini(18, am.size()):
+				print("SPLIT mat ", am[j][1], " surfaces=", am[j][0])
+	print("SPLIT done")
+	get_tree().quit()
+
+
+func _do_attrib() -> void:
+	# per-container cost of the west view: hide one group at a time and read the delta,
+	# so the number that comes back is measured, not inferred from surfaces
+	var p = world.player
+	p.scripted = true
+	var ql: int = int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 0
+	load("res://scripts/quality.gd").apply(world, ql)
+	print("ATTRIB quality=", ql)
+	for k in 12:
+		await get_tree().process_frame
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+	p.cam_yaw = PI * 1.5
+	p.snap_camera()
+	for k in 14:
+		await get_tree().process_frame
+	p.snap_camera()
+	# what kinds of things draw at all, beyond the plain meshes counted before
+	var kinds := {}
+	for n in world.find_children("*", "", true, false):
+		var cn := n.get_class()
+		if cn in ["MeshInstance3D", "MultiMeshInstance3D", "Sprite3D", "GPUParticles3D", "CPUParticles3D", "Label3D", "CSGShape3D"]:
+			if n.is_visible_in_tree():
+				kinds[cn] = int(kinds.get(cn, 0)) + 1
+	print("ATTRIB visible_nodes ", kinds)
+	await RenderingServer.frame_post_draw
+	var base: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	print("ATTRIB baseline=", base)
+	var groups := []
+	for n in world.level.get_children():
+		var mcount := 0
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh != null and m.is_visible_in_tree():
+				mcount += 1
+		var scount := 0
+		for m in n.find_children("*", "Sprite3D", true, false):
+			scount += 1
+		groups.append([mcount + scount, n, mcount, scount])
+	groups.sort_custom(func(a, b): return a[0] > b[0])
+	var shown := 0
+	for g in groups:
+		if shown >= 16:
+			break
+		if g[0] == 0:
+			continue
+		var node: Node = g[1]
+		var was: bool = node.visible
+		node.visible = false
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var now: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		node.visible = was
+		for k in 3:
+			await get_tree().process_frame
+		print("ATTRIB group ", node.name, " class=", node.get_class(), " meshes=", g[2], " sprites=", g[3], " cost=", base - now)
+		shown += 1
+	print("ATTRIB done")
+	get_tree().quit()
+
+
+func _measure(secs_frames: int = 6) -> int:
+	for k in secs_frames:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+
+
+func _do_buckets() -> void:
+	# coarse buckets of the west view, each measured by hiding the whole bucket at once
+	var p = world.player
+	p.scripted = true
+	var ql: int = int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 0
+	load("res://scripts/quality.gd").apply(world, ql)
+	print("BUCKETS quality=", ql)
+	for k in 12:
+		await get_tree().process_frame
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+	p.cam_yaw = PI * 1.5
+	p.snap_camera()
+	for k in 14:
+		await get_tree().process_frame
+	p.snap_camera()
+	var base: int = await _measure()
+	print("BUCKETS baseline=", base)
+	for n in world.level.get_children():
+		var m := 0
+		for mm in n.find_children("*", "MeshInstance3D", true, false):
+			if mm.mesh != null:
+				m += 1
+		print("BUCKETS child ", n.name, " meshes=", m, " script=", String(n.get_script().resource_path).get_file() if n.get_script() != null else "-")
+	# bucket definitions
+	var buckets := {}
+	buckets["ships"] = []
+	buckets["crowd_sprites"] = []
+	buckets["batches"] = []
+	for n in world.find_children("*", "Sprite3D", true, false):
+		buckets["crowd_sprites"].append(n)
+	for n in world.find_children("Ship*", "Node3D", true, false):
+		buckets["ships"].append(n)
+	for n in world.find_children("Batch*", "MeshInstance3D", true, false):
+		buckets["batches"].append(n)
+	for nm in ["ships", "crowd_sprites", "batches"]:
+		var list: Array = buckets[nm]
+		var was := []
+		for n in list:
+			was.append([n, n.visible])
+			n.visible = false
+		var now: int = await _measure()
+		for pair in was:
+			pair[0].visible = pair[1]
+		await _measure(3)
+		print("BUCKETS ", nm, " nodes=", list.size(), " cost=", base - now)
+	# far distance: how much of the west view is beyond 40 m
+	var cam: Camera3D = world.get_viewport().get_camera_3d()
+	var far := []
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		if n.mesh == null or not n.is_visible_in_tree():
+			continue
+		if cam.global_position.distance_to(n.global_position) > 45.0:
+			far.append(n)
+	for n in far:
+		n.visible = false
+	var now2: int = await _measure()
+	for n in far:
+		n.visible = true
+	print("BUCKETS beyond45 meshes=", far.size(), " cost=", base - now2)
+	print("BUCKETS done")
+	get_tree().quit()
+
+
+func _do_shipinfo() -> void:
+	# why a three-ship group still costs 27 draw calls a ship, and what the far field is made of
+	for k in 12:
+		await get_tree().process_frame
+	for nm in ["Ship0", "Ship1", "Ship2"]:
+		var sh: Node3D = world.level.get_node_or_null(nm)
+		if sh == null:
+			print("SHIPINFO missing ", nm)
+			continue
+		var ms: Array = sh.find_children("*", "MeshInstance3D", true, false)
+		print("SHIPINFO ", nm, " meshes=", ms.size())
+		for m in ms:
+			var mi: MeshInstance3D = m
+			if mi.mesh == null:
+				continue
+			var line := "SHIPINFO   " + String(mi.name) + " surfaces=" + str(mi.mesh.get_surface_count())
+			for si in mi.mesh.get_surface_count():
+				var mat: Material = mi.get_active_material(si)
+				if mat == null:
+					mat = mi.mesh.surface_get_material(si)
+				if mat == null:
+					line += " | null"
+				elif mat is StandardMaterial3D:
+					var sm := mat as StandardMaterial3D
+					line += " | std name='" + String(sm.resource_name) + "' col=" + str(sm.albedo_color) + " tex=" + (sm.albedo_texture.resource_path.get_file() if sm.albedo_texture != null else "-") + " transp=" + str(sm.transparency) + " vcol=" + str(sm.vertex_color_use_as_albedo)
+				else:
+					line += " | " + mat.get_class()
+			print(line)
+	# what the far field beyond 45 m is
+	var cam: Camera3D = world.get_viewport().get_camera_3d()
+	var by_parent := {}
+	var by_mat := {}
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		if cam.global_position.distance_to(mi.global_position) <= 45.0:
+			continue
+		var pn := String(mi.get_parent().name)
+		by_parent[pn] = int(by_parent.get(pn, 0)) + 1
+		var mat: Material = mi.get_active_material(0)
+		var mn := "null"
+		if mat != null:
+			mn = String(mat.resource_name) if String(mat.resource_name) != "" else mat.get_class()
+		by_mat[mn] = int(by_mat.get(mn, 0)) + 1
+	var arr := []
+	for k2 in by_parent:
+		arr.append([int(by_parent[k2]), String(k2)])
+	arr.sort_custom(func(a, b): return a[0] > b[0])
+	for j in mini(20, arr.size()):
+		print("FARINFO parent ", arr[j][1], " meshes=", arr[j][0])
+	var am := []
+	for k2 in by_mat:
+		am.append([int(by_mat[k2]), String(k2)])
+	am.sort_custom(func(a, b): return a[0] > b[0])
+	for j in mini(20, am.size()):
+		print("FARINFO mat ", am[j][1], " meshes=", am[j][0])
+	print("SHIPINFO done")
+	get_tree().quit()
+
+
+func _do_farwhat() -> void:
+	# the far field still costs one draw per mesh; this says what those meshes are and why
+	# the batch pass left them alone
+	for k in 12:
+		await get_tree().process_frame
+	var cam: Camera3D = world.get_viewport().get_camera_3d()
+	var shown := 0
+	var groups := {}
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		if cam.global_position.distance_to(mi.global_position) <= 45.0:
+			continue
+		var key := String(mi.material_override.get_class()) if mi.material_override != null else "override-null"
+		if mi.material_override is StandardMaterial3D:
+			var sm := mi.material_override as StandardMaterial3D
+			key = "col=" + str(sm.albedo_color) + " tex=" + (sm.albedo_texture.resource_path.get_file() if sm.albedo_texture != null else "-") + " surf=" + str(mi.mesh.get_surface_count()) + " transp=" + str(sm.transparency)
+		groups[key] = int(groups.get(key, 0)) + 1
+		if shown < 8:
+			shown += 1
+			print("FARWHAT ", mi.name, " parent=", mi.get_parent().name, " parentscript=", (String(mi.get_parent().get_script().resource_path).get_file() if mi.get_parent().get_script() != null else "-"), " surfaces=", mi.mesh.get_surface_count(), " ", key)
+	var arr := []
+	for k2 in groups:
+		arr.append([int(groups[k2]), String(k2)])
+	arr.sort_custom(func(a, b): return a[0] > b[0])
+	for j in mini(15, arr.size()):
+		print("FARWHAT group n=", arr[j][0], " ", arr[j][1])
+	print("FARWHAT done")
+	get_tree().quit()
+
+
+func _do_ships() -> void:
+	# the three supply ships after their per-material merge, shot from the quay
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 20:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 52.0
+	cam.near = 0.05
+	cam.far = 400.0
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(178.0, 5.2, 22.0)
+	cam.look_at(Vector3(200.0, 1.6, 11.5), Vector3.UP)
+	for k in 12:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/ships_after.png")
+	print("SHIPS draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	print("SHIPS done")
 	get_tree().quit()

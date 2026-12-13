@@ -23,28 +23,51 @@ static func _skipped(n: Node, level: Node3D) -> bool:
 	return false
 
 
+static func _mat_key(m: StandardMaterial3D) -> String:
+	# two materials that would draw the same thing share a key, so a prop that made its own
+	# copy of the stone material still merges with the wall it stands against
+	var parts := PackedStringArray()
+	parts.append(str(m.albedo_color))
+	parts.append(str(m.albedo_texture.get_instance_id()) if m.albedo_texture != null else "0")
+	parts.append(str(m.normal_texture.get_instance_id()) if m.normal_texture != null else "0")
+	parts.append(str(m.roughness_texture.get_instance_id()) if m.roughness_texture != null else "0")
+	parts.append(str(m.uv1_scale))
+	parts.append(str(m.uv1_triplanar))
+	parts.append(str(m.normal_enabled))
+	parts.append(str(m.specular_mode))
+	parts.append(str(m.shading_mode))
+	parts.append(str(m.cull_mode))
+	parts.append(str(m.vertex_color_use_as_albedo))
+	return "|".join(parts)
+
+
 static func batch(level: Node3D) -> Dictionary:
+	# one merged mesh per material, taken surface by surface: a prop built from several
+	# materials is split and each of its surfaces joins the batch for its own material.
+	# Transparent materials are left alone because merging them breaks their draw order.
 	var groups := {}
 	var nodes := level.find_children("*", "MeshInstance3D", true, false)
+	var surfaces_seen := 0
 	for n in nodes:
 		var mi: MeshInstance3D = n
 		if mi.mesh == null or not mi.is_visible_in_tree():
 			continue
 		if _skipped(mi, level):
 			continue
-		var mat: Material = mi.material_override
-		if mat == null and mi.mesh.get_surface_count() > 0:
-			mat = mi.mesh.surface_get_material(0)
-		if mat == null or not (mat is StandardMaterial3D):
-			continue
-		# only single-surface meshes: a merged multi-surface mesh would need one material
-		# per surface, which is the thing we are trying to remove
-		if mi.mesh.get_surface_count() != 1:
-			continue
-		var key: int = mat.get_instance_id()
-		if not groups.has(key):
-			groups[key] = {"mat": mat, "items": []}
-		groups[key]["items"].append(mi)
+		for si in mi.mesh.get_surface_count():
+			surfaces_seen += 1
+			var mat: Material = mi.get_active_material(si)
+			if mat == null:
+				mat = mi.mesh.surface_get_material(si)
+			if mat == null or not (mat is StandardMaterial3D):
+				continue
+			var sm := mat as StandardMaterial3D
+			if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var key := _mat_key(sm)
+			if not groups.has(key):
+				groups[key] = {"mat": sm, "items": []}
+			groups[key]["items"].append([mi, si])
 	var merged := 0
 	var hidden := 0
 	var inv: Transform3D = level.global_transform.affine_inverse()
@@ -54,8 +77,9 @@ static func batch(level: Node3D) -> Dictionary:
 			continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for mi in items:
-			st.append_from((mi as MeshInstance3D).mesh, 0, inv * (mi as MeshInstance3D).global_transform)
+		for pair in items:
+			var mi: MeshInstance3D = pair[0]
+			st.append_from(mi.mesh, int(pair[1]), inv * mi.global_transform)
 		st.set_material(groups[key]["mat"])
 		var mesh: ArrayMesh = st.commit()
 		if mesh == null:
@@ -65,7 +89,7 @@ static func batch(level: Node3D) -> Dictionary:
 		out.mesh = mesh
 		level.add_child(out)
 		merged += 1
-		for mi in items:
-			(mi as MeshInstance3D).visible = false
+		for pair in items:
+			(pair[0] as MeshInstance3D).visible = false
 			hidden += 1
-	return {"batches": merged, "hidden": hidden, "groups": groups.size()}
+	return {"batches": merged, "hidden": hidden, "groups": groups.size(), "surfaces": surfaces_seen}

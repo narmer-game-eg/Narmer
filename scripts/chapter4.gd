@@ -378,6 +378,13 @@ func _build() -> void:
 	for i in 3:
 		var sx := HB.x - 11.0 + float(i) * 11.0
 		_ship(sx, SHIP_Z, i)
+	# the boats are static scenery, so their 27 boxes a piece are merged per material here.
+	# built this late they miss the world's batch pass, and each one was costing 27 draw calls
+	# on every view that can see the river, including the plaza
+	for i in 3:
+		var sg: Node = world.level.get_node_or_null("Ship%d" % i)
+		if sg != null:
+			load("res://scripts/batch.gd").batch(sg)
 	# --- brazier, crates, barrels on the quay
 	for bx in [HB.x - 19.0, HB.x + 19.0, CAPTAIN.x + 3.4]:
 		_brazier(Vector3(bx, QUAY_Y, HB.z + 1.0 if bx != CAPTAIN.x + 3.4 else CAPTAIN.z + 2.0))
