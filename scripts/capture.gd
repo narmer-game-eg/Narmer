@@ -139,6 +139,9 @@ func _ready() -> void:
 	elif mode == "market":
 		set_process(false)
 		_do_market()
+	elif mode == "alleyfilm":
+		# runs in _process: the level is not built yet when this node is ready
+		pass
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -644,6 +647,9 @@ func _teaser(delta: float) -> void:
 func _process(delta: float) -> void:
 	if mode == "teaser":
 		_teaser(delta)
+		return
+	if mode == "alleyfilm":
+		_alleyfilm(delta)
 		return
 	if mode != "movie":
 		return
@@ -3055,3 +3061,88 @@ func _do_market() -> void:
 		print("MARKET shot ", sh[0], " draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	print("MARKET done")
 	get_tree().quit()
+
+
+# the district clip: one camera at eye height, walking out of the alley, through the mouth of
+# the market and across to the way, ending with the gate ahead. the path is the shot, so it is
+# chosen on clear ground: down the middle of the house lane, through the crossing at z = 2.2
+# where the two stall rows part, and out onto the paving south of the fallen column.
+const ALLEY_PTS := [
+	Vector3(-15.55, 1.70, 9.2),
+	Vector3(-15.55, 1.70, 3.2),
+	Vector3(-14.80, 1.70, 2.2),
+	Vector3(-11.00, 1.70, 2.2),
+	Vector3(-7.20, 1.70, 2.0),
+	Vector3(-5.10, 1.70, 0.6),
+	Vector3(-4.70, 1.70, -3.4),
+	Vector3(-3.20, 1.70, -4.6),
+]
+
+var _alley_curve: Curve3D
+var _alley_len := 0.0
+var _alley_secs := 12.0
+var _alley_cam: Camera3D
+
+func _alleyfilm(delta: float) -> void:
+	if _alley_curve == null:
+		_alley_curve = Curve3D.new()
+		for pt in ALLEY_PTS:
+			_alley_curve.add_point(pt)
+		# catmull-rom handles: a walked shot cannot have a hard corner where the waypoints meet
+		for i in ALLEY_PTS.size():
+			var prev: Vector3 = ALLEY_PTS[maxi(i - 1, 0)]
+			var nxt: Vector3 = ALLEY_PTS[mini(i + 1, ALLEY_PTS.size() - 1)]
+			var h: Vector3 = (nxt - prev) / 6.0
+			_alley_curve.set_point_in(i, -h)
+			_alley_curve.set_point_out(i, h)
+		_alley_len = _alley_curve.get_baked_length()
+		if OS.get_environment("FILM_SECS") != "":
+			_alley_secs = float(OS.get_environment("FILM_SECS"))
+		if OS.get_environment("PATHCHECK") != "":
+			var minc := 99.0
+			var minw := 99.0
+			for k in 240:
+				var q: Vector3 = _alley_curve.sample_baked(_alley_len * float(k) / 239.0)
+				var dx: float = maxf(absf(q.x) - 3.35, 0.0)
+				var dz: float = maxf(absf(q.z) - 3.15, 0.0)
+				minc = minf(minc, sqrt(dx * dx + dz * dz))
+				minw = minf(minw, q.x + 15.9)
+			print("PATHCHECK tower_clear=", snappedf(minc, 0.01), " house_wall_clear=", snappedf(minw, 0.01), " len=", snappedf(_alley_len, 0.01), " secs=", _alley_secs, " speed=", snappedf(_alley_len / _alley_secs, 0.01))
+			get_tree().quit()
+			return
+		var p = world.player
+		p.scripted = true
+		p.s_dir = Vector2.ZERO
+		p.s_sprint = false
+		p.s_jump = false
+		p.visible = false
+		if world.hud != null:
+			world.hud.cinematic = true
+			world.hud.fade = 1.0
+		_alley_cam = Camera3D.new()
+		_alley_cam.fov = 62.0
+		_alley_cam.near = 0.06
+		_alley_cam.far = 400.0
+		world.add_child(_alley_cam)
+		_alley_cam.current = true
+	t += delta
+	var p2 = world.player
+	p2.scripted = true
+	p2.s_dir = Vector2.ZERO
+	var d: float = clampf(t / _alley_secs, 0.0, 1.0)
+	var dist: float = d * _alley_len
+	var pos: Vector3 = _alley_curve.sample_baked(dist)
+	# a walk has weight: the head drops a little on each step
+	pos.y += sin(dist * 5.0) * 0.016
+	var ahead: float = minf(dist + 4.0, _alley_len)
+	var tgt: Vector3 = _alley_curve.sample_baked(ahead)
+	# the last stretch lifts the gaze to the gate instead of staring at the paving
+	var k: float = clampf((dist - (_alley_len - 6.0)) / 6.0, 0.0, 1.0)
+	tgt = tgt.lerp(Vector3(0.0, 3.6, -22.0), k * 0.8)
+	_alley_cam.global_position = pos
+	_alley_cam.look_at(tgt, Vector3.UP)
+	_alley_cam.current = true
+	if world.hud != null:
+		world.hud.fade = 1.0 - clampf(minf(t / 0.7, (_alley_secs - t) / 0.5), 0.0, 1.0)
+	if t >= _alley_secs:
+		get_tree().quit()
