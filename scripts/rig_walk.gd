@@ -30,7 +30,7 @@ func _bind() -> void:
 		break
 	if get_child_count() > 0:
 		var model: Node3D = get_child(0)
-		load("res://scripts/cast_fix.gd").fix(model, hem_lift)
+		load("res://scripts/cast_fix.gd").fix(model, hem_lift, skin_tint)
 		_tint(model)
 	if sk != null:
 		for i in sk.get_bone_count():

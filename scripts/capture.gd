@@ -2277,6 +2277,9 @@ func _do_ch1play() -> void:
 	p.scripted = true
 	p.cam_yaw = PI
 	p.cam_pitch = -0.03
+	var ql: int = int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 2
+	load("res://scripts/quality.gd").apply(world, ql)
+	print("CH1PLAY quality=", ql)
 	for k in 10:
 		await get_tree().process_frame
 	var n := 0
@@ -2290,6 +2293,7 @@ func _do_ch1play() -> void:
 		await RenderingServer.frame_post_draw
 		n += 1
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/ch1_play%d.png" % n)
+		print("CH1PLAY draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	print("CH1PLAY done")
 	get_tree().quit()
 

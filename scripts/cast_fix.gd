@@ -10,7 +10,7 @@ const LEG_MAX := 0.55
 const FLARE := 0.13
 
 
-static func fix(model: Node3D, lift: float = 0.0) -> void:
+static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1, 1)) -> void:
 	var sk: Skeleton3D = null
 	for c in model.find_children("*", "Skeleton3D", true, false):
 		sk = c
@@ -44,9 +44,9 @@ static func fix(model: Node3D, lift: float = 0.0) -> void:
 					if vv.y < ymin:
 						ymin = vv.y
 				var yscale: float = 1.0
+				var hem_y: float = lift
 				if lift > 0.0 and ymin < KILT_TOP - 0.02:
-					var target: float = lift
-					yscale = clamp((KILT_TOP - target) / (KILT_TOP - ymin), 0.0, 1.0)
+					yscale = clamp((KILT_TOP - lift) / (KILT_TOP - ymin), 0.0, 1.0)
 				for vi in verts.size():
 					var v: Vector3 = verts[vi]
 					if v.y > KILT_TOP:
@@ -72,7 +72,12 @@ static func fix(model: Node3D, lift: float = 0.0) -> void:
 					var y: float = v.y
 					if lift > 0.0:
 						y = KILT_TOP - (KILT_TOP - v.y) * yscale
-						f = 1.0 + (FLARE * 0.5) * t * t
+						# the hem of a long dress is not a level edge in these files, so
+						# squeezing it up leaves a ragged wavy bottom. snap the last band
+						# flat, which is what a cut tunic hem looks like
+						if v.y < ymin + 0.09:
+							y = hem_y
+						f = 1.0 + (FLARE * 0.78) * t * t
 					verts[vi] = Vector3(v.x * f, y, v.z)
 				arr[Mesh.ARRAY_VERTEX] = verts
 				arr[Mesh.ARRAY_BONES] = bones
@@ -83,3 +88,4 @@ static func fix(model: Node3D, lift: float = 0.0) -> void:
 				out.surface_set_material(si, mat)
 		if changed:
 			mm.mesh = out
+	load("res://scripts/face.gd").paint(model, skin_tint)

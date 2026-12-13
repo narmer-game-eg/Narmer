@@ -284,10 +284,9 @@ func _build_ground() -> void:
 func _build_far_land() -> void:
 	# the courtyard walls stop at a flat horizon, which reads as an empty set.
 	# a ring of dunes far out, softened by the existing fog, gives the palace a place.
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.86, 0.735, 0.545)
-	mat.roughness = 1.0
-	mat.metallic = 0.0
+	# a flat colour on a 40 m sphere reads as a blank white dome on the horizon, so the far
+	# dunes get the sand texture and a darker tint that keeps the sun from blowing them out
+	var mat := _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 2.5, Color(0.72, 0.60, 0.45))
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 20261208
 	for i in 30:
@@ -983,7 +982,7 @@ const RIG_CAST_LOOK := {
 	# height, build, skin tone, kilt colour, head size: the differences that stop seven
 	# people reading as seven copies of one body
 	"guard": {"h": 1.08, "b": 1.06, "skin": Color(0.80, 0.72, 0.66), "kilt": Color(0.98, 0.96, 0.92), "head": 0.96},
-	"official": {"h": 0.97, "b": 0.93, "skin": Color(1.18, 1.10, 1.02), "kilt": Color(1.0, 0.92, 0.72), "head": 1.06},
+	"official": {"h": 0.97, "b": 0.93, "skin": Color(1.18, 1.10, 1.02), "kilt": Color(1.0, 0.92, 0.72), "head": 1.06, "lift": 0.62},
 	"lady": {"h": 0.90, "b": 0.92, "skin": Color(1.10, 1.02, 0.98), "kilt": Color(0.90, 0.94, 1.08), "head": 0.94, "lift": 0.62},
 	"servant": {"h": 0.94, "b": 0.86, "skin": Color(0.72, 0.64, 0.58), "kilt": Color(0.94, 0.90, 0.84), "head": 0.98},
 	"citizen": {"h": 1.03, "b": 1.12, "skin": Color(1.06, 0.99, 0.94), "kilt": Color(1.0, 0.86, 0.70), "head": 1.10, "lift": 0.62},
