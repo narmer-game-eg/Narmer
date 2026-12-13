@@ -97,6 +97,9 @@ func _ready() -> void:
 	elif mode == "newhead":
 		set_process(false)
 		_do_newhead()
+	elif mode == "ch1walk":
+		set_process(false)
+		_do_ch1walk()
 	elif mode == "npctest":
 		set_process(false)
 		_do_npctest2()
@@ -2149,6 +2152,34 @@ func _pose_walk2(gsk: Skeleton3D, ph: float) -> void:
 	_pose_aim(gsk, "LowerArm.R", Vector3(-0.10, -0.95, 0.20 * sw))
 	_pose_aim(gsk, "Spine", Vector3(0.0, 1.0, 0.06))
 	_pose_aim(gsk, "Chest", Vector3(0.0, 1.0, 0.04))
+
+
+func _do_ch1walk() -> void:
+	# the live scene with the HUD on and the hero standing in it, shot from a scripted
+	# camera over the gate plaza where the two rigged walkers cross
+	var p = world.player
+	p.scripted = true
+	p.global_position = Vector3(2.6, world._ground_y(2.6, 7.2), 7.2)
+	p.cam_yaw = PI * 0.85
+	p.cam_pitch = -0.05
+	for k in 20:
+		await get_tree().process_frame
+	p.snap_camera()
+	var cam := Camera3D.new()
+	cam.fov = 44.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(0.0, 1.65, 15.2)
+	cam.look_at(Vector3(0.0, 1.05, 8.4), Vector3.UP)
+	for n in 4:
+		for k in 45:
+			await get_tree().process_frame
+		cam.current = true
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/ch1_walk%d.png" % (n + 1))
+	print("CH1WALK done")
+	get_tree().quit()
 
 
 func _do_npctest2() -> void:

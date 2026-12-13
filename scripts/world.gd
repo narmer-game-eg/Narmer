@@ -59,6 +59,8 @@ func _ready() -> void:
 	Boot.mark("_build_npcs done")
 	_build_sprite_cast()
 	Boot.mark("_build_sprite_cast done")
+	_build_cast_walkers()
+	Boot.mark("_build_cast_walkers done")
 	_build_intro()
 	_build_map_data()
 	_build_deathbed()
@@ -923,6 +925,36 @@ func _build_cast() -> void:
 		_pose_cast(p[0], p[1])
 		var b2 := _cast_aabb(p[0])
 		print("POSED ", p[1], " aabb ", b2.position, " size ", b2.size)
+	_build_cast_walkers()
+
+
+func _build_cast_walkers() -> void:
+	# two of the cast LODs walk a beat in the court, so the rigged models are not frozen
+	# statues. each walks a loop on its own 22-bone skeleton, driven in scripts/rig_walk.gd.
+	var walkers := [
+		["res://assets/cast/guard_lod-72404fcc.glb", [Vector3(4.6, 0, 6.0), Vector3(-4.6, 0, 6.0), Vector3(-4.6, 0, 11.4), Vector3(4.6, 0, 11.4)], 0.95],
+		["res://assets/cast/labourer_lod-f49d9e20.glb", [Vector3(-7.0, 0, 8.6), Vector3(7.0, 0, 8.6)], 0.8],
+	]
+	for w in walkers:
+		var packed: PackedScene = load(String(w[0]))
+		if packed == null:
+			print("WALKER fail ", w[0])
+			continue
+		var holder := Node3D.new()
+		holder.name = "Walker_" + String(w[0]).get_file().get_basename()
+		holder.set_script(load("res://scripts/rig_walk.gd"))
+		level.add_child(holder)
+		var model: Node3D = packed.instantiate()
+		holder.add_child(model)
+		var box := _cast_aabb(model)
+		model.position = Vector3(0, -box.position.y, 0)
+		var pts: Array = []
+		for q in w[1]:
+			pts.append(Vector3(q.x, _ground_y(q.x, q.z), q.z))
+		holder.pts = pts
+		holder.speed = float(w[2])
+		holder.global_position = pts[0]
+		print("WALKER ", holder.name, " points ", pts.size())
 
 
 func _build_deathbed() -> void:
