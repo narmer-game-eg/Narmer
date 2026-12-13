@@ -850,6 +850,17 @@ const RIG_CAST := {
 }
 
 
+const RIG_CAST_LOOK := {
+	# height, build, skin tone, kilt colour, head size: the differences that stop seven
+	# people reading as seven copies of one body
+	"guard": {"h": 1.08, "b": 1.06, "skin": Color(0.80, 0.72, 0.66), "kilt": Color(0.98, 0.96, 0.92), "head": 0.96},
+	"official": {"h": 0.97, "b": 0.93, "skin": Color(1.18, 1.10, 1.02), "kilt": Color(1.0, 0.92, 0.72), "head": 1.06},
+	"lady": {"h": 0.90, "b": 0.92, "skin": Color(1.10, 1.02, 0.98), "kilt": Color(0.90, 0.94, 1.08), "head": 0.94},
+	"servant": {"h": 0.94, "b": 0.86, "skin": Color(0.72, 0.64, 0.58), "kilt": Color(0.94, 0.90, 0.84), "head": 0.98},
+	"citizen": {"h": 1.03, "b": 1.12, "skin": Color(1.06, 0.99, 0.94), "kilt": Color(1.0, 0.86, 0.70), "head": 1.10},
+}
+
+
 const RIG_CAST_YAW := {
 	"guard": 6.0,
 	"official": -34.0,
@@ -882,6 +893,12 @@ func _build_rig_cast() -> void:
 		# facing the plaza the player walks in from, each turned a little differently so the
 		# row reads as people standing about rather than a line of mannequins
 		holder.rotation_degrees = Vector3(0, float(RIG_CAST_YAW.get(tag, 0.0)), 0)
+		var look: Dictionary = RIG_CAST_LOOK.get(tag, {})
+		if not look.is_empty():
+			holder.scale = Vector3(float(look["b"]), float(look["h"]), float(look["b"]))
+			holder.skin_tint = look["skin"]
+			holder.kilt_tint = look["kilt"]
+			holder.head_scale = float(look["head"])
 		var box := _cast_aabb(model)
 		model.position = Vector3(0, -box.position.y, 0)
 		print("RIGCAST ", tag, " at ", p)

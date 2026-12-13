@@ -100,6 +100,9 @@ func _ready() -> void:
 	elif mode == "kiltinfo":
 		set_process(false)
 		_do_kiltinfo()
+	elif mode == "ch1clip":
+		set_process(false)
+		_do_ch1clip()
 	elif mode == "ch1play":
 		set_process(false)
 		_do_ch1play()
@@ -2193,6 +2196,29 @@ func _do_kiltinfo() -> void:
 			print("KILT surf ", si, " mat ", mn, " verts ", verts.size(), " has_bones ", bones != null, " fmt ", mm.mesh.surface_get_format(si))
 			if bones == null:
 				continue
+			if si == 1:
+				var band := {}
+				for vi in verts.size():
+					var v := verts[vi]
+					if v.y > 1.05:
+						continue
+					var key := int(floor(v.y * 10.0))
+					if not band.has(key):
+						band[key] = [1e9, -1e9, 1e9, -1e9, 0]
+					var b: Array = band[key]
+					b[0] = min(b[0], v.x); b[1] = max(b[1], v.x)
+					b[2] = min(b[2], v.z); b[3] = max(b[3], v.z)
+					b[4] += 1
+				var keys := band.keys()
+				keys.sort()
+				for k in keys:
+					print("KILTBAND y~%.2f x[%.3f,%.3f] z[%.3f,%.3f] n=%d" % [float(k) / 10.0, band[k][0], band[k][1], band[k][2], band[k][3], band[k][4]])
+				var near := 0
+				for vi in verts.size():
+					var v2 := verts[vi]
+					if v2.y < 1.05 and abs(v2.x) < 0.08 and v2.z > 0.0:
+						near += 1
+				print("KILTGAP front-centre verts ", near)
 			for vi in [0, verts.size() / 2, verts.size() - 1]:
 				var bi := int(vi)
 				var line := "KILT v%d y=%.3f x=%.3f bones=[" % [bi, verts[bi].y, verts[bi].x]
@@ -2201,6 +2227,26 @@ func _do_kiltinfo() -> void:
 					var nm: String = sk.get_bone_name(idx) if sk != null and idx < sk.get_bone_count() else str(idx)
 					line += "%s:%.2f " % [nm, wts[bi * 4 + k]]
 				print(line, "]")
+	get_tree().quit()
+
+
+func _do_ch1clip() -> void:
+	# six seconds of the player walking up to the gate under his own input, his own follow
+	# camera, recorded: the legs are driven by his walk animation, not by sliding him
+	var p = world.player
+	p.scripted = true
+	p.cam_yaw = 0.0
+	p.cam_pitch = -0.03
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 13.0), 13.0)
+	p.s_dir = Vector2.ZERO
+	for k in 20:
+		await get_tree().process_frame
+	p.s_dir = Vector2(0, 1)
+	for i in 180:
+		p.snap_camera()
+		await get_tree().process_frame
+	p.s_dir = Vector2.ZERO
+	print("CH1CLIP done pos ", p.global_position)
 	get_tree().quit()
 
 

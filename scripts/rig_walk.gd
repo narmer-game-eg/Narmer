@@ -11,6 +11,9 @@ var stride := 3.1
 var pts: Array = []
 var seg := 0
 var pause := 0.0
+var skin_tint := Color(1, 1, 1)
+var kilt_tint := Color(1, 1, 1)
+var head_scale := 1.0
 
 var bound := false
 
@@ -23,7 +26,9 @@ func _bind() -> void:
 		sk = c
 		break
 	if get_child_count() > 0:
-		load("res://scripts/cast_fix.gd").fix(get_child(0))
+		var model: Node3D = get_child(0)
+		load("res://scripts/cast_fix.gd").fix(model)
+		_tint(model)
 	if sk != null:
 		for i in sk.get_bone_count():
 			base[i] = sk.get_bone_pose_rotation(i)
@@ -32,6 +37,30 @@ func _bind() -> void:
 			if hi >= 0:
 				hand_rest[hi] = sk.get_bone_global_pose(hi).basis.orthonormalized()
 	bound = true
+
+func _tint(model: Node3D) -> void:
+	# skin tone and cloth colour are the cheapest way to stop a crowd reading as clones:
+	# each model gets its own copy of the two materials with its own albedo
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var mm: MeshInstance3D = mi
+		if mm.mesh == null:
+			continue
+		for si in mm.mesh.get_surface_count():
+			var mat: Material = mm.mesh.surface_get_material(si)
+			if mat == null:
+				continue
+			var nm: String = mat.resource_name
+			var tint := Color(1, 1, 1)
+			if nm.contains("skin"):
+				tint = skin_tint
+			elif nm.begins_with("linen"):
+				tint = kilt_tint
+			else:
+				continue
+			var dup: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
+			dup.albedo_color = Color(dup.albedo_color.r * tint.r, dup.albedo_color.g * tint.g, dup.albedo_color.b * tint.b, 1.0)
+			mm.mesh.surface_set_material(si, dup)
+
 
 func _aim(bone: String, dir: Vector3) -> void:
 	if sk == null:
@@ -61,6 +90,10 @@ func _reset() -> void:
 	for i in sk.get_bone_count():
 		if base.has(i):
 			sk.set_bone_pose_rotation(i, base[i])
+	# head size varies a little, which changes the silhouette more than a uniform scale
+	var hi: int = sk.find_bone("Head")
+	if hi >= 0:
+		sk.set_bone_pose_scale(hi, Vector3.ONE * head_scale)
 	sk.force_update_all_bone_transforms()
 
 func _pose(ph: float, moving: float) -> void:
