@@ -4,6 +4,7 @@ extends Node3D
 
 var sk: Skeleton3D
 var base := {}
+var hand_rest := {}
 var phase := 0.0
 var speed := 0.9
 var stride := 3.1
@@ -24,6 +25,10 @@ func _bind() -> void:
 	if sk != null:
 		for i in sk.get_bone_count():
 			base[i] = sk.get_bone_pose_rotation(i)
+		for n in ["Hand.L", "Hand.R"]:
+			var hi: int = sk.find_bone(n)
+			if hi >= 0:
+				hand_rest[hi] = sk.get_bone_global_pose(hi).basis.orthonormalized()
 	bound = true
 
 func _aim(bone: String, dir: Vector3) -> void:
@@ -58,7 +63,7 @@ func _reset() -> void:
 
 func _pose(ph: float, moving: float) -> void:
 	_reset()
-	var a: float = 0.30 * sin(ph) * moving
+	var a: float = 0.24 * sin(ph) * moving
 	var sw: float = sin(ph) * moving
 	_aim("UpperLeg.L", Vector3(0.04, -cos(a), sin(a)))
 	_aim("UpperLeg.R", Vector3(-0.04, -cos(a), -sin(a)))
@@ -72,6 +77,32 @@ func _pose(ph: float, moving: float) -> void:
 	_aim("UpperArm.R", Vector3(-0.17, -0.98, 0.0))
 	_aim("LowerArm.L", Vector3(0.10, -0.97, -0.08 * sw))
 	_aim("LowerArm.R", Vector3(-0.10, -0.99, 0.0))
+	# the carried prop is skinned to the hand, so the hand keeps the orientation it has at
+	# rest: the shaft stays upright while the arm and the body move under it
+	for hi in hand_rest.keys():
+		var cur: Transform3D = sk.get_bone_global_pose(hi)
+		sk.set_bone_global_pose(hi, Transform3D(hand_rest[hi], cur.origin))
+	sk.force_update_all_bone_transforms()
+
+func _idle(ph: float) -> void:
+	# standing: arms down at the sides, weight shifting slowly, so a cast member never
+	# shows the raw bind pose with its arms out
+	_reset()
+	_aim("UpperArm.L", Vector3(0.19, -0.98, 0.02))
+	_aim("UpperArm.R", Vector3(-0.19, -0.98, 0.02))
+	_aim("LowerArm.L", Vector3(0.12, -0.98, 0.06))
+	_aim("LowerArm.R", Vector3(-0.12, -0.98, 0.06))
+	_aim("UpperLeg.L", Vector3(0.05, -0.99, 0.0))
+	_aim("UpperLeg.R", Vector3(-0.05, -0.99, 0.0))
+	_aim("LowerLeg.L", Vector3(0.0, -0.99, 0.02))
+	_aim("LowerLeg.R", Vector3(0.0, -0.99, 0.02))
+	var br: float = 0.012 * sin(ph)
+	_aim("Spine", Vector3(br, 1.0, 0.01))
+	_aim("Chest", Vector3(-br * 0.6, 1.0, 0.0))
+	for hi in hand_rest.keys():
+		var cur: Transform3D = sk.get_bone_global_pose(hi)
+		sk.set_bone_global_pose(hi, Transform3D(hand_rest[hi], cur.origin))
+	sk.force_update_all_bone_transforms()
 
 func _process(delta: float) -> void:
 	if not bound:
@@ -79,7 +110,8 @@ func _process(delta: float) -> void:
 		if sk == null:
 			return
 	if pts.size() < 2:
-		_pose(phase, 0.0)
+		phase += delta * 1.1
+		_idle(phase)
 		return
 	if pause > 0.0:
 		pause -= delta

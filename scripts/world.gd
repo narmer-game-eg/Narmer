@@ -841,7 +841,45 @@ const SPRITE_VIEWS := {
 }
 
 
+const RIG_CAST := {
+	"guard": "res://assets/cast/guard_lod-72404fcc.glb",
+	"official": "res://assets/cast/priest_lod-9da5eb83.glb",
+	"lady": "res://assets/cast/noblewoman_lod-694316df.glb",
+	"servant": "res://assets/cast/labourer_lod-f49d9e20.glb",
+	"citizen": "res://assets/cast/vendor_lod-c3feeb4b.glb",
+}
+
+
+func _build_rig_cast() -> void:
+	# the plaza row is the first cast a player sees, so the five with a real model stand
+	# there on their own skeletons with an idle, facing the way the player comes in
+	for entry in SPRITE_CAST:
+		var tag := String(entry[0])
+		if not RIG_CAST.has(tag):
+			continue
+		var packed: PackedScene = load(String(RIG_CAST[tag]))
+		if packed == null:
+			print("RIGCAST fail ", tag)
+			continue
+		var holder := Node3D.new()
+		holder.name = "RigCast_" + tag
+		holder.set_script(load("res://scripts/rig_walk.gd"))
+		level.add_child(holder)
+		var model: Node3D = packed.instantiate()
+		holder.add_child(model)
+		var p: Vector3 = entry[1]
+		var gy := _ground_y(p.x, p.z)
+		holder.position = Vector3(p.x, gy, p.z)
+		holder.rotation_degrees = Vector3(0, 180.0, 0)
+		var box := _cast_aabb(model)
+		model.position = Vector3(0, -box.position.y, 0)
+		print("RIGCAST ", tag, " at ", p)
+
+
 func _build_sprite_cast() -> void:
+	if true:
+		_build_rig_cast()
+		return
 	for entry in SPRITE_CAST:
 		var tag := String(entry[0])
 		var p: Vector3 = entry[1]

@@ -2133,6 +2133,17 @@ func _pose_stand2(gsk: Skeleton3D) -> void:
 	_pose_aim(gsk, "UpperLeg.R", Vector3(-0.04, -0.99, 0.0))
 	_pose_aim(gsk, "LowerLeg.L", Vector3(0.0, -0.99, 0.02))
 	_pose_aim(gsk, "LowerLeg.R", Vector3(0.0, -0.99, 0.02))
+	_keep_hands_steady(gsk)
+
+
+func _keep_hands_steady(gsk: Skeleton3D) -> void:
+	for n in ["Hand.L", "Hand.R"]:
+		var hi: int = gsk.find_bone(n)
+		if hi < 0 or not _hand_rest.has(hi):
+			continue
+		var cur: Transform3D = gsk.get_bone_global_pose(hi)
+		gsk.set_bone_global_pose(hi, Transform3D(_hand_rest[hi], cur.origin))
+	gsk.force_update_all_bone_transforms()
 
 
 func _pose_walk2(gsk: Skeleton3D, ph: float) -> void:
@@ -2152,6 +2163,7 @@ func _pose_walk2(gsk: Skeleton3D, ph: float) -> void:
 	_pose_aim(gsk, "LowerArm.R", Vector3(-0.10, -0.95, 0.20 * sw))
 	_pose_aim(gsk, "Spine", Vector3(0.0, 1.0, 0.06))
 	_pose_aim(gsk, "Chest", Vector3(0.0, 1.0, 0.04))
+	_keep_hands_steady(gsk)
 
 
 func _do_ch1walk() -> void:
@@ -2159,7 +2171,7 @@ func _do_ch1walk() -> void:
 	# camera over the gate plaza where the two rigged walkers cross
 	var p = world.player
 	p.scripted = true
-	p.global_position = Vector3(2.6, world._ground_y(2.6, 7.2), 7.2)
+	p.global_position = Vector3(2.2, world._ground_y(2.2, 11.6), 11.6)
 	p.cam_yaw = PI * 0.85
 	p.cam_pitch = -0.05
 	for k in 20:
@@ -2170,9 +2182,9 @@ func _do_ch1walk() -> void:
 	cam.near = 0.05
 	world.add_child(cam)
 	cam.current = true
-	cam.global_position = Vector3(0.0, 1.65, 15.2)
-	cam.look_at(Vector3(0.0, 1.05, 8.4), Vector3.UP)
-	for n in 4:
+	cam.global_position = Vector3(0.0, 1.68, 14.6)
+	cam.look_at(Vector3(0.0, 1.05, 9.2), Vector3.UP)
+	for n in 3:
 		for k in 45:
 			await get_tree().process_frame
 		cam.current = true
@@ -2209,6 +2221,11 @@ func _do_npctest2() -> void:
 	_base_rot.clear()
 	for i in gsk.get_bone_count():
 		_base_rot[i] = gsk.get_bone_pose_rotation(i)
+	_hand_rest.clear()
+	for n in ["Hand.L", "Hand.R"]:
+		var hi: int = gsk.find_bone(n)
+		if hi >= 0:
+			_hand_rest[hi] = gsk.get_bone_global_pose(hi).basis.orthonormalized()
 	var spot := Vector3(0.0, world._ground_y(0.0, 10.5), 10.5)
 	guard.global_position = spot
 	guard.rotation_degrees.y = 0.0
@@ -2278,6 +2295,7 @@ func _rot(gsk: Skeleton3D, bone: String, x: float, y: float, z: float) -> void:
 	gsk.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(x, y, z)))
 
 var _base_rot := {}
+var _hand_rest := {}
 
 func _reset_rig(gsk: Skeleton3D) -> void:
 	# back to the pose the file ships with: that is this rig's rest, identity is not
