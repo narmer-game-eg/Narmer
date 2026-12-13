@@ -1270,31 +1270,61 @@ func _build_props() -> void:
 	for pos in [Vector3(-30.0, 0.0, 6.0), Vector3(30.0, 0.0, -4.0), Vector3(-27.0, 0.0, -20.0), Vector3(26.0, 0.0, 18.0), Vector3(4.0, 0.0, -34.0)]:
 		_palm(pos)
 
-func _stall(p: Vector3, cloth: Material, v: int) -> void:
-	# four posts, two sloping canopy panels, a counter with goods and a shade cloth on the
-	# front rail, so a stall has depth instead of reading as a flat card with legs
+func _stall(p: Vector3, cloth: Material, v: int, wood: Material, bronze: Material) -> void:
+	# timber posts with a real section, an awning that sags a little over the ridge, and a
+	# valance whose two halves hang unevenly, so nothing here reads as a flat board on wire
 	for px in [-1.0, 1.0]:
 		for pz in [-1.0, 1.0]:
-			_box(p + Vector3(px * 1.25, 1.05, pz * 1.25), Vector3(0.13, 2.1, 0.13), m_dark, false)
-	# one awning over the whole stall, with a ridge pole and a short valance on the front
-	# rail. two separate panels left a slot of sky between them and read as floating cards
-	_box(p + Vector3(0, 2.22, 0.0), Vector3(3.15, 0.06, 3.15), cloth, false)
-	_box(p + Vector3(0, 2.28, 0.0), Vector3(3.2, 0.05, 0.12), m_dark, false)
+			_box(p + Vector3(px * 1.3, 1.05, pz * 1.3), Vector3(0.20, 2.1, 0.20), wood, false)
+	_box(p + Vector3(0, 2.28, 0.0), Vector3(3.25, 0.05, 0.10), wood, false)
+	_box(p + Vector3(0, 2.24, -0.72), Vector3(3.1, 0.05, 1.1), cloth, false)
+	_box(p + Vector3(0, 2.24, 0.72), Vector3(3.1, 0.05, 1.1), cloth, false)
+	_box(p + Vector3(0, 2.16, -1.32), Vector3(3.1, 0.05, 0.22), cloth, false)
+	_box(p + Vector3(0, 2.16, 1.32), Vector3(3.1, 0.05, 0.22), cloth, false)
 	_box(p + Vector3(0, 0.52, 0.2), Vector3(2.5, 0.9, 1.1), m_wall)
 	_box(p + Vector3(0, 0.99, 0.2), Vector3(2.6, 0.09, 1.2), m_pave, false)
-	_box(p + Vector3(0, 1.92, 1.24), Vector3(2.8, 0.34, 0.04), cloth, false)
-	# goods on the counter: clay jars with one brass measure among them
+	_box(p + Vector3(-0.7, 1.86, 1.30), Vector3(1.4, 0.36, 0.04), cloth, false)
+	_box(p + Vector3(0.7, 1.80, 1.30), Vector3(1.4, 0.48, 0.04), cloth, false)
+	# goods on the counter: clay jars with one dull bronze measure among them
 	for b in 3:
-		_cyl(p + Vector3(-0.8 + float(b) * 0.8, 1.12, 0.15), 0.19, 0.3, m_wall if b != 1 else m_gold, false)
+		_cyl(p + Vector3(-0.8 + float(b) * 0.8, 1.12, 0.15), 0.19, 0.3, m_wall if b != 1 else bronze, false)
 	if v % 2 == 0:
 		_cyl(p + Vector3(1.35, 0.42, -0.4), 0.3, 0.84, m_wall, false)
 		_cyl(p + Vector3(-1.4, 0.3, -0.35), 0.22, 0.6, m_wall, false)
 
+func _stall_figure(path: String, pos: Vector3, yaw: float, tint: Color, kilt: Color, tag: String) -> void:
+	# a cast model standing at a counter. one point in its walk list means it idles in place
+	var packed: PackedScene = load(path)
+	if packed == null:
+		return
+	var holder := Node3D.new()
+	holder.name = "RigCast_" + tag
+	holder.set_script(load("res://scripts/rig_walk.gd"))
+	level.add_child(holder)
+	var model: Node3D = packed.instantiate()
+	holder.add_child(model)
+	var box := _cast_aabb(model)
+	model.position = Vector3(0, -box.position.y, 0)
+	holder.pts = [pos]
+	holder.global_position = pos
+	holder.rotation.y = yaw
+	holder.skin_tint = tint
+	holder.kilt_tint = kilt
+
 func _build_market() -> void:
 	# the town side of the plaza was open paving. this puts a working market on it: two rows
-	# of stalls, goods stacked between them, pots along the wall foot and cloth on a line.
-	# it all goes in before the batch pass, so the whole market costs a few draw calls
-	# muted dyed linen, not the gold trim: a canopy in the metal material read as a slab
+	# of stalls split by an alley, goods stacked between them, pots along the wall foot,
+	# cloth on a line, and people standing at the counters. it all goes in before the batch
+	# pass, so the whole market costs a handful of draw calls
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.34, 0.23, 0.14)
+	wood.roughness = 0.95
+	wood.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.45, 0.36, 0.22)
+	bronze.metallic = 0.15
+	bronze.roughness = 0.85
+	bronze.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var linen := StandardMaterial3D.new()
 	linen.albedo_color = Color(0.84, 0.80, 0.70)
 	linen.roughness = 1.0
@@ -1308,15 +1338,33 @@ func _build_market() -> void:
 	linen_blue.roughness = 1.0
 	linen_blue.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var canopies := [linen_red, linen_blue, linen, m_wall]
-	var spots := []
-	for i in 5:
-		spots.append([Vector3(-7.6, 0.0, -8.2 + float(i) * 4.7), i])
-	for i in 4:
-		spots.append([Vector3(-14.8, 0.0, -5.8 + float(i) * 5.1), i + 2])
-	for sp in spots:
-		_stall(sp[0], canopies[int(sp[1]) % canopies.size()], int(sp[1]))
+	# row A runs along the way, row B against the wall, and the gap between the third and
+	# fourth stall of row A is the mouth of an alley that runs west between the two rows
+	var row_a := [-8.2, -3.6, 4.8, 9.4]
+	var row_b := [-5.8, -0.7, 4.4, 9.5]
+	var idx := 0
+	for z in row_a:
+		_stall(Vector3(-7.6, 0.0, float(z)), canopies[idx % canopies.size()], idx, wood, bronze)
+		idx += 1
+	for z in row_b:
+		_stall(Vector3(-16.6, 0.0, float(z)), canopies[idx % canopies.size()], idx, wood, bronze)
+		idx += 1
+	# a middle row splits the wide lane into two narrow alleys either side of a crossing at
+	# z = 1.2. without it the gap between the rows was eight metres wide and read as a street
+	for z in [-6.6, -2.2, 6.4, 10.6]:
+		_stall(Vector3(-12.0, 0.0, float(z)), canopies[idx % canopies.size()], idx, wood, bronze)
+		idx += 1
+	# the alley: a packed-earth strip between the rows, framed by stacked crates at its mouth
+	_box(Vector3(-11.2, 0.03, 1.2), Vector3(8.4, 0.06, 3.0), m_pave, false)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(-11.2, 0.55, 1.2 + side * 1.9), Vector3(0.5, 1.1, 0.5), m_wall, false)
+		_box(Vector3(-11.2, 1.05, 1.2 + side * 1.9), Vector3(0.42, 0.9, 0.42), m_wall, false)
+	# two timber poles frame the mouth of the alley. a cloth was slung between them and its
+	# underside read as a black ceiling over the passage, so the poles stand alone
+	_box(Vector3(-9.6, 1.5, 1.2), Vector3(0.16, 3.0, 0.16), wood, false)
+	_box(Vector3(-12.8, 1.5, 1.2), Vector3(0.16, 3.0, 0.16), wood, false)
 	# crates and sacks stacked between the rows
-	for p in [Vector3(-10.9, 0, -5.6), Vector3(-11.4, 0, 2.3), Vector3(-10.8, 0, 7.6), Vector3(-17.7, 0, 0.7), Vector3(-17.3, 0, 8.6), Vector3(-4.6, 0, -10.4)]:
+	for p in [Vector3(-10.9, 0, -6.4), Vector3(-11.4, 0, 5.6), Vector3(-17.7, 0, 0.7), Vector3(-17.3, 0, 8.6), Vector3(-4.6, 0, -10.4)]:
 		_box(p + Vector3(0, 0.32, 0), Vector3(0.82, 0.64, 0.82), m_wall, false)
 		_box(p + Vector3(0.92, 0.28, 0.32), Vector3(0.7, 0.56, 0.7), m_wall, false)
 		_box(p + Vector3(0.18, 0.92, -0.12), Vector3(0.62, 0.5, 0.62), m_wall, false)
@@ -1326,12 +1374,21 @@ func _build_market() -> void:
 		_cyl(Vector3(-19.4, 0.3, z + 0.7), 0.24, 0.6, m_wall, false)
 	# a rope line with cloth hung on it, along the market's back edge
 	for z in [-9.0, -1.0, 7.0]:
-		_box(Vector3(-19.0, 1.5, z), Vector3(0.1, 3.0, 0.1), m_dark, false)
+		_box(Vector3(-19.0, 1.5, z), Vector3(0.12, 3.0, 0.12), wood, false)
 	var hang := [linen_red, linen_blue, linen, linen_red]
 	var hi := 0
 	for z in [-6.6, -3.4, 2.4, 5.6]:
 		_box(Vector3(-19.0, 2.05, z), Vector3(0.04, 0.62, 1.15), hang[hi % hang.size()], false)
 		hi += 1
+	# people at the counters: three customers facing the stalls and two vendors behind them
+	var labourer := "res://assets/cast/labourer_lod-f49d9e20.glb"
+	var vendor := "res://assets/cast/vendor_lod-c3feeb4b.glb"
+	var noble := "res://assets/cast/noblewoman_lod-694316df.glb"
+	_stall_figure(labourer, Vector3(-7.2, 0, -2.2), PI, Color(0.92, 0.78, 0.66), Color(0.95, 0.92, 0.84), "shop1")
+	_stall_figure(noble, Vector3(-7.0, 0, 5.4), PI * 0.9, Color(1.04, 0.94, 0.86), Color(0.86, 0.84, 0.80), "shop2")
+	_stall_figure(labourer, Vector3(-14.4, 0, 0.0), PI, Color(0.86, 0.70, 0.58), Color(0.90, 0.86, 0.78), "shop3")
+	_stall_figure(vendor, Vector3(-7.9, 0, -4.2), 0.0, Color(0.98, 0.86, 0.74), Color(0.92, 0.88, 0.80), "vend1")
+	_stall_figure(vendor, Vector3(-14.5, 0, 5.0), 0.0, Color(0.90, 0.76, 0.64), Color(0.88, 0.84, 0.76), "vend2")
 
 # the opening scene: the father standing before the throne, facing his son
 func _build_intro() -> void:
