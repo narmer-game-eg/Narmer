@@ -84,6 +84,7 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 		return
 	var mi: MeshInstance3D = null
 	var verts := PackedVector3Array()
+	var vcols := PackedColorArray()
 	var base_col := Color(0.70, 0.53, 0.40)
 	for c in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = c
@@ -98,9 +99,28 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 				continue
 			mi = m
 			verts = arr[Mesh.ARRAY_VERTEX]
+			if arr[Mesh.ARRAY_COLOR] != null:
+				vcols = arr[Mesh.ARRAY_COLOR]
 			var sm := mat as StandardMaterial3D
 			if sm != null:
 				base_col = sm.albedo_color
+				# these skin materials carry a painted texture, so the flat albedo is white
+				# and useless as a tone; average the map instead so the nose and the shading
+				# match the body they sit on
+				if sm.albedo_texture != null:
+					var img: Image = sm.albedo_texture.get_image()
+					if img != null:
+						var w: int = img.get_width()
+						var h: int = img.get_height()
+						if w > 0 and h > 0:
+							var sum := Color(0, 0, 0)
+							var cnt := 0
+							for gx in 6:
+								for gy in 6:
+									sum = sum + img.get_pixel(int(float(w) * (float(gx) + 0.5) / 6.0), int(float(h) * (float(gy) + 0.5) / 6.0))
+									cnt += 1
+							if cnt > 0:
+								base_col = Color(sum.r / float(cnt), sum.g / float(cnt), sum.b / float(cnt)) * sm.albedo_color
 			break
 		if mi != null:
 			break
@@ -138,14 +158,27 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 	var nose_y: float = top - 0.72 * hh
 	var mouth_y: float = top - 0.88 * hh
 	var jaw_y: float = top - 0.93 * hh
-	var skin: Color = Color(base_col.r * skin_tint.r, base_col.g * skin_tint.g, base_col.b * skin_tint.b, 1.0)
+	# the model's own skin tone is its albedo times whatever the mesh carries, so the nose
+	# and the shading sit in the same family as the body instead of on top of it
+	var tone := Color(1, 1, 1)
+	if vcols.size() == verts.size():
+		var acc := Color(0, 0, 0)
+		var nn := 0
+		for i in verts.size():
+			if verts[i].y > top - HEAD_SPAN:
+				acc = acc + vcols[i]
+				nn += 1
+		if nn > 0:
+			tone = Color(acc.r / float(nn), acc.g / float(nn), acc.b / float(nn))
+	var skin: Color = Color(base_col.r * tone.r * skin_tint.r, base_col.g * tone.g * skin_tint.g, base_col.b * tone.b * skin_tint.b, 1.0)
 	# 0 pale eye, 1 dark, 2 mouth, 3 nose shade, 4 jaw shade
 	var cols := [
-		Color(0.88, 0.84, 0.76),
-		Color(0.07, 0.05, 0.04),
-		Color(0.26, 0.10, 0.08),
-		Color(skin.r * 0.88, skin.g * 0.86, skin.b * 0.86, 1.0),
-		Color(skin.r * 0.72, skin.g * 0.70, skin.b * 0.70, 1.0),
+		Color(0.90, 0.87, 0.80),
+		Color(0.06, 0.04, 0.03),
+		Color(skin.r * 0.52, skin.g * 0.48, skin.b * 0.46, 1.0),
+		Color(skin.r * 0.80, skin.g * 0.76, skin.b * 0.74, 1.0),
+		Color(skin.r * 0.66, skin.g * 0.62, skin.b * 0.60, 1.0),
+		Color(0.30, 0.17, 0.08),
 	]
 
 	var acc := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
@@ -161,18 +194,24 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 		eye.height = er * 2.0
 		eye.radial_segments = 10
 		eye.rings = 5
-		_add(acc, eye, Transform3D(Basis.from_scale(Vector3(1.0, 0.50, 0.26)), Vector3(ex, eye_y, ez - er * 0.16)), 0)
+		_add(acc, eye, Transform3D(Basis.from_scale(Vector3(1.0, 0.44, 0.22)), Vector3(ex, eye_y, ez - er * 0.16)), 0)
+		var iris := SphereMesh.new()
+		iris.radius = er * 0.66
+		iris.height = er * 1.32
+		iris.radial_segments = 8
+		iris.rings = 4
+		_add(acc, iris, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.30)), Vector3(ex, eye_y, ez - er * 0.04)), 5)
 		var pup := SphereMesh.new()
-		pup.radius = er * 0.66
-		pup.height = er * 1.32
-		pup.radial_segments = 8
-		pup.rings = 4
-		_add(acc, pup, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.34)), Vector3(ex, eye_y, ez - er * 0.02)), 1)
+		pup.radius = er * 0.34
+		pup.height = er * 0.68
+		pup.radial_segments = 6
+		pup.rings = 3
+		_add(acc, pup, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.24)), Vector3(ex, eye_y, ez + er * 0.04)), 1)
 		# lid line across the top of the eye: the thing that stops a pale disc reading as a
 		# sticker is a dark edge where the lid meets it
 		var lid := BoxMesh.new()
-		lid.size = Vector3(er * 1.9, er * 0.26, er * 0.30)
-		_add(acc, lid, Transform3D(Basis(Vector3(0, 0, 1), -0.10 * side), Vector3(ex, eye_y + er * 0.46, ez + er * 0.06)), 1)
+		lid.size = Vector3(er * 1.7, er * 0.15, er * 0.24)
+		_add(acc, lid, Transform3D(Basis(Vector3(0, 0, 1), -0.10 * side), Vector3(ex, eye_y + er * 0.40, ez + er * 0.04)), 1)
 		# brow: a short bar over the socket, tilted so the row is not a printed mask
 		var brow := BoxMesh.new()
 		brow.size = Vector3(er * 2.0, er * 0.40, er * 0.45)
@@ -181,6 +220,21 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 			bz = ez
 		var brot := Basis(Vector3(0, 0, 1), -0.16 * side) * Basis(Vector3(1, 0, 0), -0.28)
 		_add(acc, brow, Transform3D(brot, Vector3(ex, eye_y + er * 1.35, bz + er * 0.10)), 1)
+
+	# a wash of shade across the cheekbones: the head is one flat plane of skin, and this is
+	# what stops it reading as a decal on a helmet
+	for side in [-1.0, 1.0]:
+		var ck := SphereMesh.new()
+		ck.radius = 1.0
+		ck.height = 2.0
+		ck.radial_segments = 10
+		ck.rings = 4
+		var cx: float = hw * 0.50 * side
+		var cy: float = eye_y - er * 2.3
+		var cz: float = _front_z(head, cx, cy, 0.04)
+		if cz < zf - 0.09:
+			cz = _front_z(head, 0.0, cy, 0.07)
+		_add(acc, ck, Transform3D(Basis.from_scale(Vector3(er * 1.15, er * 0.85, er * 0.30)), Vector3(cx, cy, cz - er * 0.12)), 4)
 
 	# nose: small, but it has to stand proud of the face to read in profile
 	var nz: float = _front_z(head, 0.0, nose_y, 0.03)
@@ -191,14 +245,20 @@ static func paint(model: Node3D, skin_tint: Color = Color(1, 1, 1)) -> void:
 	nose.height = 2.0
 	nose.radial_segments = 8
 	nose.rings = 4
-	_add(acc, nose, Transform3D(Basis.from_scale(Vector3(er * 0.58, er * 1.5, er * 1.05)), Vector3(0.0, nose_y, nz + er * 0.42)), 3)
+	_add(acc, nose, Transform3D(Basis.from_scale(Vector3(er * 0.40, er * 1.45, er * 0.90)), Vector3(0.0, nose_y, nz + er * 0.26)), 3)
+	var nost := SphereMesh.new()
+	nost.radius = 1.0
+	nost.height = 2.0
+	nost.radial_segments = 8
+	nost.rings = 3
+	_add(acc, nost, Transform3D(Basis.from_scale(Vector3(er * 0.85, er * 0.26, er * 0.55)), Vector3(0.0, nose_y - er * 0.95, nz + er * 0.10)), 4)
 
 	# mouth: a line, not a hole
 	var mz: float = _front_z(head, 0.0, mouth_y, 0.035)
 	if mz < zf - 0.09:
 		mz = nz
 	var mouth := BoxMesh.new()
-	mouth.size = Vector3(er * 2.1, er * 0.30, er * 0.32)
+	mouth.size = Vector3(er * 2.0, er * 0.20, er * 0.26)
 	_add(acc, mouth, Transform3D(Basis(), Vector3(0.0, mouth_y, mz + er * 0.05)), 2)
 
 	# a touch of shade under the jaw so the head sits on the neck instead of floating

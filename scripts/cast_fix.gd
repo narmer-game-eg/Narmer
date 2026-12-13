@@ -35,6 +35,12 @@ static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1,
 			var mname: String = mat.resource_name if mat != null else ""
 			# only the garment itself: these files also carry little sash and cord strips
 			# under a linen name, and compressing those leaves a flap hanging off the dress
+			var small_sash: bool = mname.begins_with("linen") and arr[Mesh.ARRAY_VERTEX] != null and arr[Mesh.ARRAY_VERTEX].size() < 80
+			if small_sash and lift > 0.0:
+				# the priest's hanging sash reads as a flap once the robe is cut to the knee,
+				# so on a lifted garment it goes rather than hangs there
+				changed = true
+				continue
 			if mname.begins_with("linen") and arr[Mesh.ARRAY_BONES] != null and arr[Mesh.ARRAY_VERTEX].size() >= 80:
 				var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 				var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
@@ -84,7 +90,7 @@ static func fix(model: Node3D, lift: float = 0.0, skin_tint: Color = Color(1, 1,
 						# flat, which is what a cut tunic hem looks like
 						if v.y < ymin + band:
 							y = hem_y
-						f = 1.0 + (FLARE * 0.78) * t * t
+						f = 1.0 + (FLARE * 1.45) * t * t
 					verts[vi] = Vector3(v.x * f, y, v.z)
 				arr[Mesh.ARRAY_VERTEX] = verts
 				arr[Mesh.ARRAY_BONES] = bones

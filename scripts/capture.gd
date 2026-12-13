@@ -112,6 +112,9 @@ func _ready() -> void:
 	elif mode == "ch1walk":
 		set_process(false)
 		_do_ch1walk()
+	elif mode == "census":
+		set_process(false)
+		_do_census()
 	elif mode == "castfull":
 		set_process(false)
 		_do_castfull()
@@ -2529,4 +2532,61 @@ func _do_castfull() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/cast_full_side.png")
 	print("CASTFULL done")
+	get_tree().quit()
+
+
+func _do_census() -> void:
+	# what the visible draw calls are actually made of, so a cut is aimed at the real cost
+	for k in 12:
+		await get_tree().process_frame
+	var lvl: Node3D = world.level
+	var counts := {}
+	var per_mat := {}
+	var total := 0
+	var groups := {}
+	for n in lvl.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		total += 1
+		var reason := "single"
+		var c: Node = mi
+		var skip := false
+		while c != null and c != lvl:
+			if c.get_script() != null:
+				skip = true
+			c = c.get_parent()
+		var mat: Material = mi.material_override
+		if mat == null and mi.mesh.get_surface_count() > 0:
+			mat = mi.mesh.surface_get_material(0)
+		if skip:
+			reason = "scripted"
+		elif mi.mesh.get_surface_count() > 1:
+			reason = "multisurface"
+		elif mat == null:
+			reason = "nomaterial"
+		elif not (mat is StandardMaterial3D):
+			reason = "nonstandard"
+		else:
+			var key: int = mat.get_instance_id()
+			groups[key] = int(groups.get(key, 0)) + 1
+			var nm: String = String(mat.resource_name)
+			per_mat[nm] = int(per_mat.get(nm, 0)) + 1
+			reason = "grouped"
+		counts[reason] = int(counts.get(reason, 0)) + 1
+	print("CENSUS total=", total, " ", counts)
+	var uniq := 0
+	var multi := 0
+	for key in groups:
+		if int(groups[key]) < 2:
+			uniq += 1
+		else:
+			multi += 1
+	print("CENSUS material_groups=", groups.size(), " singletons=", uniq, " mergeable=", multi)
+	var names := []
+	for nm in per_mat:
+		names.append([int(per_mat[nm]), nm])
+	names.sort_custom(func(a, b): return a[0] > b[0])
+	for i in mini(12, names.size()):
+		print("CENSUS mat ", names[i][1], " nodes=", names[i][0])
 	get_tree().quit()
