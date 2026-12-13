@@ -1,6 +1,8 @@
 extends CharacterBody3D
 
-const WALK_SPEED := 2.2
+# 1.7 m/s: close to the 1.60 the walk clip was authored at, so the clip plays at its own
+# pace and the body carries weight instead of being hurried along
+const WALK_SPEED := 1.7
 const RUN_SPEED := 4.9
 # ground speed baked into the Mixamo clips, measured from the rig (tools/stride.gd)
 const CLIP_WALK_SPEED := 1.60
@@ -40,6 +42,11 @@ var disguised := false
 var suspicion := 0.0
 var _susp_env := false
 var _head_idx := -1
+var _neck_idx := -1
+var _head_rest := Quaternion.IDENTITY
+var _neck_rest := Quaternion.IDENTITY
+var _head_t := 0.0
+var _head_yaw := 0.0
 var _cur_anim := ""
 var _was_floor := true
 var _prev_vy := 0.0
@@ -80,6 +87,16 @@ func setup(w: Node3D) -> void:
 		_head_idx = skel.find_bone("mixamorig_Head")
 		if _head_idx < 0:
 			_head_idx = skel.find_bone("Head")
+		_neck_idx = skel.find_bone("mixamorig_Neck")
+		if _neck_idx < 0:
+			_neck_idx = skel.find_bone("Neck")
+		# the head and neck animation tracks are stripped when the library clips are copied,
+		# so these two bones stay in their rest pose and the head never moves. keep the rest
+		# rotations and drive a small look on top of them every frame
+		if _head_idx >= 0:
+			_head_rest = skel.get_bone_pose_rotation(_head_idx)
+		if _neck_idx >= 0:
+			_neck_rest = skel.get_bone_pose_rotation(_neck_idx)
 		# the Quaternius base body is a finished model: it gets the royal regalia only.
 		# the older procedural body still needs the full hand-built costume.
 		if OS.get_environment("FATHER") == "1":
@@ -417,20 +434,32 @@ func _apply_grip() -> void:
 			axis = (rest.basis.inverse() * Vector3(0, 1, 0)).normalized()
 		_skel.set_bone_pose_rotation(i, Quaternion(axis, curls[b]))
 
-func _process(_delta: float) -> void:
-	# the idle clip leaves the head pitched ~15 degrees down; level it so he looks where he is going
-	if _skel != null and _head_idx >= 0 and anim != null:
-		# the pitch correction was tuned for the old rig, where the clip left the head down;
-		# on the Quaternius rig it tips the face up, so the clip's own head angle stands.
-		if not wardrobe.has("regalia"):
-			var q: Quaternion = _skel.get_bone_pose_rotation(_head_idx)
-			_skel.set_bone_pose_rotation(_head_idx, q * Quaternion(Vector3.RIGHT, -0.22))
-		# the old procedural costume drew its own painted head and shrank the imported one to
-		# hide it; the Quaternius body keeps its real head.
-		if wardrobe.has("regalia"):
-			_skel.set_bone_pose_scale(_head_idx, Vector3.ONE)
-		else:
-			_skel.set_bone_pose_scale(_head_idx, Vector3(0.04, 0.04, 0.04))
+func _process(delta: float) -> void:
+	if _skel == null or _head_idx < 0 or anim == null:
+		return
+	# the old procedural costume drew its own painted head and shrank the imported one to
+	# hide it; the Quaternius body keeps its real head.
+	if wardrobe.has("regalia"):
+		_skel.set_bone_pose_scale(_head_idx, Vector3.ONE)
+	else:
+		_skel.set_bone_pose_scale(_head_idx, Vector3(0.04, 0.04, 0.04))
+	# a head that never moves reads as a mannequin, so this drives a small look on top of the
+	# stripped tracks: he scans slowly when idle, looks a little into the direction he is
+	# turning, and his head steadies itself against the stride instead of bobbing with it
+	_head_t += delta
+	var moving := velocity.length() > 0.4
+	var scan := sin(_head_t * 0.55) * 0.16 + sin(_head_t * 0.21 + 1.7) * 0.07
+	var lead := clampf(_head_yaw * 0.9, -0.30, 0.30)
+	var nod := sin(_head_t * 1.7) * 0.03
+	if moving:
+		nod += sin(_head_t * 9.0) * -0.022
+	var want := scan * (0.45 if moving else 1.0) + lead
+	# the body's rest head pose sits about seventeen degrees down; lift it so he looks level
+	# and then let the small nod ride on top
+	var off := Quaternion(Vector3.UP, want) * Quaternion(Vector3.RIGHT, nod + 0.17)
+	_skel.set_bone_pose_rotation(_head_idx, _head_rest * off)
+	if _neck_idx >= 0:
+		_skel.set_bone_pose_rotation(_neck_idx, _neck_rest * Quaternion(Vector3.UP, want * 0.45))
 
 func _update_land(delta: float) -> void:
 	var yr: float = model.rotation.y - _yaw_prev
@@ -440,6 +469,7 @@ func _update_land(delta: float) -> void:
 		yr += TAU
 	_yaw_prev = model.rotation.y
 	_turn_rate = lerpf(_turn_rate, absf(yr) / maxf(delta, 0.0001), 0.25)
+	_head_yaw = lerpf(_head_yaw, clampf(yr / maxf(delta, 0.0001), -2.0, 2.0), 0.2)
 	_land_t = maxf(_land_t - delta, 0.0)
 	var dip := 0.0
 	if _land_t > 0.0:

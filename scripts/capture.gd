@@ -3002,6 +3002,22 @@ func _do_walkcheck() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/wk%d.png" % (i + 1))
 		print("WK ", i + 1, " pos=", p.global_position, " anim=", p._cur_anim, " speed_scale=", p.anim.speed_scale if p.anim != null else -1)
+	# one close frame of the head while he walks, to see the look on it
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	for k in 6:
+		await get_tree().process_frame
+	# he walks toward -X here, so put the camera in front of him and look back at his face
+	cam.global_position = p.global_position + Vector3(-1.5, 1.52, 0.25)
+	cam.look_at(p.global_position + Vector3(0, 1.52, 0), Vector3.UP)
+	for k in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/wk_head.png")
+	print("WK head euler=", p._skel.get_bone_pose_rotation(p._head_idx).get_euler() if p._head_idx >= 0 else "none")
 	p.s_dir = Vector2.ZERO
 	print("WK done")
 	get_tree().quit()
