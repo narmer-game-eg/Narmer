@@ -154,6 +154,9 @@ func _ready() -> void:
 	elif mode == "probe_map":
 		set_process(false)
 		_do_probe_map()
+	elif mode == "ch2film":
+		# runs in _process like playfilm: the camp is built by chapter2's _ready
+		pass
 	elif mode == "heroshots":
 		set_process(false)
 		_do_heroshots()
@@ -665,6 +668,9 @@ func _process(delta: float) -> void:
 		return
 	if mode == "alleyfilm":
 		_alleyfilm(delta)
+		return
+	if mode == "ch2film":
+		_ch2film(delta)
 		return
 	if mode == "playfilm":
 		_playfilm(delta)
@@ -3324,3 +3330,46 @@ func _do_heroshots() -> void:
 		img.save_png("/downloads/shots/hs_%s.png" % sp[0])
 		print("SHOT ", sp[0], " at ", sp[1], " yaw=", sp[2], " cam=", world.player.cam.global_position, " cur=", world.player.cam.current)
 	get_tree().quit()
+
+
+# the playable part of chapter 2: the stealth approach to the supply tent. The catch is off for
+# the recording (chapter2's own vision test never runs when the chapter has not started), so a
+# fail screen cannot swallow the shot; the patrols walk and their cones are on.
+var _c2_secs := 7.4
+var _c2_cut := -1
+
+func _ch2film(delta: float) -> void:
+	var ch2 = world.get_node_or_null("Chapter2")
+	if _c2_cut < 0:
+		if ch2 == null:
+			return
+		_c2_cut = 0
+		ch2._set_guard_live(true)
+		var p = world.player
+		p.scripted = true
+		p.global_position = Vector3(7.5, world._ground_y(7.5, 8.5), 8.5)
+		p.cam_yaw = -PI * 0.5
+		p.cam_pitch = -0.10
+		p.snap_camera()
+		if world.hud != null:
+			world.hud.cinematic = false
+			world.hud.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
+			world.hud.root.queue_redraw()
+	t += delta
+	var p2 = world.player
+	p2.scripted = true
+	p2.s_sprint = false
+	p2.s_jump = false
+	if t < 0.5:
+		p2.s_dir = Vector2.ZERO
+	elif t < 3.8:
+		p2.s_dir = Vector2(0, 1)
+	else:
+		# he stops short of the tents and the camera drifts toward the supply tent
+		p2.s_dir = Vector2.ZERO
+		p2.cam_yaw = lerpf(-PI * 0.5, -1.15, clampf((t - 4.4) / 1.6, 0.0, 1.0))
+	if world.hud != null:
+		world.hud.fade = 1.0 - clampf(minf(t / 0.5, (_c2_secs - t) / 0.5), 0.0, 1.0)
+		world.hud.root.queue_redraw()
+	if t >= _c2_secs:
+		get_tree().quit()
