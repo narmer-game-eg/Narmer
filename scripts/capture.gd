@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch2tent":
+		set_process(false)
+		_do_ch2tent()
 	elif mode == "heroshots":
 		set_process(false)
 		_do_heroshots()
@@ -3373,3 +3376,29 @@ func _ch2film(delta: float) -> void:
 		world.hud.root.queue_redraw()
 	if t >= _c2_secs:
 		get_tree().quit()
+
+
+func _do_ch2tent() -> void:
+	# do the camp tents read as cloth
+	for k in 16:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.fov = 52.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var shots := [
+		["tent_a", Vector3(10.0, 1.60, 21.5), Vector3(10.0, 1.20, 15.5)],
+		["tent_b", Vector3(18.0, 1.60, 18.5), Vector3(18.0, 1.20, 13.0)],
+		["tent_c", Vector3(15.8, 1.60, 10.0), Vector3(15.8, 1.20, 5.2)],
+		["tent_d", Vector3(6.0, 5.0, 20.0), Vector3(14.0, 1.00, 11.0)],
+	]
+	for sh in shots:
+		cam.global_position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("TENT ", sh[0])
+	get_tree().quit()

@@ -207,9 +207,9 @@ func _build_camp() -> void:
 	adviser.visible = false
 
 	# tents: the supply tent, a sleeping tent, a store tent
-	_tent(Vector3(15.8, 0.0, 5.2), 4.0, 3.4, 1.9, linen, world.m_red)
-	_tent(Vector3(18.0, 0.0, 13.0), 3.2, 3.0, 1.7, linen, world.m_blue)
-	_tent(Vector3(10.0, 0.0, 15.5), 3.4, 3.0, 1.7, linen, world.m_gold)
+	_tent(Vector3(15.8, 0.0, 5.2), 2.9, 3.4, 2.35, linen, world.m_red, 0.14)
+	_tent(Vector3(18.0, 0.0, 13.0), 2.6, 3.0, 2.10, linen, world.m_blue, -0.38)
+	_tent(Vector3(10.0, 0.0, 15.5), 2.9, 3.2, 2.20, linen, world.m_gold, 0.52)
 	# a low wall of crates and a fire: cover to walk behind
 	world._box(Vector3(10.5, 0.55, 7.5), Vector3(1.1, 1.1, 1.1), world.m_dark)
 	world._box(Vector3(11.3, 0.4, 6.6), Vector3(0.8, 0.8, 0.8), world.m_dark)
@@ -259,22 +259,98 @@ func _build_camp() -> void:
 	lv.add_child(marker)
 	_set_guard_live(false)
 
-func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Material) -> void:
+func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Material, rot: float = 0.0) -> void:
+	# a gabled cloth tent: two sloped panels meeting at a ridge, triangular ends, poles standing
+	# proud of the ridge, guy ropes to pegs, and a few fold ribs so the cloth is not a flat plane.
 	var gy: float = world._ground_y(c.x, c.z)
-	world._box(Vector3(c.x, gy + h * 0.5, c.z), Vector3(w, h, d), cloth)
-	var roof := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = Vector3(w * 1.10, 1.0, d * 1.10)
-	roof.mesh = pm
-	roof.material_override = stripe
-	roof.position = Vector3(c.x, gy + h + 0.5, c.z)
-	world.level.add_child(roof)
-	# a door flap: a dark opening on the side that faces the camp
-	world._box(Vector3(c.x, gy + h * 0.45, c.z + d * 0.5 + 0.02), Vector3(0.9, 1.5, 0.06), world.m_dark, false)
-	# poles at the corners
+	var root := Node3D.new()
+	root.position = Vector3(c.x, gy, c.z)
+	root.rotation.y = rot
+	world.level.add_child(root)
+
+	var warm := cloth.duplicate() as StandardMaterial3D
+	warm.albedo_color = (cloth as StandardMaterial3D).albedo_color.lerp(Color(0.88, 0.80, 0.66), 0.55)
+	warm.roughness = 1.0
+	warm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shade := warm.duplicate() as StandardMaterial3D
+	shade.albedo_color = warm.albedo_color.darkened(0.14)
+
+	var hw := w * 0.5
+	var L := sqrt(hw * hw + h * h)
+	# the two sloped panels
 	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			world._cyl(Vector3(c.x + sx * w * 0.52, gy + h * 0.6, c.z + sz * d * 0.52), 0.07, h * 1.2, world.m_dark, false)
+		var pan := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.16, L, d + 0.08)
+		pan.mesh = bm
+		pan.material_override = warm
+		pan.position = Vector3(sx * hw * 0.5, h * 0.5, 0)
+		pan.rotation.z = atan2(sx * hw, -h)
+		root.add_child(pan)
+		# fold ribs across the slope
+		for k in 5:
+			var rib := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.22, L * 0.99, 0.055)
+			rib.mesh = rm
+			rib.material_override = shade
+			rib.position = Vector3(sx * hw * 0.5, h * 0.5, (float(k) - 2.0) * d * 0.19)
+			rib.rotation.z = atan2(sx * hw, -h)
+			root.add_child(rib)
+	# the gable ends, built as real triangles so the tent is closed
+	var ends := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	for sz in [-1.0, 1.0]:
+		var z: float = sz * d * 0.5
+		verts.append(Vector3(-hw * 0.99, 0.0, z))
+		verts.append(Vector3(hw * 0.99, 0.0, z))
+		verts.append(Vector3(0.0, h * 0.99, z))
+		for k in 3:
+			norms.append(Vector3(0.0, 0.0, sz))
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	ends.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var endm := MeshInstance3D.new()
+	endm.mesh = ends
+	endm.material_override = shade
+	root.add_child(endm)
+	# a coloured band along the ridge
+	var band := MeshInstance3D.new()
+	var bmm := BoxMesh.new()
+	bmm.size = Vector3(0.12, 0.10, d + 0.14)
+	band.mesh = bmm
+	band.material_override = stripe
+	band.position = Vector3(0, h - 0.02, 0)
+	root.add_child(band)
+	# poles standing above the ridge, and guy ropes down to pegs
+	for sz in [-1.0, 1.0]:
+		world._cyl(Vector3(0, (h + 0.42) * 0.5, sz * (d * 0.5 + 0.06)), 0.045, h + 0.42, world.m_dark, false, root)
+		for sx in [-1.0, 1.0]:
+			_rod(root, Vector3(sx * 0.05, h + 0.36, sz * (d * 0.5 + 0.06)),
+				Vector3(sx * (hw + 0.75), 0.02, sz * (d * 0.5 + 0.55)), 0.018, world.m_dark)
+	# the door flap on the camp side
+	world._box(Vector3(0, 0.62, d * 0.5 + 0.03), Vector3(0.85, 1.24, 0.04), world.m_dark, false, root)
+
+func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = a.distance_to(b)
+	m.mesh = cm
+	m.material_override = mat
+	m.position = (a + b) * 0.5
+	var dir := (b - a).normalized()
+	var up := Vector3.UP
+	if absf(dir.dot(up)) > 0.999:
+		up = Vector3.RIGHT
+	var z := dir.cross(up).normalized()
+	var x := up.cross(z).normalized()
+	m.basis = Basis(x, dir, z)
+	parent.add_child(m)
 
 func _build_chest() -> void:
 	var gy: float = world._ground_y(CHEST.x, CHEST.z)
