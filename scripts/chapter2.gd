@@ -25,6 +25,8 @@ var started := false
 var finished := false
 var permit := false
 var caught := 0
+var _wood: StandardMaterial3D
+var _woodband: StandardMaterial3D
 
 # staging, west half of the court: Narmer facing his army, the adviser at his side
 const NARMER := Vector3(-13.0, 0.0, 4.6)
@@ -207,14 +209,14 @@ func _build_camp() -> void:
 	adviser.visible = false
 
 	# tents: the supply tent, a sleeping tent, a store tent
-	_tent(Vector3(15.8, 0.0, 5.2), 2.9, 3.4, 2.35, linen, world.m_red, 0.14)
-	_tent(Vector3(18.0, 0.0, 13.0), 2.6, 3.0, 2.10, linen, world.m_blue, -0.38)
-	_tent(Vector3(10.0, 0.0, 15.5), 2.9, 3.2, 2.20, linen, world.m_gold, 0.52)
+	_tent(Vector3(15.8, 0.0, 5.2), 2.4, 3.4, 2.55, linen, world.m_red, 0.14)
+	_tent(Vector3(18.0, 0.0, 13.0), 2.2, 3.0, 2.30, linen, world.m_blue, -0.38)
+	_tent(Vector3(10.0, 0.0, 15.5), 2.5, 3.2, 2.45, linen, world.m_gold, 0.52)
 	# a low wall of crates and a fire: cover to walk behind
-	world._box(Vector3(10.5, 0.55, 7.5), Vector3(1.1, 1.1, 1.1), world.m_dark)
-	world._box(Vector3(11.3, 0.4, 6.6), Vector3(0.8, 0.8, 0.8), world.m_dark)
-	world._box(Vector3(14.0, 0.5, 12.5), Vector3(1.0, 1.0, 1.0), world.m_dark)
-	world._box(Vector3(18.6, 0.6, 9.6), Vector3(1.2, 1.2, 1.2), world.m_dark)
+	_crate(Vector3(10.5, 0.55, 7.5), Vector3(1.1, 1.1, 1.1), 0.2)
+	_crate(Vector3(11.3, 0.4, 6.6), Vector3(0.8, 0.8, 0.8), -0.35)
+	_crate(Vector3(14.0, 0.5, 12.5), Vector3(1.0, 1.0, 1.0), 0.5)
+	_crate(Vector3(18.6, 0.6, 9.6), Vector3(1.2, 1.2, 1.2), -0.12)
 	world._cyl(Vector3(9.4, 0.18, 13.4), 0.55, 0.36, world.m_dark)
 	for i in 5:
 		var a := TAU * float(i) / 5.0
@@ -276,27 +278,24 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	shade.albedo_color = warm.albedo_color.darkened(0.14)
 
 	var hw := w * 0.5
-	var L := sqrt(hw * hw + h * h)
-	# the two sloped panels
+	# each side is a few segments bowed outward, so the cloth curves instead of being a flat board
+	var ridge := Vector3(0, h, 0)
 	for sx in [-1.0, 1.0]:
-		var pan := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.07, L, d + 0.08)
-		pan.mesh = bm
-		pan.material_override = warm
-		pan.position = Vector3(sx * hw * 0.5, h * 0.5, 0)
-		pan.rotation.z = atan2(sx * hw, -h)
-		root.add_child(pan)
-		# fold ribs across the slope
-		for k in 7:
-			var rib := MeshInstance3D.new()
-			var rm := BoxMesh.new()
-			rm.size = Vector3(0.055, L * 0.99, 0.05)
-			rib.mesh = rm
-			rib.material_override = shade
-			rib.position = Vector3(sx * hw * 0.5, h * 0.5, (float(k) - 3.0) * d * 0.135)
-			rib.rotation.z = atan2(sx * hw, -h)
-			root.add_child(rib)
+		var base := Vector3(sx * hw, 0, 0)
+		var segs := 5
+		var prev := ridge
+		for k in range(1, segs + 1):
+			var tt := float(k) / float(segs)
+			var pt := ridge.lerp(base, tt)
+			var bow := sin(PI * tt) * 0.10
+			pt.x += sx * bow * 0.85
+			pt.y += bow * 0.35
+			_seg(root, prev, pt, d + 0.08, warm)
+			# a soft fold shadow under every other seam
+			if k % 2 == 0:
+				var mid := (prev + pt) * 0.5
+				_seg(root, prev, pt, d + 0.09, shade, 0.045)
+			prev = pt
 	# the gable ends, built as real triangles so the tent is closed
 	var ends := ArrayMesh.new()
 	var arr := []
@@ -331,8 +330,25 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 		for sx in [-1.0, 1.0]:
 			_rod(root, Vector3(sx * 0.05, h + 0.36, sz * (d * 0.5 + 0.06)),
 				Vector3(sx * (hw + 0.75), 0.02, sz * (d * 0.5 + 0.55)), 0.018, world.m_dark)
-	# the door flap on the camp side
-	world._box(Vector3(0, 0.62, d * 0.5 + 0.03), Vector3(0.85, 1.24, 0.04), world.m_dark, false, root)
+	# the doorway: a dark opening with a cloth flap folded back beside it
+	world._box(Vector3(0, 0.60, d * 0.5 + 0.02), Vector3(0.72, 1.16, 0.03), world.m_dark, false, root)
+	world._box(Vector3(0.55, 0.62, d * 0.5 + 0.06), Vector3(0.42, 1.20, 0.05), shade, false, root)
+
+func _seg(parent: Node3D, a: Vector3, b: Vector3, d: float, mat: Material, inset: float = 0.0) -> void:
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.055 + inset, a.distance_to(b) + 0.02, d)
+	m.mesh = bm
+	m.material_override = mat
+	m.position = (a + b) * 0.5
+	var dir := (b - a).normalized()
+	var up := Vector3.UP
+	if absf(dir.dot(up)) > 0.999:
+		up = Vector3.RIGHT
+	var z := dir.cross(up).normalized()
+	var x := up.cross(z).normalized()
+	m.basis = Basis(x, dir, z)
+	parent.add_child(m)
 
 func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
 	var m := MeshInstance3D.new()
@@ -351,6 +367,26 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> vo
 	var x := up.cross(z).normalized()
 	m.basis = Basis(x, dir, z)
 	parent.add_child(m)
+
+func _crate(c: Vector3, sz: Vector3, rot: float) -> void:
+	# a supply crate: wooden body, a lid rim and two banded straps, so it is not a black cube
+	var gy: float = world._ground_y(c.x, c.z)
+	var root := Node3D.new()
+	root.position = Vector3(c.x, gy, c.z)
+	root.rotation.y = rot
+	world.level.add_child(root)
+	if _wood == null:
+		_wood = StandardMaterial3D.new()
+		_wood.albedo_color = Color(0.46, 0.33, 0.21)
+		_wood.roughness = 1.0
+		_woodband = StandardMaterial3D.new()
+		_woodband.albedo_color = Color(0.30, 0.21, 0.13)
+		_woodband.roughness = 1.0
+	world._box(Vector3(0, sz.y * 0.5, 0), sz, _wood, false, root)
+	world._box(Vector3(0, sz.y - 0.03, 0), Vector3(sz.x * 1.04, 0.07, sz.z * 1.04), _woodband, false, root)
+	for k in [-1.0, 1.0]:
+		world._box(Vector3(0, sz.y * 0.5, k * sz.z * 0.33), Vector3(sz.x * 1.02, sz.y * 0.16, 0.05), _woodband, false, root)
+		world._box(Vector3(k * sz.x * 0.33, sz.y * 0.5, 0), Vector3(0.05, sz.y * 0.16, sz.z * 1.02), _woodband, false, root)
 
 func _build_chest() -> void:
 	var gy: float = world._ground_y(CHEST.x, CHEST.z)
