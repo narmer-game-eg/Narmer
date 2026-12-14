@@ -281,20 +281,20 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	for sx in [-1.0, 1.0]:
 		var pan := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.16, L, d + 0.08)
+		bm.size = Vector3(0.07, L, d + 0.08)
 		pan.mesh = bm
 		pan.material_override = warm
 		pan.position = Vector3(sx * hw * 0.5, h * 0.5, 0)
 		pan.rotation.z = atan2(sx * hw, -h)
 		root.add_child(pan)
 		# fold ribs across the slope
-		for k in 5:
+		for k in 7:
 			var rib := MeshInstance3D.new()
 			var rm := BoxMesh.new()
-			rm.size = Vector3(0.22, L * 0.99, 0.055)
+			rm.size = Vector3(0.055, L * 0.99, 0.05)
 			rib.mesh = rm
 			rib.material_override = shade
-			rib.position = Vector3(sx * hw * 0.5, h * 0.5, (float(k) - 2.0) * d * 0.19)
+			rib.position = Vector3(sx * hw * 0.5, h * 0.5, (float(k) - 3.0) * d * 0.135)
 			rib.rotation.z = atan2(sx * hw, -h)
 			root.add_child(rib)
 	# the gable ends, built as real triangles so the tent is closed
