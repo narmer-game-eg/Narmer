@@ -27,6 +27,7 @@ var permit := false
 var caught := 0
 var _wood: StandardMaterial3D
 var _woodband: StandardMaterial3D
+var _weave: ImageTexture
 
 # staging, west half of the court: Narmer facing his army, the adviser at his side
 const NARMER := Vector3(-13.0, 0.0, 4.6)
@@ -270,10 +271,14 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	root.rotation.y = rot
 	world.level.add_child(root)
 
+	if _weave == null:
+		_weave = _make_weave()
 	var warm := cloth.duplicate() as StandardMaterial3D
 	warm.albedo_color = (cloth as StandardMaterial3D).albedo_color.lerp(Color(0.88, 0.80, 0.66), 0.55)
 	warm.roughness = 1.0
 	warm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	warm.albedo_texture = _weave
+	warm.uv1_scale = Vector3(4.0, 4.0, 4.0)
 	var shade := warm.duplicate() as StandardMaterial3D
 	shade.albedo_color = warm.albedo_color.darkened(0.14)
 
@@ -333,6 +338,20 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	# the doorway: a dark opening with a cloth flap folded back beside it
 	world._box(Vector3(0, 0.60, d * 0.5 + 0.02), Vector3(0.72, 1.16, 0.03), world.m_dark, false, root)
 	world._box(Vector3(0.55, 0.62, d * 0.5 + 0.06), Vector3(0.42, 1.20, 0.05), shade, false, root)
+
+func _make_weave() -> ImageTexture:
+	# a coarse woven cloth, drawn once: warp and weft threads with a little unevenness
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var warp: float = 0.90 if x % 4 == 0 else 1.0
+			var weft: float = 0.94 if y % 4 == 0 else 1.0
+			var jitter: float = 0.03 * float((x * 7 + y * 13) % 5) / 4.0
+			var v: float = warp * weft - jitter
+			img.set_pixel(x, y, Color(v, v, v))
+	var t := ImageTexture.create_from_image(img)
+	return t
 
 func _seg(parent: Node3D, a: Vector3, b: Vector3, d: float, mat: Material, inset: float = 0.0) -> void:
 	var m := MeshInstance3D.new()

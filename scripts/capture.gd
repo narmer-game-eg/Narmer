@@ -3365,12 +3365,13 @@ func _ch2film(delta: float) -> void:
 	p2.s_jump = false
 	if t < 0.5:
 		p2.s_dir = Vector2.ZERO
-	elif t < 3.8:
+	elif t < 3.4:
 		p2.s_dir = Vector2(0, 1)
 	else:
-		# he stops short of the tents and the camera drifts toward the supply tent
+		# he stops well short of the tents and the camera swings onto the supply tent at a
+		# three-quarter angle, so the ridge and the slope stay in frame
 		p2.s_dir = Vector2.ZERO
-		p2.cam_yaw = lerpf(-PI * 0.5, -1.15, clampf((t - 4.4) / 1.6, 0.0, 1.0))
+		p2.cam_yaw = lerpf(-PI * 0.5, -1.02, clampf((t - 3.8) / 1.6, 0.0, 1.0))
 	if world.hud != null:
 		world.hud.fade = 1.0 - clampf(minf(t / 0.5, (_c2_secs - t) / 0.5), 0.0, 1.0)
 		world.hud.root.queue_redraw()
@@ -3389,6 +3390,7 @@ func _do_ch2tent() -> void:
 	cam.current = true
 	var shots := [
 		["tent_a", Vector3(10.0, 1.60, 21.5), Vector3(10.0, 1.20, 15.5)],
+		["tent_e", Vector3(12.8, 1.70, 20.0), Vector3(10.0, 1.20, 15.5)],
 		["tent_b", Vector3(18.0, 1.60, 18.5), Vector3(18.0, 1.20, 13.0)],
 		["tent_c", Vector3(15.8, 1.60, 10.0), Vector3(15.8, 1.20, 5.2)],
 		["tent_d", Vector3(6.0, 5.0, 20.0), Vector3(14.0, 1.00, 11.0)],
