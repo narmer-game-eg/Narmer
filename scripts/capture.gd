@@ -3633,6 +3633,8 @@ func _do_ch2pick() -> void:
 	if ch2 == null:
 		get_tree().quit()
 		return
+	if world.hud != null:
+		world.hud.fade = 1.0
 	for k in 24:
 		await get_tree().process_frame
 	var p = world.player
@@ -3652,7 +3654,7 @@ func _do_ch2pick() -> void:
 		(g["actor"] as Node3D).speed = 0.0
 	load("res://scripts/quality.gd").apply(world, 2)
 	var ch: Vector3 = ch2.CHEST
-	var cpos := Vector3(ch.x - 1.15, 0.0, ch.z + 0.60)
+	var cpos := Vector3(ch.x - 0.60, 0.0, ch.z + 1.20)
 	p.scripted = true
 	p.global_position = Vector3(cpos.x, world._ground_y(cpos.x, cpos.z), cpos.z)
 	p.velocity = Vector3.ZERO
@@ -3662,8 +3664,8 @@ func _do_ch2pick() -> void:
 	cam.fov = 40.0
 	cam.near = 0.05
 	world.add_child(cam)
-	cam.global_position = Vector3(ch.x - 2.30, 1.52, ch.z - 1.40)
-	cam.look_at(Vector3(ch.x - 0.10, 0.70, ch.z + 0.15), Vector3.UP)
+	cam.global_position = Vector3(ch.x - 3.40, 1.80, ch.z + 0.90)
+	cam.look_at(Vector3(ch.x, 0.55, ch.z), Vector3.UP)
 	cam.current = true
 	h.cinematic = true
 	h.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
@@ -3676,6 +3678,6 @@ func _do_ch2pick() -> void:
 	h.root.queue_redraw()
 	await _secs(0.4)
 	ch2._take_permit()
-	await _secs(2.4)
+	await _secs(2.2)
 	print("PICK permit=", ch2.permit, " frames=", _bframes)
 	get_tree().quit()
