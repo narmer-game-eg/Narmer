@@ -18,6 +18,7 @@ var voice: AudioStreamPlayer
 var sfx: AudioStreamPlayer
 var adviser: Node3D
 var chest_lid: Node3D
+var scroll: Node3D
 var marker: Node3D
 var guards: Array = []          # each: {actor, cone, mat, alert, range, half}
 var busy := false
@@ -422,7 +423,7 @@ func _build_chest() -> void:
 	world._box(Vector3(0, 0.06, 0.37), Vector3(1.18, 0.13, 0.76), world.m_gold, false, chest_lid)
 	world._box(Vector3(0, 0.17, 0.37), Vector3(1.10, 0.10, 0.70), world.m_dark, false, chest_lid)
 	# a scroll standing in the open chest: the permit
-	world._cyl(Vector3(0, 0.52, 0), 0.07, 0.34, world.m_gold, false, body)
+	scroll = world._cyl(Vector3(0, 0.52, 0), 0.07, 0.34, world.m_gold, false, body)
 
 func _patrol(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	var a := _actor("guard", "guard", "guard_back", from, 1.908, nm)
@@ -515,8 +516,12 @@ func _process(d: float) -> void:
 		else:
 			mat.albedo_color = Color(1.0, 0.86, 0.42, 0.20)
 		if alert >= 1.0:
-			_caught()
-			return
+			if OS.get_environment("CH2NOCATCH") != "":
+				alert = 0.90
+				g["alert"] = alert
+			else:
+				_caught()
+				return
 	# the permit, then the way out
 	var p: Vector3 = player.global_position
 	if not permit and Vector2(p.x - CHEST.x, p.z - CHEST.z).length() < 1.6:
@@ -540,12 +545,17 @@ func _caught() -> void:
 	for g in guards:
 		g["alert"] = 0.0
 	_play("res://assets/audio/caught.wav", 0.0)
-	hud.caption = "رآك الحارس — أعد المحاولة"
+	hud.caption = "رآك الحارس — التصريح معك، اخرج من المعسكر" if permit else "رآك الحارس — أعد المحاولة"
 	hud.root.queue_redraw()
 	await _wait(1.8)
 	hud.caption = ""
 	await _fade(1.0, 0.45)
-	player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
+	# with the permit taken he is put back under cover inside the camp, not at the gate: a
+	# respawn at the gate would stand him on the exit and end the chapter for free
+	if permit:
+		player.global_position = Vector3(11.0, world._ground_y(11.0, 7.0), 7.0)
+	else:
+		player.global_position = Vector3(ENTRY.x, world._ground_y(ENTRY.x, ENTRY.z), ENTRY.z)
 	player.velocity = Vector3.ZERO
 	await _fade(0.0, 0.45)
 	busy = false
@@ -555,10 +565,16 @@ func _take_permit() -> void:
 	_play("res://assets/audio/permit.wav", -2.0)
 	var tw := create_tween()
 	tw.tween_property(chest_lid, "rotation:x", deg_to_rad(-96.0), 0.7)
+	# the scroll lifts out of the chest and into his hand, so the pickup is something you see
+	if scroll != null:
+		var lift := create_tween()
+		lift.tween_property(scroll, "position", scroll.position + Vector3(0, 0.40, 0), 0.40).set_trans(Tween.TRANS_SINE)
+		lift.tween_property(scroll, "global_position", player.global_position + Vector3(0, 1.10, 0), 0.50).set_trans(Tween.TRANS_SINE)
+		lift.tween_callback(func(): scroll.visible = false)
 	hud.show_line("", "أخذتَ تصريح العبور للتجار")
 	hud.root.queue_redraw()
 	marker.visible = true
-	hud.objective = "عد إلى مدخل المعسكر"
+	hud.objective = "عد إلى مدخل المعسكر — التصريح معك"
 	await _shot("06_permit")
 	await _wait(2.4)
 	hud.clear_line()
@@ -574,8 +590,12 @@ func _finish() -> void:
 	await _shot("07_end")
 	await _wait(3.0)
 	hud.caption = ""
-	hud.cinematic = false
 	hud.objective = "الفصل الثالث: عيون في الأسواق — مدينة بوتو"
+	hud.root.queue_redraw()
+	await _wait(1.4)
+	await _fade(1.0, 0.6)
+	hud.cinematic = false
+	hud.objective = ""
 	hud.root.queue_redraw()
 	busy = false
 	# chapter 3 takes over here

@@ -157,6 +157,13 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch2catch":
+		set_process(false)
+		_do_ch2catch()
+	elif mode == "ch2beats":
+		# the three beats after the review: permit pickup, walk back, handover to chapter 3
+		set_process(false)
+		_do_ch2beats()
 	elif mode == "ch2tent":
 		set_process(false)
 		_do_ch2tent()
@@ -3438,4 +3445,179 @@ func _do_tentpair() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/pair_%s_%s.png" % [tag, sh[0]])
 		print("PAIR ", tag, " ", sh[0], " cam=", p.cam.global_position)
+	get_tree().quit()
+
+
+# --- chapter 2, the beats after the review: permit, walk back, handover -------------------
+# Frames are counted, not timed: --write-movie --fixed-fps 24 makes one rendered frame 1/24 s.
+
+const BEAT_FPS := 18.0
+var _bframes := 0
+
+func _frame() -> void:
+	_bframes += 1
+	if OS.get_environment("BEATCAP") != "" and _bframes >= int(OS.get_environment("BEATCAP")):
+		print("BEATS cap reached at frame ", _bframes)
+		get_tree().quit()
+	await get_tree().process_frame
+
+func _secs(sec: float) -> void:
+	var p = world.player
+	p.s_dir = Vector2.ZERO
+	for i in int(round(sec * BEAT_FPS)):
+		await _frame()
+
+func _steer_to(target: Vector3, stop: float, max_sec: float) -> bool:
+	var p = world.player
+	for i in int(round(max_sec * BEAT_FPS)):
+		var pp: Vector3 = p.global_position
+		var dx := target.x - pp.x
+		var dz := target.z - pp.z
+		if Vector2(dx, dz).length() < stop:
+			p.s_dir = Vector2.ZERO
+			return true
+		p.cam_yaw = atan2(-dx, -dz)
+		p.s_dir = Vector2(0, 1)
+		await _frame()
+	p.s_dir = Vector2.ZERO
+	return false
+
+func _look(target: Vector3, pitch: float) -> void:
+	var p = world.player
+	var pp: Vector3 = p.global_position
+	p.cam_yaw = atan2(-(target.x - pp.x), -(target.z - pp.z))
+	p.cam_pitch = pitch
+	await _frame()
+
+func _do_ch2beats() -> void:
+	var part := OS.get_environment("BEATPART")
+	if part == "":
+		part = "1"
+	var ch2 = world.get_node_or_null("Chapter2")
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch2 == null:
+		get_tree().quit()
+		return
+	for k in 24:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch2.hud = h
+	ch2.player = p
+	ch2.started = true
+	ch2.busy = false
+	ch2.caught = 0
+	ch2.voice = AudioStreamPlayer.new()
+	ch2.add_child(ch2.voice)
+	ch2.sfx = AudioStreamPlayer.new()
+	ch2.add_child(ch2.sfx)
+	ch2._set_guard_live(true)
+	if OS.get_environment("BEATFREEZE") != "":
+		# hold the patrols still for the take: a guard walking through the camera ruins the frame
+		for g in ch2.guards:
+			(g["actor"] as Node3D).speed = 0.0
+	load("res://scripts/quality.gd").apply(world, int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 2)
+	if OS.get_environment("NOMSAA") != "":
+		world.get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	h.cinematic = false
+	h.root.queue_redraw()
+	p.scripted = true
+	p.velocity = Vector3.ZERO
+	p.cam_pitch = -0.08
+	if part == "2":
+		# the state the pickup leaves behind: permit in hand, lid open, scroll gone, exit marked
+		ch2.permit = true
+		ch2.finished = false
+		if ch2.chest_lid != null:
+			ch2.chest_lid.rotation.x = deg_to_rad(-96.0)
+		if ch2.scroll != null:
+			ch2.scroll.visible = false
+		ch2.marker.visible = true
+		h.objective = "عد إلى مدخل المعسكر — التصريح معك"
+		h.root.queue_redraw()
+		p.global_position = Vector3(15.3, world._ground_y(15.3, 9.3), 9.3)
+		p.cam_yaw = atan2(-(12.6 - 15.3), -(10.8 - 9.3))
+		if p.has_method("snap_camera"):
+			p.snap_camera()
+		for i in 12:
+			h.fade = 1.0 - clampf(float(i) / 12.0, 0.0, 1.0)
+			h.root.queue_redraw()
+			await _frame()
+		h.fade = 0.0
+		h.root.queue_redraw()
+		await _secs(0.4)
+		# the walk back out, past the tents, to the marked gate
+		await _steer_to(Vector3(12.6, 0, 10.8), 0.5, 8.0)
+		await _steer_to(Vector3(9.4, 0, 10.0), 0.5, 8.0)
+		await _steer_to(Vector3(7.4, 0, 8.6), 0.3, 8.0)
+		# the end card, the fade, and chapter 3 opening in Buto
+		await _secs(7.0)
+		print("BEATS part=2 permit=", ch2.permit, " finished=", ch2.finished, " caught=", ch2.caught,
+			" ch3_started=", ch3.started if ch3 != null else "none")
+		get_tree().quit()
+		return
+	# part 1: the approach and the permit pickup
+	ch2.permit = false
+	ch2.finished = false
+	h.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
+	h.root.queue_redraw()
+	p.global_position = Vector3(7.5, world._ground_y(7.5, 8.5), 8.5)
+	p.cam_yaw = -PI * 0.5
+	if p.has_method("snap_camera"):
+		p.snap_camera()
+	for i in 12:
+		h.fade = 1.0 - clampf(float(i) / 12.0, 0.0, 1.0)
+		h.root.queue_redraw()
+		await _frame()
+	h.fade = 0.0
+	h.root.queue_redraw()
+	await _secs(0.5)
+	# in from the south of the camp: the supply tent stands behind the chest, not in front
+	await _steer_to(Vector3(10.2, 0, 10.2), 0.4, 8.0)
+	await _steer_to(Vector3(13.0, 0, 10.4), 0.4, 8.0)
+	await _steer_to(Vector3(15.3, 0, 9.3), 0.25, 8.0)
+	# the pickup: face the chest, the lid opens, the scroll comes out into his hand
+	await _look(Vector3(15.8, 1.15, 8.0), -0.22)
+	await _secs(3.4)
+	print("BEATS part=1 permit=", ch2.permit, " caught=", ch2.caught)
+	get_tree().quit()
+
+
+func _do_ch2catch() -> void:
+	# with the permit in hand, a catch must put him back inside the camp, keep the permit,
+	# and must not stand him on the exit where the chapter would end for free
+	var ch2 = world.get_node_or_null("Chapter2")
+	if ch2 == null:
+		get_tree().quit()
+		return
+	await get_tree().create_timer(0.5).timeout
+	var p = world.player
+	var h = world.hud
+	ch2.hud = h
+	ch2.player = p
+	ch2.started = true
+	ch2.busy = false
+	ch2.caught = 0
+	ch2.voice = AudioStreamPlayer.new()
+	ch2.add_child(ch2.voice)
+	ch2.sfx = AudioStreamPlayer.new()
+	ch2.add_child(ch2.sfx)
+	ch2.permit = true
+	ch2.finished = false
+	if ch2.chest_lid != null:
+		ch2.chest_lid.rotation.x = deg_to_rad(-96.0)
+	if ch2.scroll != null:
+		ch2.scroll.visible = false
+	ch2.marker.visible = true
+	ch2._set_guard_live(true)
+	p.scripted = true
+	p.global_position = Vector3(12.0, world._ground_y(12.0, 8.0), 8.0)
+	p.velocity = Vector3.ZERO
+	print("CATCHTEST start pos=", p.global_position)
+	await get_tree().create_timer(12.0).timeout
+	var pp: Vector3 = p.global_position
+	var at_gate := Vector2(pp.x - 7.5, pp.z - 8.5).length() < 2.2
+	var ch3 = world.get_node_or_null("Chapter3")
+	print("CATCHTEST caught=", ch2.caught, " permit=", ch2.permit, " finished=", ch2.finished,
+		" at_gate=", at_gate, " pos=", pp, " ch3_started=", ch3.started if ch3 != null else "none")
 	get_tree().quit()
