@@ -160,6 +160,9 @@ func _ready() -> void:
 	elif mode == "ch2tent":
 		set_process(false)
 		_do_ch2tent()
+	elif mode == "tentpair":
+		set_process(false)
+		_do_tentpair()
 	elif mode == "heroshots":
 		set_process(false)
 		_do_heroshots()
@@ -3403,4 +3406,36 @@ func _do_ch2tent() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
 		print("TENT ", sh[0])
+	get_tree().quit()
+
+
+func _do_tentpair() -> void:
+	# the two exact player-camera positions used to judge the tent read, tagged before or after
+	var tag := OS.get_environment("PAIRTAG")
+	if tag == "":
+		tag = "x"
+	for k in 16:
+		await get_tree().process_frame
+	var p = world.player
+	p.scripted = true
+	if world.hud != null:
+		world.hud.cinematic = false
+		world.hud.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
+		world.hud.fade = 0.0
+		world.hud.root.queue_redraw()
+	var shots := [
+		["a", Vector3(10.05, 0.0, 8.5), -PI * 0.5],
+		["b", Vector3(12.40, 0.0, 8.5), -1.02],
+	]
+	for sh in shots:
+		p.global_position = Vector3(sh[1].x, world._ground_y(sh[1].x, sh[1].z), sh[1].z)
+		p.velocity = Vector3.ZERO
+		p.cam_yaw = sh[2]
+		p.cam_pitch = -0.10
+		p.snap_camera()
+		for k in 10:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/pair_%s_%s.png" % [tag, sh[0]])
+		print("PAIR ", tag, " ", sh[0], " cam=", p.cam.global_position)
 	get_tree().quit()

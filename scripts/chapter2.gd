@@ -210,7 +210,7 @@ func _build_camp() -> void:
 	adviser.visible = false
 
 	# tents: the supply tent, a sleeping tent, a store tent
-	_tent(Vector3(15.8, 0.0, 5.2), 2.4, 3.4, 2.55, linen, world.m_red, 0.14)
+	_tent(Vector3(15.6, 0.0, 5.0), 2.4, 3.4, 2.55, linen, world.m_red, 1.05)
 	_tent(Vector3(18.0, 0.0, 13.0), 2.2, 3.0, 2.30, linen, world.m_blue, -0.38)
 	_tent(Vector3(10.0, 0.0, 15.5), 2.5, 3.2, 2.45, linen, world.m_gold, 0.52)
 	# a low wall of crates and a fire: cover to walk behind
