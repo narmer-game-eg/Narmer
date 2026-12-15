@@ -3643,7 +3643,7 @@ func _do_ch2pick() -> void:
 	var h = world.hud
 	ch2.hud = h
 	ch2.player = p
-	ch2.started = true
+	ch2.started = false
 	ch2.busy = false
 	ch2.permit = false
 	ch2.finished = false
@@ -3666,8 +3666,8 @@ func _do_ch2pick() -> void:
 	cam.fov = 40.0
 	cam.near = 0.05
 	world.add_child(cam)
-	cam.global_position = Vector3(ch.x - 3.40, 1.80, ch.z + 0.90)
-	cam.look_at(Vector3(ch.x, 0.55, ch.z), Vector3.UP)
+	cam.global_position = Vector3(ch.x - 3.70, 1.95, ch.z + 1.10)
+	cam.look_at(Vector3(ch.x - 0.10, 0.80, ch.z), Vector3.UP)
 	cam.current = true
 	h.cinematic = true
 	h.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"

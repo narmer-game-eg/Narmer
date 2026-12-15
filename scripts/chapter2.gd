@@ -571,12 +571,13 @@ func _take_permit() -> void:
 	permit = true
 	_play("res://assets/audio/permit.wav", -2.0)
 	var tw := create_tween()
-	tw.tween_property(chest_lid, "rotation:x", deg_to_rad(-96.0), 0.7)
+	tw.tween_property(chest_lid, "rotation:x", deg_to_rad(-128.0), 0.7)
 	# the scroll lifts out of the chest and into his hand, so the pickup is something you see
 	if scroll != null:
 		var base: Vector3 = scroll.global_position
 		var lift := create_tween()
-		lift.tween_property(scroll, "global_position", base + Vector3(0, 1.05, 0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		# rise toward the camera side of the chest, not straight up behind the raised lid
+		lift.tween_property(scroll, "global_position", base + Vector3(-0.55, 1.05, 0.40), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		lift.tween_interval(0.45)
 		lift.tween_property(scroll, "global_position", player.global_position + Vector3(0, 1.15, 0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		lift.tween_callback(func(): scroll.visible = false)
