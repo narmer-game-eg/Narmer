@@ -423,7 +423,14 @@ func _build_chest() -> void:
 	world._box(Vector3(0, 0.06, 0.37), Vector3(1.18, 0.13, 0.76), world.m_gold, false, chest_lid)
 	world._box(Vector3(0, 0.17, 0.37), Vector3(1.10, 0.10, 0.70), world.m_dark, false, chest_lid)
 	# a scroll standing in the open chest: the permit
-	scroll = world._cyl(Vector3(0, 0.52, 0), 0.07, 0.34, world.m_gold, false, body)
+	scroll = world._cyl(Vector3(0, 0.55, 0), 0.085, 0.40, world.m_gold, false, body)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.94, 0.80, 0.44)
+	sm.emission_enabled = true
+	sm.emission = Color(0.55, 0.42, 0.16)
+	sm.emission_energy_multiplier = 0.6
+	sm.roughness = 0.7
+	scroll.material_override = sm
 
 func _patrol(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	var a := _actor("guard", "guard", "guard_back", from, 1.908, nm)
@@ -567,9 +574,11 @@ func _take_permit() -> void:
 	tw.tween_property(chest_lid, "rotation:x", deg_to_rad(-96.0), 0.7)
 	# the scroll lifts out of the chest and into his hand, so the pickup is something you see
 	if scroll != null:
+		var base: Vector3 = scroll.global_position
 		var lift := create_tween()
-		lift.tween_property(scroll, "position", scroll.position + Vector3(0, 0.40, 0), 0.40).set_trans(Tween.TRANS_SINE)
-		lift.tween_property(scroll, "global_position", player.global_position + Vector3(0, 1.10, 0), 0.50).set_trans(Tween.TRANS_SINE)
+		lift.tween_property(scroll, "global_position", base + Vector3(0, 1.05, 0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		lift.tween_interval(0.45)
+		lift.tween_property(scroll, "global_position", player.global_position + Vector3(0, 1.15, 0), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		lift.tween_callback(func(): scroll.visible = false)
 	hud.show_line("", "أخذتَ تصريح العبور للتجار")
 	hud.root.queue_redraw()

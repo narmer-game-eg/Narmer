@@ -3454,7 +3454,7 @@ func _do_tentpair() -> void:
 # --- chapter 2, the beats after the review: permit, walk back, handover -------------------
 # Frames are counted, not timed: --write-movie --fixed-fps 24 makes one rendered frame 1/24 s.
 
-const BEAT_FPS := 18.0
+var BEAT_FPS := 18.0
 var _bframes := 0
 
 func _frame() -> void:
@@ -3493,6 +3493,8 @@ func _look(target: Vector3, pitch: float) -> void:
 	await _frame()
 
 func _do_ch2beats() -> void:
+	if OS.get_environment("BEATFPS") != "":
+		BEAT_FPS = float(OS.get_environment("BEATFPS"))
 	var part := OS.get_environment("BEATPART")
 	if part == "":
 		part = "1"
@@ -3635,7 +3637,7 @@ func _do_ch2pick() -> void:
 		return
 	if world.hud != null:
 		world.hud.fade = 1.0
-	for k in 24:
+	for k in 10:
 		await get_tree().process_frame
 	var p = world.player
 	var h = world.hud
@@ -3654,7 +3656,7 @@ func _do_ch2pick() -> void:
 		(g["actor"] as Node3D).speed = 0.0
 	load("res://scripts/quality.gd").apply(world, 2)
 	var ch: Vector3 = ch2.CHEST
-	var cpos := Vector3(ch.x - 0.60, 0.0, ch.z + 1.20)
+	var cpos := Vector3(ch.x + 0.15, 0.0, ch.z - 0.95)
 	p.scripted = true
 	p.global_position = Vector3(cpos.x, world._ground_y(cpos.x, cpos.z), cpos.z)
 	p.velocity = Vector3.ZERO
@@ -3670,14 +3672,10 @@ func _do_ch2pick() -> void:
 	h.cinematic = true
 	h.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
 	h.root.queue_redraw()
-	for i in 8:
-		h.fade = 1.0 - float(i) / 8.0
-		h.root.queue_redraw()
-		await _frame()
 	h.fade = 0.0
 	h.root.queue_redraw()
-	await _secs(0.4)
+	await _secs(0.25)
 	ch2._take_permit()
-	await _secs(2.2)
+	await _secs(2.9)
 	print("PICK permit=", ch2.permit, " frames=", _bframes)
 	get_tree().quit()
