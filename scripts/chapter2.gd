@@ -34,7 +34,7 @@ var _weave: ImageTexture
 const NARMER := Vector3(-13.0, 0.0, 4.6)
 const ADVISER := Vector3(-9.8, 0.0, 4.4)
 const ENTRY := Vector3(7.5, 0.0, 8.5)
-const CHEST := Vector3(15.8, 0.0, 8.0)
+const CHEST := Vector3(16.2, 0.0, 10.4)
 
 const LINES := [
 	["نعرم", ["الجنود يطالبون بالزحف نحو الدلتا اليوم يا حور-م-حب."], 0.0],

@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch2pick":
+		set_process(false)
+		_do_ch2pick()
 	elif mode == "ch2catch":
 		set_process(false)
 		_do_ch2catch()
@@ -3620,4 +3623,59 @@ func _do_ch2catch() -> void:
 	var ch3 = world.get_node_or_null("Chapter3")
 	print("CATCHTEST caught=", ch2.caught, " permit=", ch2.permit, " finished=", ch2.finished,
 		" at_gate=", at_gate, " pos=", pp, " ch3_started=", ch3.started if ch3 != null else "none")
+	get_tree().quit()
+
+
+func _do_ch2pick() -> void:
+	# the permit pickup on a fixed camera at full quality: the follow arm is what collapsed
+	# into his back on the approach, so this beat is shot from outside the player
+	var ch2 = world.get_node_or_null("Chapter2")
+	if ch2 == null:
+		get_tree().quit()
+		return
+	for k in 24:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch2.hud = h
+	ch2.player = p
+	ch2.started = true
+	ch2.busy = false
+	ch2.permit = false
+	ch2.finished = false
+	ch2.voice = AudioStreamPlayer.new()
+	ch2.add_child(ch2.voice)
+	ch2.sfx = AudioStreamPlayer.new()
+	ch2.add_child(ch2.sfx)
+	ch2._set_guard_live(true)
+	for g in ch2.guards:
+		(g["actor"] as Node3D).speed = 0.0
+	load("res://scripts/quality.gd").apply(world, 2)
+	var ch: Vector3 = ch2.CHEST
+	var cpos := Vector3(ch.x - 1.15, 0.0, ch.z + 0.60)
+	p.scripted = true
+	p.global_position = Vector3(cpos.x, world._ground_y(cpos.x, cpos.z), cpos.z)
+	p.velocity = Vector3.ZERO
+	p.model.rotation.y = atan2(ch.x - cpos.x, ch.z - cpos.z)
+	p._yaw_prev = p.model.rotation.y
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.global_position = Vector3(ch.x - 2.30, 1.52, ch.z - 1.40)
+	cam.look_at(Vector3(ch.x - 0.10, 0.70, ch.z + 0.15), Vector3.UP)
+	cam.current = true
+	h.cinematic = true
+	h.objective = "تدريب التخفي: اقترب من خيمة التموين وخُذ تصريح العبور دون أن يراك حارس"
+	h.root.queue_redraw()
+	for i in 8:
+		h.fade = 1.0 - float(i) / 8.0
+		h.root.queue_redraw()
+		await _frame()
+	h.fade = 0.0
+	h.root.queue_redraw()
+	await _secs(0.4)
+	ch2._take_permit()
+	await _secs(2.4)
+	print("PICK permit=", ch2.permit, " frames=", _bframes)
 	get_tree().quit()
