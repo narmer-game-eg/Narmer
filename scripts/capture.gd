@@ -157,6 +157,12 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch3e2e":
+		set_process(false)
+		_do_ch3e2e()
+	elif mode == "tunicshot":
+		set_process(false)
+		_do_tunicshot()
 	elif mode == "ch2e2e":
 		set_process(false)
 		_do_ch2e2e()
@@ -3751,4 +3757,85 @@ func _do_ch2e2e() -> void:
 	print("E2E finished=", ch2.finished, " ch3_started=", ch3.started if ch3 != null else "none",
 		" ch3_busy=", ch3.busy if ch3 != null else "none", " objective=", h.objective,
 		" pos=", p.global_position)
+	get_tree().quit()
+
+
+func _do_tunicshot() -> void:
+	# the disguise seen from the front, at full quality: does the tunic read as a trader's
+	# clothes or as a sack
+	for k in 30:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	load("res://scripts/quality.gd").apply(world, 2)
+	h.fade = 0.0
+	h.cinematic = true
+	h.objective = ""
+	h.caption = ""
+	h.root.queue_redraw()
+	p.set_disguised(true)
+	p.scripted = true
+	p.global_position = Vector3(0.0, world._ground_y(0.0, -30.0), -30.0)
+	p.velocity = Vector3.ZERO
+	p.model.rotation.y = 0.0
+	p._yaw_prev = 0.0
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.global_position = Vector3(0.0, 1.35, -27.0)
+	cam.look_at(Vector3(0.0, 1.05, -30.0), Vector3.UP)
+	cam.current = true
+	for k in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/tunic_front.png")
+	# and from three-quarter, where a garment either hangs or looks like a tube
+	cam.global_position = Vector3(2.1, 1.45, -27.6)
+	cam.look_at(Vector3(0.0, 1.02, -30.0), Vector3.UP)
+	for k in 6:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/tunic_34.png")
+	print("TUNIC shots saved")
+	get_tree().quit()
+
+
+func _tunic_state(p) -> String:
+	var on := "none"
+	if p.wardrobe.has("tunic") and p.wardrobe["tunic"] != null:
+		on = "visible" if (p.wardrobe["tunic"] as Node3D).visible else "hidden"
+	return "disguised=%s tunic=%s" % [str(p.disguised), on]
+
+func _do_ch3e2e() -> void:
+	# chapter 3 in one run: arrival, the gold, the talk with Teti, the handover to chapter 4,
+	# and the disguise has to stay on his back the whole way
+	var ch3 = world.get_node_or_null("Chapter3")
+	var ch4 = world.get_node_or_null("Chapter4")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	await get_tree().create_timer(0.6).timeout
+	var p = world.player
+	var h = world.hud
+	ch3.begin()
+	var w := 0.0
+	while ch3.busy and w < 30.0:
+		await get_tree().create_timer(0.5).timeout
+		w += 0.5
+	print("CH3E2E arrive ", _tunic_state(p), " objective=", h.objective)
+	p.global_position = Vector3(ch3.pouch.global_position.x - 0.6, world._ground_y(ch3.pouch.global_position.x - 0.6, ch3.pouch.global_position.z + 0.6), ch3.pouch.global_position.z + 0.6)
+	await get_tree().create_timer(3.0).timeout
+	print("CH3E2E gold step=", ch3.step, " has_gold=", ch3.has_gold, " ", _tunic_state(p), " objective=", h.objective)
+	p.global_position = Vector3(ch3.TETI.x + 1.9, world._ground_y(ch3.TETI.x + 1.9, ch3.TETI.z + 0.7), ch3.TETI.z + 0.7)
+	await get_tree().create_timer(8.0).timeout
+	print("CH3E2E talk step=", ch3.step, " ", _tunic_state(p), " cinematic=", h.cinematic)
+	w = 0.0
+	while not ch3.finished and w < 60.0:
+		await get_tree().create_timer(0.5).timeout
+		w += 0.5
+	print("CH3E2E talked ", w, "s finished=", ch3.finished, " ", _tunic_state(p))
+	await get_tree().create_timer(5.0).timeout
+	print("CH3E2E ch4_started=", ch4.started if ch4 != null else "none", " ", _tunic_state(p),
+		" objective=", h.objective, " pos=", p.global_position)
 	get_tree().quit()

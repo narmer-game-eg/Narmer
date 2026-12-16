@@ -234,8 +234,10 @@ func _talk() -> void:
 		if L[0] == "تيتي":
 			_cam(Vector3(TETI.x + 3.4, 1.92, TETI.z + 2.6), Vector3(TETI.x + 1.0, 1.55, TETI.z + 0.4), 34.0)
 		else:
+			# over his shoulder, but off to the side: from straight behind him his back fills
+			# the middle of the frame and the informer is a face in a corner
 			var pp: Vector3 = player.position
-			_cam(pp + Vector3(1.9, 1.92, -2.5), TETI + Vector3(0.2, 1.55, 0.0), 36.0)
+			_cam(pp + Vector3(2.95, 2.05, -1.75), TETI + Vector3(0.35, 1.52, 0.0), 34.0)
 		if i == 4:
 			await _shot("04_last_line")
 		await _say(L[0], L[1], L[2])
