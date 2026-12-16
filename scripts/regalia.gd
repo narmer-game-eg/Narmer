@@ -216,6 +216,8 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	var w := {"regalia": true, "crown": null, "mace": null, "beard_a": null, "beard_b": null}
 	_darken_hair(body)
 	var linen := _linen()
+	var linen2 := _linen()
+	linen2.albedo_color = Color(0.84, 0.82, 0.74)
 	var gold := _gold()
 	var beads := _beads()
 	var pleat := _pleats()
@@ -366,13 +368,40 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		if wr != null:
 			_add_mesh(wr, _cyl(0.050, 0.050, 0.048, 16), gold, Vector3.ZERO, Vector3(0, 0, 90))
 
+	# ---- the merchant's tunic: only shown in disguise. Teti tells him "your clothes are a
+	# trader's clothes", so the disguise has to be clothes, not just a missing crown.
+	var tunic := _mount(skel, "mixamorig_Spine", Transform3D(Basis.IDENTITY, Vector3(0, 1.06, 0.0)))
+	if tunic != null:
+		_add_mesh(tunic, _cyl(0.215, 0.265, 0.66, 24), linen, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		# a hem band and a shoulder seam so it is a garment and not a tube
+		_add_mesh(tunic, _cyl(0.268, 0.272, 0.05, 24), linen2, Vector3(0, -0.33, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		_add_mesh(tunic, _cyl(0.218, 0.222, 0.045, 24), linen2, Vector3(0, 0.31, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		tunic.visible = false
+		w["tunic"] = tunic
+	# short sleeves over the upper arms
+	var sleeves: Array = []
+	for side in [["mixamorig_LeftArm", 1.0], ["mixamorig_RightArm", -1.0]]:
+		var s3: float = side[1]
+		var sl := _mount(skel, side[0], Transform3D(Basis.IDENTITY, Vector3(s3 * 0.30, 1.4555, -0.066)))
+		if sl != null:
+			_add_mesh(sl, _cyl(0.075, 0.082, 0.17, 18), linen, Vector3.ZERO, Vector3(0, 0, 90), Vector3(1.0, 1.0, 1.0))
+			sl.visible = false
+			sleeves.append(sl)
+	w["sleeves"] = sleeves
+
 	# ---- sandals removed: the flat gold slats read as plates under the foot, so the king
 	# stays barefoot as approved. A shaped sole with real straps over the foot is a later
 	# modelling pass, for him and for any character that needs feet.
 	return w
 
 static func set_disguised(w: Dictionary, on: bool) -> void:
-	# a commoner keeps the kilt; the crown and the mace come off
+	# a commoner keeps the kilt; the crown and the mace come off and a trader's tunic goes on
+	if w.has("tunic") and w["tunic"] != null and is_instance_valid(w["tunic"]):
+		w["tunic"].visible = on
+	if w.has("sleeves"):
+		for sl in w["sleeves"]:
+			if sl != null and is_instance_valid(sl):
+				sl.visible = on
 	if w.has("crown") and w["crown"] != null and is_instance_valid(w["crown"]):
 		w["crown"].visible = not on
 	if w.has("mace") and w["mace"] != null and is_instance_valid(w["mace"]):

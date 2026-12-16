@@ -157,6 +157,12 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch2e2e":
+		set_process(false)
+		_do_ch2e2e()
+	elif mode == "ch3open":
+		set_process(false)
+		_do_ch3open()
 	elif mode == "ch2pick":
 		set_process(false)
 		_do_ch2pick()
@@ -3678,4 +3684,71 @@ func _do_ch2pick() -> void:
 	ch2._take_permit()
 	await _secs(2.9)
 	print("PICK permit=", ch2.permit, " frames=", _bframes)
+	get_tree().quit()
+
+
+func _do_ch3open() -> void:
+	# the chapter 3 opening played as the player sees it: arrival in Buto, the disguise, the
+	# first objective. chapter 3's own begin() does the work; this only holds the camera still
+	# and counts frames so the take fits a render run.
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	if OS.get_environment("BEATFPS") != "":
+		BEAT_FPS = float(OS.get_environment("BEATFPS"))
+	if world.hud != null:
+		world.hud.fade = 1.0
+	for k in 10:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch3.hud = h
+	ch3.player = p
+	ch3.sfx = AudioStreamPlayer.new()
+	ch3.add_child(ch3.sfx)
+	load("res://scripts/quality.gd").apply(world, int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 2)
+	ch3.begin()
+	await _secs(3.4)
+	# he is free to move once the objective changes: walk him into the market so the clip shows
+	# a playable opening and not a man standing still
+	p.scripted = true
+	await _steer_to(Vector3(0.0, 0, -33.0), 0.6, 4.0)
+	await _secs(0.6)
+	print("CH3OPEN started=", ch3.started, " busy=", ch3.busy, " objective=", h.objective,
+		" caption=", h.caption, " pos=", p.global_position, " frames=", _bframes)
+	get_tree().quit()
+
+
+func _do_ch2e2e() -> void:
+	# the whole of chapter 2 in one run: the review cutscene, the camp, the permit, the walk
+	# back and the handover. Teleports instead of walking, so it tests the chain and its
+	# timers, not the pathing.
+	var ch2 = world.get_node_or_null("Chapter2")
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch2 == null:
+		get_tree().quit()
+		return
+	await get_tree().create_timer(0.6).timeout
+	var p = world.player
+	var h = world.hud
+	ch2.begin()
+	var waited := 0.0
+	while ch2.busy and waited < 120.0:
+		await get_tree().create_timer(0.5).timeout
+		waited += 0.5
+	print("E2E review done after ", waited, "s objective=", h.objective, " busy=", ch2.busy)
+	p.global_position = Vector3(ch2.CHEST.x - 0.5, world._ground_y(ch2.CHEST.x - 0.5, ch2.CHEST.z + 0.8), ch2.CHEST.z + 0.8)
+	await get_tree().create_timer(3.5).timeout
+	print("E2E permit=", ch2.permit, " objective=", h.objective, " caught=", ch2.caught)
+	p.global_position = Vector3(ch2.ENTRY.x, world._ground_y(ch2.ENTRY.x, ch2.ENTRY.z), ch2.ENTRY.z)
+	await get_tree().create_timer(1.5).timeout
+	var fin := 0.0
+	while not ch2.finished and fin < 20.0:
+		await get_tree().create_timer(0.5).timeout
+		fin += 0.5
+	await get_tree().create_timer(6.0).timeout
+	print("E2E finished=", ch2.finished, " ch3_started=", ch3.started if ch3 != null else "none",
+		" ch3_busy=", ch3.busy if ch3 != null else "none", " objective=", h.objective,
+		" pos=", p.global_position)
 	get_tree().quit()
