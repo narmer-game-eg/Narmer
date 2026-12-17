@@ -26,9 +26,23 @@ var started := false
 var finished := false
 var has_gold := false
 var step := 0
+var temple_guards: Array = []   # {actor, cone, mat, alert, range, half, path, sp}
+var temple_caught := 0
+var overheard := false
+
+# INVENTED: the PDF says only that he sneaks through the temples, scouts and listens to the
+# guards. These three lines are mine, written to hand him the tax collector as a target.
+const TEMPLE_LINES := [
+	["حارس أول", ["الجابي يجلس على الطريق الشرقي كل يوم بعد العصر، والصندوق أمامه."], 0.0],
+	["حارس ثانٍ", ["والصندوق يثقل حتى على اثنين، ومع ذلك لا يستعين بأحد."], 0.0],
+	["حارس أول", ["لأنه لا يثق بأحد. لو أردت أن تصل إليه فاذهب قبل أن يغلق بابه."], 0.0],
+]
 
 # the market of Buto is the street district the palace gate opens onto
 const ARRIVE := Vector3(0.0, 0.0, -25.0)
+const TEMPLE_GATE := Vector3(0.0, 0.0, -73.6)
+const TEMPLE_ALTAR := Vector3(0.0, 0.0, -87.0)
+const SCOUT := Vector3(-4.4, 0.0, -81.6)
 const COLLECTOR := Vector3(4.9, 0.0, -44.0)
 const TETI := Vector3(-6.2, 0.0, -52.4)
 
@@ -78,16 +92,16 @@ func begin() -> void:
 		player.cam.current = true
 	if player.has_method("snap_camera"):
 		player.snap_camera()
-	hud.objective = "ابحث عن (تيتي) في سوق (بوتو)"
+	hud.objective = "تسلل إلى معبد (بوتو) واستطلع ما يدور فيه"
 	hud.caption = "(بوتو: مدينة حدودية في الشمال)"
 	hud.root.queue_redraw()
 	await _fade(0.0, 0.8)
 	await _wait(3.0)
 	hud.caption = ""
-	hud.objective = "اسرق كيس الذهب من جابي الضرائب الفاسد"
 	hud.root.queue_redraw()
 	marker.visible = true
-	marker.position = Vector3(COLLECTOR.x, world._ground_y(COLLECTOR.x, COLLECTOR.z) + 0.1, COLLECTOR.z)
+	marker.position = Vector3(TEMPLE_GATE.x, world._ground_y(TEMPLE_GATE.x, TEMPLE_GATE.z) + 0.1, TEMPLE_GATE.z)
+	_set_temple_live(true)
 	await _shot("01_arrive")
 	busy = false
 	if OS.get_environment("CH3SHOT") != "":
@@ -143,6 +157,8 @@ func _build() -> void:
 		var hh := {"citizen": 1.744, "servant": 1.68, "lady": 1.718}
 		var a := _actor(tag, front, back, pos, float(hh[tag]), "Crowd_%d" % int(-pos.z))
 		a.yaw = randf_range(-PI, PI)
+	_build_temple()
+
 	# the way marker
 	marker = Node3D.new()
 	var mm := MeshInstance3D.new()
@@ -181,13 +197,19 @@ func _process(_d: float) -> void:
 	if busy or finished or not started or hud == null:
 		return
 	var p: Vector3 = player.global_position
-	if step == 0 and Vector2(p.x - pouch.global_position.x, p.z - pouch.global_position.z).length() < 1.5:
+	if step == 0:
+		_temple_sight(_d)
+		if busy:
+			return
+		if Vector2(p.x - SCOUT.x, p.z - SCOUT.z).length() < 3.2 and p.z < -76.0:
+			_eavesdrop()
+	elif step == 1 and Vector2(p.x - pouch.global_position.x, p.z - pouch.global_position.z).length() < 1.5:
 		_take_gold()
-	elif step == 1 and Vector2(p.x - TETI.x, p.z - TETI.z).length() < 2.6:
+	elif step == 2 and Vector2(p.x - TETI.x, p.z - TETI.z).length() < 2.6:
 		_talk()
 
 func _take_gold() -> void:
-	step = 1
+	step = 2
 	has_gold = true
 	busy = true
 	pouch.visible = false
@@ -205,7 +227,7 @@ func _take_gold() -> void:
 	busy = false
 
 func _talk() -> void:
-	step = 2
+	step = 3
 	busy = true
 	marker.visible = false
 	hud.objective = ""
@@ -270,6 +292,194 @@ func _end() -> void:
 	var n4 = get_parent().get_node_or_null("Chapter4")
 	if n4 != null:
 		n4.begin()
+
+# --- the temple of Buto (invented) ---------------------------------------------
+# The PDF says only: "يقوم اللاعب يتسلل المعابد لاستطلاع المنطقة، ويتصنت على الحراس". The court,
+# the colonnade, the altar, the braziers, the two guards and their words are all invented here.
+
+func _build_temple() -> void:
+	var gy := 0.10
+	world._box(Vector3(0, gy + 0.02, -82.0), Vector3(22.0, 0.12, 20.0), world.m_pave, false)
+	var fb := StaticBody3D.new()
+	var fc := CollisionShape3D.new()
+	var fs := BoxShape3D.new()
+	fs.size = Vector3(22.0, 0.4, 20.0)
+	fc.shape = fs
+	fb.add_child(fc)
+	fb.position = Vector3(0, gy - 0.10, -82.0)
+	world.level.add_child(fb)
+	# enclosing walls
+	world._box(Vector3(0, gy + 2.6, -92.4), Vector3(22.6, 5.2, 0.9), world.m_wall)
+	world._box(Vector3(-11.0, gy + 2.6, -82.0), Vector3(0.9, 5.2, 21.0), world.m_wall)
+	world._box(Vector3(11.0, gy + 2.6, -82.0), Vector3(0.9, 5.2, 21.0), world.m_wall)
+	# the shrine door in the north wall
+	world._box(Vector3(0, gy + 2.1, -91.9), Vector3(3.6, 4.2, 0.35), world.m_dark, false)
+	world._box(Vector3(0, gy + 4.35, -91.8), Vector3(4.4, 0.4, 0.5), world.m_gold, false)
+	# colonnade: two rows, so there is cover to sneak behind
+	for sx in [-6.2, 6.2]:
+		for i in 4:
+			var z: float = -76.0 - float(i) * 4.0
+			world._cyl(Vector3(sx, gy + 2.6, z), 0.52, 5.2, world.m_wall)
+			world._cyl(Vector3(sx, gy + 5.1, z), 0.78, 0.45, world.m_gold, false)
+			world._box(Vector3(sx, gy + 0.18, z), Vector3(1.5, 0.36, 1.5), world.m_floor, false)
+	# altar: two steps and a slab
+	world._box(Vector3(0, gy + 0.20, -87.0), Vector3(4.4, 0.40, 3.2), world.m_floor, true)
+	world._box(Vector3(0, gy + 0.55, -87.0), Vector3(3.2, 0.30, 2.3), world.m_floor, true)
+	world._box(Vector3(0, gy + 0.95, -87.0), Vector3(2.0, 0.50, 1.4), world.m_gold, false)
+	# the processional strip down the middle, so the court has an axis and not just floor
+	world._box(Vector3(0, gy + 0.03, -82.0), Vector3(3.2, 0.14, 20.0), world.m_floor, false)
+	# offering stands along the colonnade
+	for sx in [-8.7, 8.7]:
+		for z in [-78.0, -86.0]:
+			world._box(Vector3(sx, gy + 0.45, z), Vector3(1.3, 0.9, 1.0), world.m_wall)
+			world._box(Vector3(sx, gy + 0.94, z), Vector3(1.4, 0.08, 1.1), world.m_gold, false)
+	# storage jars against the walls
+	for sx in [-9.9, 9.9]:
+		for z in [-74.5, -80.5, -88.5]:
+			world._cyl(Vector3(sx, gy + 0.42, z), 0.32, 0.84, world.m_wall)
+	# braziers: a dark bowl with a lit fire in it, not a white drum
+	var flame := StandardMaterial3D.new()
+	flame.albedo_color = Color(1.0, 0.52, 0.14)
+	flame.emission_enabled = true
+	flame.emission = Color(1.0, 0.48, 0.10)
+	flame.emission_energy_multiplier = 2.6
+	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for sx in [-3.4, 3.4]:
+		world._cyl(Vector3(sx, gy + 0.5, -84.4), 0.30, 1.0, world.m_dark, false)
+		world._cyl(Vector3(sx, gy + 1.02, -84.4), 0.30, 0.14, world.m_dark, false)
+		var fl: MeshInstance3D = world._cyl(Vector3(sx, gy + 1.20, -84.4), 0.16, 0.36, flame, false)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var li := OmniLight3D.new()
+		li.position = Vector3(sx, gy + 1.5, -84.4)
+		li.light_color = Color(1.0, 0.62, 0.28)
+		li.light_energy = 1.5
+		li.omni_range = 6.5
+		li.shadow_enabled = false
+		world.level.add_child(li)
+	# the two guards, walking the aisle in front of the altar
+	_temple_guard(Vector3(-2.2, 0.0, -84.0), [Vector2(-2.2, -84.0), Vector2(-2.2, -79.0)], 0.55, "Temple_Guard_A")
+	_temple_guard(Vector3(2.2, 0.0, -80.0), [Vector2(2.2, -80.0), Vector2(2.2, -85.0)], 0.55, "Temple_Guard_B")
+	_set_temple_live(false)
+
+
+func _temple_guard(from: Vector3, pts: Array, sp: float, nm: String) -> void:
+	var a := _actor("guard", "guard", "guard_back", from, 1.908, nm)
+	a.speed = sp
+	a.wander = 1.0
+	a.path = pts
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.86, 0.42, 0.34)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_receive_shadows = true
+	var cone := MeshInstance3D.new()
+	cone.mesh = _cone_mesh(6.5, 0.55)
+	cone.material_override = mat
+	cone.position.y = 0.26
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(cone)
+	temple_guards.append({"actor": a, "cone": cone, "mat": mat, "alert": 0.0, "range": 6.5,
+		"half": 0.55, "path": pts, "sp": sp})
+
+
+func _cone_mesh(r: float, half: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 14
+	for i in seg:
+		var a0: float = -half + 2.0 * half * float(i) / float(seg)
+		var a1: float = -half + 2.0 * half * float(i + 1) / float(seg)
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(sin(a0) * r, 0.0, cos(a0) * r))
+		st.add_vertex(Vector3(sin(a1) * r, 0.0, cos(a1) * r))
+	return st.commit()
+
+
+func _set_temple_live(on: bool) -> void:
+	for g in temple_guards:
+		var a: Node3D = g["actor"]
+		if on:
+			a.speed = float(g["sp"])
+			a.path = g["path"]
+		else:
+			a.speed = 0.0
+			a.path = []
+			g["alert"] = 0.0
+		g["cone"].visible = on
+
+
+func _temple_sight(d: float) -> void:
+	for g in temple_guards:
+		var a: Node3D = g["actor"]
+		var cone: MeshInstance3D = g["cone"]
+		if not cone.visible:
+			continue
+		cone.rotation.y = a.yaw
+		if OS.get_environment("CH3SHOT") != "" or OS.get_environment("CH3NOCATCH") != "":
+			continue
+		var to: Vector3 = player.global_position - a.global_position
+		to.y = 0.0
+		var dist := to.length()
+		var seen := false
+		if dist < float(g["range"]) and dist > 0.05:
+			var fwd := Vector3(sin(a.yaw), 0.0, cos(a.yaw))
+			var ang: float = absf(angle_difference(atan2(fwd.x, fwd.z), atan2(to.x, to.z)))
+			if ang < float(g["half"]):
+				seen = true
+		var alert: float = float(g["alert"])
+		if seen:
+			alert = minf(alert + d * 1.0, 1.3)
+		else:
+			alert = maxf(alert - d * 1.4, 0.0)
+		g["alert"] = alert
+		var mat: StandardMaterial3D = g["mat"]
+		if alert > 0.02:
+			mat.albedo_color = Color(1.0, 0.30, 0.16, 0.34 + 0.16 * minf(alert, 1.0))
+		else:
+			mat.albedo_color = Color(1.0, 0.86, 0.42, 0.34)
+		if alert >= 1.0:
+			_temple_caught()
+			return
+
+
+func _temple_caught() -> void:
+	busy = true
+	temple_caught += 1
+	for g in temple_guards:
+		g["alert"] = 0.0
+	_play("res://assets/audio/caught.wav", 0.0)
+	hud.caption = "رآك حارس المعبد — أعد المحاولة"
+	hud.root.queue_redraw()
+	await _wait(1.8)
+	hud.caption = ""
+	await _fade(1.0, 0.45)
+	player.global_position = Vector3(TEMPLE_GATE.x, world._ground_y(TEMPLE_GATE.x, TEMPLE_GATE.z + 1.6), TEMPLE_GATE.z + 1.6)
+	player.velocity = Vector3.ZERO
+	await _fade(0.0, 0.45)
+	busy = false
+
+
+func _eavesdrop() -> void:
+	step = 1
+	overheard = true
+	busy = true
+	hud.objective = ""
+	hud.root.queue_redraw()
+	_set_temple_live(false)
+	for L in TEMPLE_LINES:
+		await _say(L[0], L[1], L[2])
+	hud.clear_line()
+	hud.show_line("", "عرفتَ أين يجلس جابي الضرائب")
+	await _wait(2.2)
+	hud.clear_line()
+	marker.position = Vector3(COLLECTOR.x, world._ground_y(COLLECTOR.x, COLLECTOR.z) + 0.1, COLLECTOR.z)
+	marker.visible = true
+	hud.objective = "اسرق كيس الذهب من جابي الضرائب الفاسد"
+	hud.root.queue_redraw()
+	busy = false
+
 
 func _play(path: String, db: float) -> void:
 	if OS.get_environment("CH3SHOT") != "":

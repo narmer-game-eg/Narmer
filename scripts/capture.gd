@@ -157,6 +157,12 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch3catch":
+		set_process(false)
+		_do_ch3catch()
+	elif mode == "ch3temple":
+		set_process(false)
+		_do_ch3temple()
 	elif mode == "ch3e2e":
 		set_process(false)
 		_do_ch3e2e()
@@ -3824,6 +3830,18 @@ func _do_ch3e2e() -> void:
 		await get_tree().create_timer(0.5).timeout
 		w += 0.5
 	print("CH3E2E arrive ", _tunic_state(p), " objective=", h.objective)
+	# into the temple to overhear the two guards
+	p.global_position = Vector3(ch3.SCOUT.x, 0.4, ch3.SCOUT.z)
+	await get_tree().create_timer(4.0).timeout
+	print("CH3E2E scout step=", ch3.step, " overheard=", ch3.overheard, " caught=", ch3.temple_caught)
+	w = 0.0
+	while ch3.step == 0 and w < 45.0:
+		await get_tree().create_timer(0.5).timeout
+		w += 0.5
+	while ch3.busy and w < 60.0:
+		await get_tree().create_timer(0.5).timeout
+		w += 0.5
+	print("CH3E2E overheard after ", w, "s step=", ch3.step, " objective=", h.objective)
 	p.global_position = Vector3(ch3.pouch.global_position.x - 0.6, world._ground_y(ch3.pouch.global_position.x - 0.6, ch3.pouch.global_position.z + 0.6), ch3.pouch.global_position.z + 0.6)
 	await get_tree().create_timer(3.0).timeout
 	print("CH3E2E gold step=", ch3.step, " has_gold=", ch3.has_gold, " ", _tunic_state(p), " objective=", h.objective)
@@ -3838,4 +3856,77 @@ func _do_ch3e2e() -> void:
 	await get_tree().create_timer(5.0).timeout
 	print("CH3E2E ch4_started=", ch4.started if ch4 != null else "none", " ", _tunic_state(p),
 		" objective=", h.objective, " pos=", p.global_position)
+	get_tree().quit()
+
+
+func _do_ch3temple() -> void:
+	# the temple half of chapter 3, at full quality: the gate from the street, the court, and
+	# the two guards whose words he is there to overhear
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	for k in 20:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch3.hud = h
+	ch3.player = p
+	ch3.sfx = AudioStreamPlayer.new()
+	ch3.add_child(ch3.sfx)
+	load("res://scripts/quality.gd").apply(world, 2)
+	h.fade = 0.0
+	h.cinematic = true
+	h.objective = "تسلل إلى معبد (بوتو) واستطلع ما يدور فيه"
+	h.caption = ""
+	h.root.queue_redraw()
+	p.set_disguised(true)
+	p.scripted = true
+	p.global_position = Vector3(0.0, 0.4, -70.0)
+	p.velocity = Vector3.ZERO
+	ch3._set_temple_live(true)
+	var cam := Camera3D.new()
+	cam.fov = 52.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	var shots := [
+		["temple_gate", Vector3(0.0, 1.75, -64.0), Vector3(0.0, 1.55, -76.0)],
+		["temple_court", Vector3(0.0, 1.70, -73.0), Vector3(0.0, 1.35, -86.0)],
+		["temple_guards", Vector3(-4.9, 1.62, -81.4), Vector3(-0.8, 1.45, -82.4)],
+		["temple_altar", Vector3(3.6, 2.30, -79.5), Vector3(0.0, 1.20, -87.0)],
+	]
+	for sh in shots:
+		cam.global_position = sh[1]
+		cam.look_at(sh[2], Vector3.UP)
+		for k in 8:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % sh[0])
+		print("TSHOT ", sh[0])
+	get_tree().quit()
+
+
+func _do_ch3catch() -> void:
+	# stand him in a temple guard's path and check the catch puts him back at the gate
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	await get_tree().create_timer(0.6).timeout
+	var p = world.player
+	var h = world.hud
+	ch3.hud = h
+	ch3.player = p
+	ch3.started = true
+	ch3.busy = false
+	ch3.sfx = AudioStreamPlayer.new()
+	ch3.add_child(ch3.sfx)
+	ch3.step = 0
+	ch3._set_temple_live(true)
+	p.scripted = true
+	p.global_position = Vector3(-2.2, 0.4, -81.5)
+	p.velocity = Vector3.ZERO
+	await get_tree().create_timer(12.0).timeout
+	print("CH3CATCH caught=", ch3.temple_caught, " step=", ch3.step, " pos=", p.global_position)
 	get_tree().quit()
