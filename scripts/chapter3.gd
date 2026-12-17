@@ -333,8 +333,20 @@ func _build_temple() -> void:
 	world._box(Vector3(-11.0, gy + 2.6, -82.0), Vector3(0.9, 5.2, 21.0), world.m_wall)
 	world._box(Vector3(11.0, gy + 2.6, -82.0), Vector3(0.9, 5.2, 21.0), world.m_wall)
 	# the shrine door in the north wall
-	world._box(Vector3(0, gy + 2.1, -91.9), Vector3(3.6, 4.2, 0.35), world.m_dark, false)
-	world._box(Vector3(0, gy + 4.35, -91.8), Vector3(4.4, 0.4, 0.5), world.m_gold, false)
+	# a door, not a hole: jambs and a lintel standing proud, the leaf set back inside the wall,
+	# plank grooves across it and a ring handle
+	world._box(Vector3(-1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), world.m_floor)
+	world._box(Vector3(1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), world.m_floor)
+	world._box(Vector3(0, gy + 4.20, -91.6), Vector3(4.35, 0.45, 0.55), world.m_floor, false)
+	world._box(Vector3(0, gy + 4.44, -91.55), Vector3(4.5, 0.12, 0.62), world.m_gold, false)
+	var leaf := StandardMaterial3D.new()
+	leaf.albedo_color = Color(0.30, 0.19, 0.11)
+	leaf.roughness = 0.85
+	world._box(Vector3(0, gy + 2.05, -91.9), Vector3(3.45, 4.1, 0.16), leaf, false)
+	for i in 5:
+		world._box(Vector3(-1.35 + float(i) * 0.675, gy + 2.05, -91.80), Vector3(0.05, 3.95, 0.04), world.m_dark, false)
+	world._box(Vector3(0, gy + 2.05, -91.79), Vector3(0.09, 4.05, 0.05), world.m_dark, false)
+	world._cyl(Vector3(0.28, gy + 1.95, -91.72), 0.14, 0.05, world.m_gold, false)
 	# colonnade: two rows, so there is cover to sneak behind
 	for sx in [-6.2, 6.2]:
 		for i in 4:
@@ -367,6 +379,13 @@ func _build_temple() -> void:
 		for z in [-74.5, -80.5, -88.5]:
 			world._cyl(Vector3(sx, gy + 0.42, z), 0.32, 0.84, world.m_wall)
 	# braziers: a dark bowl with a lit fire in it, not a white drum
+	var flame_core := StandardMaterial3D.new()
+	flame_core.albedo_color = Color(1.0, 0.86, 0.55)
+	flame_core.emission_enabled = true
+	flame_core.emission = Color(1.0, 0.80, 0.45)
+	flame_core.emission_energy_multiplier = 3.4
+	flame_core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	flame_core.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var flame := StandardMaterial3D.new()
 	flame.albedo_color = Color(1.0, 0.52, 0.14)
 	flame.emission_enabled = true
@@ -381,8 +400,12 @@ func _build_temple() -> void:
 			world._cyl(Vector3(sx + cos(a2) * 0.20, gy + 0.42, -84.4 + sin(a2) * 0.20), 0.035, 0.84, bronze, false)
 		world._cyl(Vector3(sx, gy + 0.92, -84.4), 0.26, 0.30, bronze, false)
 		world._cyl(Vector3(sx, gy + 1.09, -84.4), 0.32, 0.07, bronze, false)
-		var fl: MeshInstance3D = world._cyl(Vector3(sx, gy + 1.20, -84.4), 0.16, 0.36, flame, false)
+		var fl: MeshInstance3D = world._cyl(Vector3(sx, gy + 1.22, -84.4), 0.015, 0.34, flame, false)
+		fl.scale = Vector3(1.0, 1.25, 1.0)
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var core: MeshInstance3D = world._cyl(Vector3(sx, gy + 1.16, -84.4), 0.008, 0.20, flame_core, false)
+		core.scale = Vector3(1.0, 1.2, 1.0)
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var li := OmniLight3D.new()
 		li.position = Vector3(sx, gy + 1.5, -84.4)
 		li.light_color = Color(1.0, 0.62, 0.28)
@@ -390,6 +413,18 @@ func _build_temple() -> void:
 		li.omni_range = 6.5
 		li.shadow_enabled = false
 		world.level.add_child(li)
+	# metal with nothing to reflect reads as flat paint, so the court gets a probe of its own
+	var probe := ReflectionProbe.new()
+	probe.position = Vector3(0, 3.0, -82.0)
+	probe.size = Vector3(23.0, 9.0, 21.0)
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.intensity = 1.1
+	world.level.add_child(probe)
+	gold.emission_enabled = true
+	gold.emission = Color(0.30, 0.21, 0.07)
+	gold.emission_energy_multiplier = 0.35
+
 	# the two guards, walking the aisle in front of the altar
 	_temple_guard(Vector3(-2.2, 0.0, -84.0), [Vector2(-2.2, -84.0), Vector2(-2.2, -79.0)], 0.55, "Temple_Guard_A")
 	_temple_guard(Vector3(2.2, 0.0, -80.0), [Vector2(2.2, -80.0), Vector2(2.2, -85.0)], 0.55, "Temple_Guard_B")
@@ -403,12 +438,12 @@ func _temple_guard(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	a.path = pts
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.86, 0.42, 0.34)
+	mat.albedo_color = Color(1.0, 0.88, 0.45, 0.14)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.disable_receive_shadows = true
 	var cone := MeshInstance3D.new()
-	cone.mesh = _cone_mesh(6.5, 0.55)
+	cone.mesh = _cone_mesh(5.0, 0.38)
 	cone.material_override = mat
 	cone.position.y = 0.26
 	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -416,10 +451,10 @@ func _temple_guard(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	# a bright rim fan a little larger than the cone: the ground fan alone washed out against
 	# the stone, and a catch the player did not see coming is unfair
 	var rim := MeshInstance3D.new()
-	rim.mesh = _cone_band(6.3, 6.9, 0.55)
+	rim.mesh = _cone_band(4.82, 5.12, 0.38)
 	var rmat := StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.albedo_color = Color(1.0, 0.94, 0.55, 0.95)
+	rmat.albedo_color = Color(1.0, 0.94, 0.55, 0.35)
 	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	rmat.disable_receive_shadows = true
@@ -428,7 +463,7 @@ func _temple_guard(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(rim)
 	temple_guards.append({"actor": a, "cone": cone, "mat": mat, "rim": rim, "rmat": rmat,
-		"alert": 0.0, "range": 6.5, "half": 0.55, "path": pts, "sp": sp})
+		"alert": 0.0, "range": 5.0, "half": 0.38, "path": pts, "sp": sp})
 
 
 func _cone_band(r0: float, r1: float, half: float) -> ArrayMesh:
@@ -502,13 +537,13 @@ func _temple_sight(d: float) -> void:
 		g["alert"] = alert
 		var mat: StandardMaterial3D = g["mat"]
 		if alert > 0.02:
-			mat.albedo_color = Color(1.0, 0.26, 0.14, 0.46 + 0.14 * minf(alert, 1.0))
+			mat.albedo_color = Color(1.0, 0.24, 0.12, 0.14 + 0.34 * minf(alert, 1.0))
 			var rm: StandardMaterial3D = g["rmat"]
-			rm.albedo_color = Color(1.0, 0.36, 0.20, 0.95)
+			rm.albedo_color = Color(1.0, 0.30, 0.16, 0.35 + 0.55 * minf(alert, 1.0))
 		else:
-			mat.albedo_color = Color(1.0, 0.88, 0.45, 0.44)
+			mat.albedo_color = Color(1.0, 0.88, 0.45, 0.14)
 			var rm2: StandardMaterial3D = g["rmat"]
-			rm2.albedo_color = Color(1.0, 0.94, 0.55, 0.95)
+			rm2.albedo_color = Color(1.0, 0.94, 0.55, 0.35)
 		if alert >= 1.0:
 			_temple_caught()
 			return
