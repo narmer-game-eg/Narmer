@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch3sneak":
+		set_process(false)
+		_do_ch3sneak()
 	elif mode == "ch3catch":
 		set_process(false)
 		_do_ch3catch()
@@ -3929,4 +3932,53 @@ func _do_ch3catch() -> void:
 	p.velocity = Vector3.ZERO
 	await get_tree().create_timer(12.0).timeout
 	print("CH3CATCH caught=", ch3.temple_caught, " step=", ch3.step, " pos=", p.global_position)
+	get_tree().quit()
+
+
+func _do_ch3sneak() -> void:
+	# the temple sneak from the player camera: in through the gate, down behind the west
+	# colonnade, and the guards overheard from cover
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	if OS.get_environment("BEATFPS") != "":
+		BEAT_FPS = float(OS.get_environment("BEATFPS"))
+	if world.hud != null:
+		world.hud.fade = 1.0
+	for k in 10:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch3.hud = h
+	ch3.player = p
+	ch3.started = true
+	ch3.busy = false
+	ch3.step = 0
+	ch3.sfx = AudioStreamPlayer.new()
+	ch3.add_child(ch3.sfx)
+	load("res://scripts/quality.gd").apply(world, int(OS.get_environment("QUALITY")) if OS.get_environment("QUALITY") != "" else 2)
+	ch3._set_temple_live(true)
+	p.set_disguised(true)
+	p.scripted = true
+	p.global_position = Vector3(0.0, 0.35, -72.6)
+	p.velocity = Vector3.ZERO
+	p.cam_yaw = 0.0
+	p.cam_pitch = -0.10
+	if p.has_method("snap_camera"):
+		p.snap_camera()
+	h.cinematic = false
+	h.objective = "تسلل إلى معبد (بوتو) واستطلع ما يدور فيه"
+	h.root.queue_redraw()
+	for i in 10:
+		h.fade = 1.0 - float(i) / 10.0
+		h.root.queue_redraw()
+		await _frame()
+	h.fade = 0.0
+	h.root.queue_redraw()
+	await _secs(0.4)
+	await _steer_to(Vector3(-4.4, 0, -77.5), 0.5, 5.0)
+	await _steer_to(Vector3(-4.4, 0, -81.6), 0.45, 5.0)
+	await _secs(3.0)
+	print("CH3SNEAK step=", ch3.step, " overheard=", ch3.overheard, " caught=", ch3.temple_caught, " frames=", _bframes)
 	get_tree().quit()

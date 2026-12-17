@@ -301,6 +301,24 @@ func _end() -> void:
 
 func _build_temple() -> void:
 	var gy := 0.10
+	# the temple's own gold: m_gold is deliberately dull so the processional way does not mirror
+	# the sun, but a raised slab at arm's length needs to read as metal
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(0.88, 0.68, 0.26)
+	gold.metallic = 0.90
+	gold.roughness = 0.30
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.40, 0.30, 0.17)
+	bronze.metallic = 0.75
+	bronze.roughness = 0.45
+	var sand: StandardMaterial3D = world._std_mat(world._tex("coast_sand_01_diff"), world._tex("coast_sand_01_nor_gl"), world._tex("coast_sand_01_rough"), 0.22, Color(0.88, 0.79, 0.66))
+	# the cracked-stone tiling repeats visibly at this size, so drifts of sand break it up
+	for i in 7:
+		var dx: float = -7.6 + float(i) * 2.5
+		var dz: float = -74.5 - float((i * 5) % 9) * 1.8
+		world._box(Vector3(dx, gy + 0.075, dz), Vector3(3.4, 0.05, 2.6), sand, false)
+	for i in 4:
+		world._box(Vector3(-2.0 + float(i) * 1.4, gy + 0.078, -85.0 - float(i) * 1.3), Vector3(2.6, 0.05, 2.2), sand, false)
 	world._box(Vector3(0, gy + 0.02, -82.0), Vector3(22.0, 0.12, 20.0), world.m_pave, false)
 	var fb := StaticBody3D.new()
 	var fc := CollisionShape3D.new()
@@ -327,14 +345,23 @@ func _build_temple() -> void:
 	# altar: two steps and a slab
 	world._box(Vector3(0, gy + 0.20, -87.0), Vector3(4.4, 0.40, 3.2), world.m_floor, true)
 	world._box(Vector3(0, gy + 0.55, -87.0), Vector3(3.2, 0.30, 2.3), world.m_floor, true)
-	world._box(Vector3(0, gy + 0.95, -87.0), Vector3(2.0, 0.50, 1.4), world.m_gold, false)
+	world._box(Vector3(0, gy + 0.95, -87.0), Vector3(2.0, 0.50, 1.4), gold, false)
+	# a lip round the slab and grooves down the step faces, so the altar has edges
+	world._box(Vector3(0, gy + 1.22, -87.0), Vector3(2.16, 0.06, 1.56), gold, false)
+	for gx in [-0.66, 0.0, 0.66]:
+		world._box(Vector3(gx, gy + 0.95, -86.28), Vector3(0.05, 0.44, 0.03), world.m_dark, false)
+	for i in 5:
+		world._box(Vector3(-1.6 + float(i) * 0.8, gy + 0.40, -85.38), Vector3(0.05, 0.34, 0.03), world.m_dark, false)
 	# the processional strip down the middle, so the court has an axis and not just floor
 	world._box(Vector3(0, gy + 0.03, -82.0), Vector3(3.2, 0.14, 20.0), world.m_floor, false)
-	# offering stands along the colonnade
+	# offering stands: a plinth, a lipped top and a recessed panel, so nothing is a bare box
 	for sx in [-8.7, 8.7]:
 		for z in [-78.0, -86.0]:
-			world._box(Vector3(sx, gy + 0.45, z), Vector3(1.3, 0.9, 1.0), world.m_wall)
-			world._box(Vector3(sx, gy + 0.94, z), Vector3(1.4, 0.08, 1.1), world.m_gold, false)
+			world._box(Vector3(sx, gy + 0.09, z), Vector3(1.5, 0.18, 1.2), world.m_floor)
+			world._box(Vector3(sx, gy + 0.52, z), Vector3(1.24, 0.72, 0.94), world.m_wall)
+			world._box(Vector3(sx, gy + 0.90, z), Vector3(1.38, 0.10, 1.08), world.m_floor, false)
+			world._box(Vector3(sx, gy + 0.955, z), Vector3(1.30, 0.05, 1.00), gold, false)
+			world._box(Vector3(sx, gy + 0.52, z + 0.48), Vector3(0.92, 0.42, 0.03), world.m_dark, false)
 	# storage jars against the walls
 	for sx in [-9.9, 9.9]:
 		for z in [-74.5, -80.5, -88.5]:
@@ -348,8 +375,12 @@ func _build_temple() -> void:
 	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for sx in [-3.4, 3.4]:
-		world._cyl(Vector3(sx, gy + 0.5, -84.4), 0.30, 1.0, world.m_dark, false)
-		world._cyl(Vector3(sx, gy + 1.02, -84.4), 0.30, 0.14, world.m_dark, false)
+		# three legs, a bronze bowl, a rim, and the fire in it
+		for k in 3:
+			var a2: float = TAU * float(k) / 3.0
+			world._cyl(Vector3(sx + cos(a2) * 0.20, gy + 0.42, -84.4 + sin(a2) * 0.20), 0.035, 0.84, bronze, false)
+		world._cyl(Vector3(sx, gy + 0.92, -84.4), 0.26, 0.30, bronze, false)
+		world._cyl(Vector3(sx, gy + 1.09, -84.4), 0.32, 0.07, bronze, false)
 		var fl: MeshInstance3D = world._cyl(Vector3(sx, gy + 1.20, -84.4), 0.16, 0.36, flame, false)
 		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var li := OmniLight3D.new()
@@ -382,8 +413,39 @@ func _temple_guard(from: Vector3, pts: Array, sp: float, nm: String) -> void:
 	cone.position.y = 0.26
 	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	a.add_child(cone)
-	temple_guards.append({"actor": a, "cone": cone, "mat": mat, "alert": 0.0, "range": 6.5,
-		"half": 0.55, "path": pts, "sp": sp})
+	# a bright rim fan a little larger than the cone: the ground fan alone washed out against
+	# the stone, and a catch the player did not see coming is unfair
+	var rim := MeshInstance3D.new()
+	rim.mesh = _cone_band(6.3, 6.9, 0.55)
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color(1.0, 0.94, 0.55, 0.95)
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rmat.disable_receive_shadows = true
+	rim.material_override = rmat
+	rim.position.y = 0.245
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.add_child(rim)
+	temple_guards.append({"actor": a, "cone": cone, "mat": mat, "rim": rim, "rmat": rmat,
+		"alert": 0.0, "range": 6.5, "half": 0.55, "path": pts, "sp": sp})
+
+
+func _cone_band(r0: float, r1: float, half: float) -> ArrayMesh:
+	# the edge of a sight cone, not the whole fan: a filled copy read as a hole in the floor
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 16
+	for i in seg:
+		var a0: float = -half + 2.0 * half * float(i) / float(seg)
+		var a1: float = -half + 2.0 * half * float(i + 1) / float(seg)
+		st.add_vertex(Vector3(sin(a0) * r0, 0.0, cos(a0) * r0))
+		st.add_vertex(Vector3(sin(a0) * r1, 0.0, cos(a0) * r1))
+		st.add_vertex(Vector3(sin(a1) * r1, 0.0, cos(a1) * r1))
+		st.add_vertex(Vector3(sin(a0) * r0, 0.0, cos(a0) * r0))
+		st.add_vertex(Vector3(sin(a1) * r1, 0.0, cos(a1) * r1))
+		st.add_vertex(Vector3(sin(a1) * r0, 0.0, cos(a1) * r0))
+	return st.commit()
 
 
 func _cone_mesh(r: float, half: float) -> ArrayMesh:
@@ -410,6 +472,8 @@ func _set_temple_live(on: bool) -> void:
 			a.path = []
 			g["alert"] = 0.0
 		g["cone"].visible = on
+		if g.has("rim"):
+			(g["rim"] as Node3D).visible = on
 
 
 func _temple_sight(d: float) -> void:
@@ -438,9 +502,13 @@ func _temple_sight(d: float) -> void:
 		g["alert"] = alert
 		var mat: StandardMaterial3D = g["mat"]
 		if alert > 0.02:
-			mat.albedo_color = Color(1.0, 0.30, 0.16, 0.34 + 0.16 * minf(alert, 1.0))
+			mat.albedo_color = Color(1.0, 0.26, 0.14, 0.46 + 0.14 * minf(alert, 1.0))
+			var rm: StandardMaterial3D = g["rmat"]
+			rm.albedo_color = Color(1.0, 0.36, 0.20, 0.95)
 		else:
-			mat.albedo_color = Color(1.0, 0.86, 0.42, 0.34)
+			mat.albedo_color = Color(1.0, 0.88, 0.45, 0.44)
+			var rm2: StandardMaterial3D = g["rmat"]
+			rm2.albedo_color = Color(1.0, 0.94, 0.55, 0.95)
 		if alert >= 1.0:
 			_temple_caught()
 			return
