@@ -201,7 +201,9 @@ func _process(_d: float) -> void:
 		_temple_sight(_d)
 		if busy:
 			return
-		if Vector2(p.x - SCOUT.x, p.z - SCOUT.z).length() < 3.2 and p.z < -76.0:
+		# he has to be at the cover behind the west colonnade, not merely near the guards:
+		# a wider radius reached into the aisle and started the scene in plain sight
+		if Vector2(p.x - SCOUT.x, p.z - SCOUT.z).length() < 2.0 and p.z < -76.0:
 			_eavesdrop()
 	elif step == 1 and Vector2(p.x - pouch.global_position.x, p.z - pouch.global_position.z).length() < 1.5:
 		_take_gold()
