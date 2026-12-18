@@ -370,12 +370,19 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 
 	# ---- the merchant's tunic: only shown in disguise. Teti tells him "your clothes are a
 	# trader's clothes", so the disguise has to be clothes, not just a missing crown.
-	var tunic := _mount(skel, "mixamorig_Spine", Transform3D(Basis.IDENTITY, Vector3(0, 1.06, 0.0)))
+	# hung off the hips, on the same bone as the kilt: mounted on the spine it swung against a
+	# kilt that swings on the pelvis, and the two hems crossed in the stride, which read as two
+	# pieces of cloth instead of one garment
+	var tunic := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 1.10, 0.0)))
 	if tunic != null:
-		_add_mesh(tunic, _cyl(0.215, 0.265, 0.66, 24), linen, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		_add_mesh(tunic, _cyl(0.215, 0.262, 0.66, 24), linen, Vector3(0, 0.0, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		# a hem band and a shoulder seam so it is a garment and not a tube
-		_add_mesh(tunic, _cyl(0.268, 0.272, 0.05, 24), linen2, Vector3(0, -0.33, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		_add_mesh(tunic, _cyl(0.265, 0.269, 0.05, 24), linen2, Vector3(0, -0.33, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
 		_add_mesh(tunic, _cyl(0.218, 0.222, 0.045, 24), linen2, Vector3(0, 0.31, 0.0), Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
+		# the hem swings with the stride like the kilt, but less: it is a heavier cloth
+		tunic.set_script(load("res://scripts/cloth_sway.gd"))
+		tunic.set("swing", 0.030)
+		tunic.set("roll", 0.018)
 		tunic.visible = false
 		w["tunic"] = tunic
 	# short sleeves over the upper arms

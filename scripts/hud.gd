@@ -194,18 +194,21 @@ func _draw_minimap() -> void:
 	root.draw_colored_polygon(PackedVector2Array([npos + Vector2(0, -12), npos + Vector2(-6, 0), npos + Vector2(6, 0)]), Color(0.92, 0.84, 0.62))
 	if font != null:
 		# one plate centred under the ring, kept inside the screen edge
-		var hl := "الصحة %d" % int(health)
-		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		# health only shows once something has taken it off full: nothing in the chapters
+		# damages him yet, so a constant "الصحة 100" was just a label under the map
+		var hl := ("الصحة %d" % int(health)) if health < 99.5 else ""
+		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x if hl != "" else 0.0
 		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var pw: float = hw + tw + 40.0
+		var pw: float = hw + tw + (40.0 if hl != "" else 26.0)
 		var px: float = clamp(c.x - pw * 0.5, 10.0, s.x - pw - 10.0)
 		var py: float = c.y + dr + 12.0
 		var plate := Rect2(Vector2(px, py), Vector2(pw, 30.0))
 		root.draw_rect(plate, Color(0.05, 0.04, 0.03, 0.66), true)
 		root.draw_rect(plate, Color(0.90, 0.80, 0.56, 0.40), false, 1.4)
 		# right to left: health, separator, disguise state
-		root.draw_string(font, Vector2(px + pw - 13.0 - hw, py + 21.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
-		root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
+		if hl != "":
+			root.draw_string(font, Vector2(px + pw - 13.0 - hw, py + 21.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
+			root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
 		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
 
 func _draw_objective() -> void:
@@ -326,6 +329,10 @@ func consume_look() -> Vector2:
 	return d
 
 func _draw_stamina() -> void:
+	# no bar over the dialogue: the subtitle panel sits across the bottom of the screen and the
+	# bar was drawn on top of it
+	if line_text != "" or cinematic:
+		return
 	var vp := _vp()
 	var w := 220.0
 	var pos := Vector2(vp.x * 0.5 - w * 0.5, vp.y - 78.0)
