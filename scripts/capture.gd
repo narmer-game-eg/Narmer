@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch3alert":
+		set_process(false)
+		_do_ch3alert()
 	elif mode == "ch3sneak":
 		set_process(false)
 		_do_ch3sneak()
@@ -3961,10 +3964,10 @@ func _do_ch3sneak() -> void:
 	ch3._set_temple_live(true)
 	p.set_disguised(true)
 	p.scripted = true
-	p.global_position = Vector3(0.0, 0.35, -72.6)
+	p.global_position = Vector3(0.0, 0.35, -75.4)
 	p.velocity = Vector3.ZERO
 	p.cam_yaw = 0.0
-	p.cam_pitch = -0.10
+	p.cam_pitch = -0.18
 	if p.has_method("snap_camera"):
 		p.snap_camera()
 	h.cinematic = false
@@ -3977,8 +3980,54 @@ func _do_ch3sneak() -> void:
 	h.fade = 0.0
 	h.root.queue_redraw()
 	await _secs(0.4)
-	await _steer_to(Vector3(-4.4, 0, -77.5), 0.5, 5.0)
-	await _steer_to(Vector3(-4.4, 0, -81.6), 0.45, 5.0)
-	await _secs(3.0)
+	# behind the west colonnade, clear of the 5 m cones: the first route cut too close to the
+	# aisle and the guard caught him on the way down
+	await _steer_to(Vector3(-2.9, 0, -74.6), 0.5, 5.0)
+	await _steer_to(Vector3(-3.9, 0, -77.6), 0.5, 5.0)
+	await _steer_to(Vector3(-3.9, 0, -80.4), 0.5, 5.0)
+	await _steer_to(Vector3(-4.3, 0, -81.7), 0.4, 5.0)
+	await _secs(3.4)
 	print("CH3SNEAK step=", ch3.step, " overheard=", ch3.overheard, " caught=", ch3.temple_caught, " frames=", _bframes)
+	get_tree().quit()
+
+
+func _do_ch3alert() -> void:
+	# one frame with a guard noticing him, so the suspicion meter can be judged
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 == null:
+		get_tree().quit()
+		return
+	for k in 20:
+		await get_tree().process_frame
+	var p = world.player
+	var h = world.hud
+	ch3.hud = h
+	ch3.player = p
+	ch3.started = true
+	ch3.busy = false
+	ch3.step = 0
+	ch3.sfx = AudioStreamPlayer.new()
+	ch3.add_child(ch3.sfx)
+	load("res://scripts/quality.gd").apply(world, 2)
+	ch3._set_temple_live(true)
+	p.set_disguised(true)
+	p.scripted = true
+	p.global_position = Vector3(-2.6, 0.4, -81.0)
+	p.velocity = Vector3.ZERO
+	p.cam_yaw = 0.35
+	p.cam_pitch = -0.12
+	if p.has_method("snap_camera"):
+		p.snap_camera()
+	h.fade = 0.0
+	h.cinematic = false
+	h.objective = "تسلل إلى معبد (بوتو) واستطلع ما يدور فيه"
+	h.root.queue_redraw()
+	# posed: the meter is set to what it shows when a guard is most of the way to catching him,
+	# so the readout can be judged. it is not a real detection moment.
+	p.suspicion = 0.78
+	for k in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch3_alert.png")
+	print("CH3ALERT suspicion=", p.suspicion, " hud=", h.disguise, " caught=", ch3.temple_caught)
 	get_tree().quit()

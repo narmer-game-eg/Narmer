@@ -512,6 +512,7 @@ func _set_temple_live(on: bool) -> void:
 
 
 func _temple_sight(d: float) -> void:
+	var hottest := 0.0
 	for g in temple_guards:
 		var a: Node3D = g["actor"]
 		var cone: MeshInstance3D = g["cone"]
@@ -535,6 +536,7 @@ func _temple_sight(d: float) -> void:
 		else:
 			alert = maxf(alert - d * 1.4, 0.0)
 		g["alert"] = alert
+		hottest = maxf(hottest, alert)
 		var mat: StandardMaterial3D = g["mat"]
 		if alert > 0.02:
 			mat.albedo_color = Color(1.0, 0.24, 0.12, 0.14 + 0.34 * minf(alert, 1.0))
@@ -547,6 +549,10 @@ func _temple_sight(d: float) -> void:
 		if alert >= 1.0:
 			_temple_caught()
 			return
+	# the suspicion meter on the HUD is the same one the disguise uses: a guard noticing him
+	# has to show on screen, not only in the cone under his feet
+	if player != null and hottest > 0.0:
+		player.suspicion = maxf(player.suspicion, hottest)
 
 
 func _temple_caught() -> void:
