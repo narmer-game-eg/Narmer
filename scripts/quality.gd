@@ -6,7 +6,10 @@ extends RefCounted
 static func _blobs(world: Node3D, level: int) -> void:
 	# the soft contact shadows under props are their own meshes, one draw call each. on the
 	# phone level the sun casts no shadow at all, so they buy nothing and go.
-	var on := level > 0
+	# the contact blobs stay on at every level: with no sun shadow on the phone they are the
+	# only thing that plants a character on the ground, and a floating figure costs more than
+	# 33 draw calls
+	var on := true
 	for n in world.find_children("*", "MeshInstance3D", true, false):
 		var sc = n.get_script()
 		if sc != null and String(sc.resource_path).ends_with("blob.gd"):

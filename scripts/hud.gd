@@ -198,7 +198,9 @@ func _draw_minimap() -> void:
 		# damages him yet, so a constant "الصحة 100" was just a label under the map
 		var hl := ("الصحة %d" % int(health)) if health < 99.5 else ""
 		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x if hl != "" else 0.0
-		var tw: float = font.get_string_size(dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		# say what the word is: on its own «معروف» next to the map reads as debug text
+		var dlabel := "التنكر: " + dstate
+		var tw: float = font.get_string_size(dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var pw: float = hw + tw + (40.0 if hl != "" else 26.0)
 		var px: float = clamp(c.x - pw * 0.5, 10.0, s.x - pw - 10.0)
 		var py: float = c.y + dr + 12.0
@@ -209,7 +211,7 @@ func _draw_minimap() -> void:
 		if hl != "":
 			root.draw_string(font, Vector2(px + pw - 13.0 - hw, py + 21.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
 			root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
-		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dstate, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
+		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
 
 func _draw_objective() -> void:
 	# the player should never stand in the courtyard wondering what to do next

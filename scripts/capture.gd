@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "movercheck":
+		set_process(false)
+		_do_movercheck()
 	elif mode == "streetstill":
 		set_process(false)
 		_do_streetstill()
@@ -4001,6 +4004,51 @@ func _do_ch3sneak() -> void:
 
 
 
+
+
+func _do_movercheck() -> void:
+	# every class of object the merge kept out, checked for actual motion: a prop that was
+	# supposed to keep moving and does not would show here as moved=0
+	var p = world.player
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 14:
+		await get_tree().process_frame
+	var classes := {"blob": [], "deathbed": [], "ship": [], "flame": []}
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null:
+			continue
+		var nm := String(mi.name)
+		var c: Node = mi
+		var chain := ""
+		while c != null:
+			chain += String(c.name) + "/"
+			c = c.get_parent()
+		if chain.find("Deathbed") >= 0:
+			classes["deathbed"].append(mi)
+		elif nm.begins_with("Ship") or chain.find("Ship") >= 0:
+			classes["ship"].append(mi)
+		elif chain.find("Flame") >= 0 or nm.begins_with("Flame"):
+			classes["flame"].append(mi)
+		var sc = mi.get_script()
+		if sc != null and String(sc.resource_path).ends_with("blob.gd"):
+			classes["blob"].append(mi)
+	var before := {}
+	for k2 in classes:
+		for mi2 in classes[k2]:
+			before[mi2.get_instance_id()] = mi2.global_transform
+	for k3 in 30:
+		await get_tree().process_frame
+	for k4 in classes:
+		var arr: Array = classes[k4]
+		var moved := 0
+		for mi3 in arr:
+			var t0: Transform3D = before.get(mi3.get_instance_id(), mi3.global_transform)
+			if t0.origin.distance_to(mi3.global_transform.origin) > 0.0005 or t0.basis != mi3.global_transform.basis:
+				moved += 1
+		print("MOVER ", k4, " total=", arr.size(), " moved=", moved)
+	print("MOVER done")
+	get_tree().quit()
 
 func _do_streetstill() -> void:
 	# the street from the viewpoint he starts with, after the second merge pass
