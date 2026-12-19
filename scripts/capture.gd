@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "perftemple":
+		set_process(false)
+		_do_perftemple()
 	elif mode == "ch3alert":
 		set_process(false)
 		_do_ch3alert()
@@ -3990,6 +3993,57 @@ func _do_ch3sneak() -> void:
 	print("CH3SNEAK step=", ch3.step, " overheard=", ch3.overheard, " caught=", ch3.temple_caught, " frames=", _bframes)
 	get_tree().quit()
 
+
+func _do_perftemple() -> void:
+	# what the phone build actually asks the GPU for, at the quality level the Android build
+	# picks for itself: draw calls, triangles and memory, in the street and in the temple
+	print("PERF begin")
+	for k in 20:
+		await get_tree().process_frame
+	if world == null or world.player == null:
+		print("PERF no world")
+		get_tree().quit()
+		return
+	var p = world.player
+	var h = world.hud
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 30:
+		await get_tree().process_frame
+	await _perf_report("chapter1_street")
+	var ch3 = world.get_node_or_null("Chapter3")
+	if ch3 != null:
+		ch3.hud = h
+		ch3.player = p
+		ch3.started = true
+		ch3.busy = false
+		ch3.step = 0
+		ch3.sfx = AudioStreamPlayer.new()
+		ch3.add_child(ch3.sfx)
+		ch3._set_temple_live(true)
+		p.set_disguised(true)
+		p.scripted = true
+		p.global_position = Vector3(0.0, 0.35, -78.0)
+		p.velocity = Vector3.ZERO
+		if p.has_method("snap_camera"):
+			p.snap_camera()
+		for k in 40:
+			await get_tree().process_frame
+		await _perf_report("chapter3_temple")
+	get_tree().quit()
+
+func _perf_report(tag: String) -> void:
+	var t0 := Time.get_ticks_usec()
+	for k in 20:
+		await get_tree().process_frame
+	var ms: float = float(Time.get_ticks_usec() - t0) / 20000.0
+	print("PERF ", tag,
+		" ms=", "%.1f" % ms,
+		" fps=", "%.1f" % (1000.0 / maxf(ms, 0.001)),
+		" draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		" objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		" video_mem_mb=", "%.0f" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
+		" static_mem_mb=", "%.0f" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
 
 func _do_ch3alert() -> void:
 	# one frame with a guard noticing him, so the suspicion meter can be judged
