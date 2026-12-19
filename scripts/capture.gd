@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "streetstill":
+		set_process(false)
+		_do_streetstill()
 	elif mode == "streetwho":
 		set_process(false)
 		_do_streetwho()
@@ -3997,6 +4000,26 @@ func _do_ch3sneak() -> void:
 	get_tree().quit()
 
 
+
+
+func _do_streetstill() -> void:
+	# the street from the viewpoint he starts with, after the second merge pass
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 12:
+		await get_tree().process_frame
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+	p.cam_yaw = PI * 1.5
+	p.snap_camera()
+	for k in 16:
+		await get_tree().process_frame
+	p.snap_camera()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/street_merged.png")
+	print("STREETSTILL draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	get_tree().quit()
 
 func _do_streetwho() -> void:
 	# what is left unbatched in the street: which nodes still cost a draw call each, and why
