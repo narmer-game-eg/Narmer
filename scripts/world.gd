@@ -69,6 +69,9 @@ func _ready() -> void:
 	Boot.mark("_build_deathbed done")
 	var b: Dictionary = load("res://scripts/batch.gd").batch(level)
 	print("BATCH batches=", b["batches"], " hidden=", b["hidden"], " groups=", b["groups"])
+	# the chapter props and the market come up after the first pass, so they miss it. a second
+	# pass runs once they exist, with the movers kept out and listed
+	_batch_late.call_deferred()
 	_spawn_player()
 	Boot.mark("_spawn_player done")
 	_setup_hud()
@@ -1729,3 +1732,19 @@ func _setup_hud() -> void:
 	add_child(hud)
 	player.hud = hud
 	hud.world = self
+
+
+func _batch_late() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	load("res://scripts/batch.gd").movers_kept.clear()
+	var b2: Dictionary = load("res://scripts/batch.gd").batch(level, true)
+	print("BATCH2 batches=", b2["batches"], " hidden=", b2["hidden"], " groups=", b2["groups"])
+	var kept: Array = load("res://scripts/batch.gd").movers_kept
+	print("BATCH2 kept=", kept.size())
+	var seen := {}
+	for k in kept:
+		var why: String = String(k[1])
+		seen[why] = int(seen.get(why, 0)) + 1
+	for why in seen:
+		print("BATCH2 kept_reason ", why, " n=", seen[why])

@@ -4,6 +4,11 @@ extends RefCounted
 # material, so the architecture costs a handful of calls instead of a thousand.
 
 const SKIP_PREFIX := ["Walker_", "RigNpc_", "RigCast_", "Cast_", "Rig_", "Player", "HUD", "Camera"]
+# a late pass runs once the chapter props exist. anything that has to keep moving stays out of
+# it: a door that opens, a flame, a swinging cloth, a cart wheel, a marker that is placed later
+const MOVER_PREFIX := ["Door", "Gate", "Flame", "Fire", "Torch", "Brazier", "Sway", "Cloth",
+	"Wheel", "Cart", "Boat", "Ship", "Marker", "Pouch", "Sack", "Bird", "Flag", "Rope"]
+static var movers_kept: Array = []
 
 
 static func _skipped(n: Node, level: Node3D) -> bool:
@@ -41,7 +46,7 @@ static func _mat_key(m: StandardMaterial3D) -> String:
 	return "|".join(parts)
 
 
-static func batch(level: Node3D) -> Dictionary:
+static func batch(level: Node3D, late: bool = false) -> Dictionary:
 	# one merged mesh per material, taken surface by surface: a prop built from several
 	# materials is split and each of its surfaces joins the batch for its own material.
 	# Transparent materials are left alone because merging them breaks their draw order.
@@ -54,6 +59,25 @@ static func batch(level: Node3D) -> Dictionary:
 			continue
 		if _skipped(mi, level):
 			continue
+		if late:
+			# a script anywhere up the chain means something drives this prop, and a prop that
+			# is driven must not be baked: keep it, and say why it was kept
+			var mover := ""
+			var c: Node = mi
+			while c != null and c != level:
+				var nm2: String = c.name
+				for mp in MOVER_PREFIX:
+					if nm2.begins_with(mp):
+						mover = "name:" + mp
+						break
+				if mover == "" and c.get_script() != null:
+					mover = "script:" + String(c.get_script().resource_path).get_file()
+				if mover != "":
+					break
+				c = c.get_parent()
+			if mover != "":
+				movers_kept.append([mi.name, mover])
+				continue
 		for si in mi.mesh.get_surface_count():
 			surfaces_seen += 1
 			var mat: Material = mi.get_active_material(si)

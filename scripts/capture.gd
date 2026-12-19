@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "streetwho":
+		set_process(false)
+		_do_streetwho()
 	elif mode == "perftemple":
 		set_process(false)
 		_do_perftemple()
@@ -3993,6 +3996,75 @@ func _do_ch3sneak() -> void:
 	print("CH3SNEAK step=", ch3.step, " overheard=", ch3.overheard, " caught=", ch3.temple_caught, " frames=", _bframes)
 	get_tree().quit()
 
+
+
+func _do_streetwho() -> void:
+	# what is left unbatched in the street: which nodes still cost a draw call each, and why
+	var p = world.player
+	p.scripted = true
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 12:
+		await get_tree().process_frame
+	p.global_position = Vector3(0.4, world._ground_y(0.4, 10.4), 10.4)
+	p.cam_yaw = PI * 1.5
+	p.snap_camera()
+	for k in 14:
+		await get_tree().process_frame
+	var cam: Camera3D = world.get_viewport().get_camera_3d()
+	var skinned := 0
+	var multi := 0
+	var under_skip := 0
+	var scripted_parent := 0
+	var plain := 0
+	var bymat := {}
+	var byparent := {}
+	var seen := 0
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		if cam != null and cam.global_position.distance_to(mi.global_position) > 45.0:
+			continue
+		seen += 1
+		if mi.skin != null:
+			skinned += 1
+			continue
+		var in_batch := String(mi.name).begins_with("Batch") or String(mi.name).begins_with("Merged")
+		if in_batch:
+			plain += 1
+			continue
+		if mi.mesh.get_surface_count() > 1:
+			multi += 1
+		var pn: String = mi.get_parent().name
+		byparent[pn] = int(byparent.get(pn, 0)) + 1
+		if mi.get_parent().get_script() != null:
+			scripted_parent += 1
+		var mo := mi.material_override
+		var key := "none"
+		if mo is StandardMaterial3D:
+			var sm := mo as StandardMaterial3D
+			key = "col" + str(sm.albedo_color.to_html(false)) + " tex=" + (sm.albedo_texture.resource_path.get_file() if sm.albedo_texture != null else "-")
+		elif mi.mesh.get_surface_count() > 0:
+			var sm2 := mi.mesh.surface_get_material(0)
+			if sm2 is StandardMaterial3D:
+				var s3 := sm2 as StandardMaterial3D
+				key = "col" + str(s3.albedo_color.to_html(false)) + " tex=" + (s3.albedo_texture.resource_path.get_file() if s3.albedo_texture != null else "-")
+		bymat[key] = int(bymat.get(key, 0)) + 1
+	print("STREETWHO seen=", seen, " batched=", plain, " skinned=", skinned, " multi_surface=", multi, " scripted_parent=", scripted_parent, " mat_keys=", bymat.size())
+	var arr := []
+	for k2 in bymat:
+		arr.append([int(bymat[k2]), String(k2)])
+	arr.sort_custom(func(a, b): return a[0] > b[0])
+	for j in mini(12, arr.size()):
+		print("STREETWHO mat n=", arr[j][0], " ", arr[j][1])
+	var parr := []
+	for k3 in byparent:
+		parr.append([int(byparent[k3]), String(k3)])
+	parr.sort_custom(func(a, b): return a[0] > b[0])
+	for j2 in mini(12, parr.size()):
+		print("STREETWHO parent n=", parr[j2][0], " ", parr[j2][1])
+	print("STREETWHO done")
+	get_tree().quit()
 
 func _do_perftemple() -> void:
 	# what the phone build actually asks the GPU for, at the quality level the Android build
