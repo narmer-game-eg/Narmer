@@ -647,11 +647,13 @@ func _make_shadow_mat() -> void:
 			var u: float = (float(x) + 0.5) / 64.0 * 2.0 - 1.0
 			var v: float = (float(y) + 0.5) / 64.0 * 2.0 - 1.0
 			var a: float = clampf(1.0 - sqrt(u * u + v * v), 0.0, 1.0)
-			a = pow(a, 1.3)
+			# a tight core with a short falloff: a broad soft disc reads as a smudge on dark
+			# paving instead of contact under the feet
+			a = pow(a, 2.2)
 			img.set_pixel(x, y, Color(1, 1, 1, a))
 	m_shadow = StandardMaterial3D.new()
 	m_shadow.albedo_texture = ImageTexture.create_from_image(img)
-	m_shadow.albedo_color = Color(0.045, 0.04, 0.032, 0.8)
+	m_shadow.albedo_color = Color(0.035, 0.03, 0.026, 1.0)
 	m_shadow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m_shadow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m_shadow.cull_mode = BaseMaterial3D.CULL_DISABLED
