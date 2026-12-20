@@ -41,34 +41,47 @@ func _ready() -> void:
 		anim.play(play_clip, 0.0)
 
 func _add_hair() -> void:
-	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman
-	var idx: int = skel.find_bone("mixamorig_Head")
-	if idx < 0:
+	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.
+	# the head bone's own units are not metres (the body is imported at centimetre scale), so
+	# the size and the offset come from the neck-to-head distance instead of a fixed number
+	var hi: int = skel.find_bone("mixamorig_Head")
+	var ni: int = skel.find_bone("mixamorig_Neck")
+	if hi < 0:
 		return
+	var head: Vector3 = skel.get_bone_global_rest(hi).origin
+	var unit := 0.16
+	var up := Vector3(0, 1, 0)
+	if ni >= 0:
+		var neck: Vector3 = skel.get_bone_global_rest(ni).origin
+		var d: Vector3 = head - neck
+		if d.length() > 0.0001:
+			unit = d.length()
+			up = d.normalized()
 	var ba := BoneAttachment3D.new()
-	ba.bone_name = skel.get_bone_name(idx)
+	ba.bone_name = skel.get_bone_name(hi)
 	skel.add_child(ba)
 	var holder := Node3D.new()
 	ba.add_child(holder)
-	var rest: Transform3D = skel.get_bone_global_rest(idx)
-	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, 0.10, -0.01))
+	var rest: Transform3D = skel.get_bone_global_rest(hi)
+	var centre: Vector3 = head + up * unit * 0.55
+	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, centre)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.09, 0.06, 0.04)
+	mat.albedo_color = Color(0.10, 0.07, 0.05)
 	mat.roughness = 0.95
 	var sm := SphereMesh.new()
-	sm.radius = 0.115
-	sm.height = 0.20
+	sm.radius = unit * 0.72
+	sm.height = unit * 1.30
 	var mi := MeshInstance3D.new()
 	mi.mesh = sm
 	mi.material_override = mat
 	holder.add_child(mi)
 	var back := MeshInstance3D.new()
 	var bm := SphereMesh.new()
-	bm.radius = 0.085
-	bm.height = 0.26
+	bm.radius = unit * 0.52
+	bm.height = unit * 1.55
 	back.mesh = bm
 	back.material_override = mat
-	back.position = Vector3(0, -0.06, -0.07)
+	back.position = Vector3(0, -unit * 0.35, -unit * 0.42)
 	holder.add_child(back)
 
 func _find_skel(n: Node) -> Skeleton3D:

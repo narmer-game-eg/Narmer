@@ -1012,7 +1012,7 @@ const RIG_CAST_YAW := {
 }
 
 
-const BODY_CAST := ["lady", "guard"]
+const BODY_CAST := ["guard"]
 
 func _build_rig_cast() -> void:
 	# the plaza row is the first cast a player sees, so the five with a real model stand
