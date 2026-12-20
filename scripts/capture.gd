@@ -4067,6 +4067,24 @@ func _do_streetstill() -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/street_merged.png")
 	print("STREETSTILL draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+	# which builder draws the figures nearest the camera, and does each carry the hand parts
+	var cam2: Camera3D = get_viewport().get_camera_3d()
+	var near: Array = []
+	for n in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var chain := ""
+		var c: Node = mi
+		for d in 4:
+			if c == null:
+				break
+			chain += String(c.name) + "<"
+			c = c.get_parent()
+		near.append([cam2.global_position.distance_to(mi.global_position), chain])
+	near.sort_custom(func(a, b): return a[0] < b[0])
+	for j in mini(10, near.size()):
+		print("NEAR ", "%.1f" % near[j][0], " ", near[j][1])
 	get_tree().quit()
 
 func _do_streetwho() -> void:

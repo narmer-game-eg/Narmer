@@ -1,0 +1,118 @@
+extends Node3D
+# An NPC on the same body and rig as the player instead of a tripo LOD mesh.
+# The LOD cast meshes have flat card arms and mitt hands, and no amount of hand geometry
+# bolted on top fixes a mesh whose arm is a plane. This body already has shaped hands,
+# elbows and a shoulder, so a cast member built from it reads as a person up close.
+
+var body: Node3D
+var skel: Skeleton3D
+var anim: AnimationPlayer
+var play_clip := "Idle"
+# the cast table sets these on every holder; kept here so a body cast member accepts them
+var skin_tint := Color(1, 1, 1)
+var kilt_tint := Color(1, 1, 1)
+var head_scale := 1.0
+var hem_lift := 0.0
+
+func _ready() -> void:
+	body = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
+	body.rotation.y = PI
+	add_child(body)
+	skel = _find_skel(body)
+	if skel == null:
+		return
+	var w: Dictionary = load("res://scripts/regalia.gd").build(skel, body)
+	# the trader's tunic and the kilt: a commoner's dress, no crown, no mace
+	load("res://scripts/regalia.gd").set_disguised(w, true)
+	# the trader's tunic is cut for the player's shoulders; on a narrower body it hangs as a
+	# barrel, so it is pulled in at the waist and shortened to the hip here
+	if w.has("tunic") and w["tunic"] != null:
+		var tu: Node3D = w["tunic"]
+		tu.scale = Vector3(0.86, 0.80, 0.86)
+		tu.position.y -= 0.06
+	_add_hair()
+	_attach_ual()
+	anim = _find_anim(body)
+	if anim != null:
+		for n in anim.get_animation_list():
+			if n == "TPose" or n == "A_TPose":
+				continue
+			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		anim.play(play_clip, 0.0)
+
+func _add_hair() -> void:
+	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman
+	var idx: int = skel.find_bone("mixamorig_Head")
+	if idx < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = skel.get_bone_name(idx)
+	skel.add_child(ba)
+	var holder := Node3D.new()
+	ba.add_child(holder)
+	var rest: Transform3D = skel.get_bone_global_rest(idx)
+	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, 0.10, -0.01))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.09, 0.06, 0.04)
+	mat.roughness = 0.95
+	var sm := SphereMesh.new()
+	sm.radius = 0.115
+	sm.height = 0.20
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.material_override = mat
+	holder.add_child(mi)
+	var back := MeshInstance3D.new()
+	var bm := SphereMesh.new()
+	bm.radius = 0.085
+	bm.height = 0.26
+	back.mesh = bm
+	back.material_override = mat
+	back.position = Vector3(0, -0.06, -0.07)
+	holder.add_child(back)
+
+func _find_skel(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n as Skeleton3D
+	for c in n.get_children():
+		var r := _find_skel(c)
+		if r != null:
+			return r
+	return null
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n as AnimationPlayer
+	for c in n.get_children():
+		var r := _find_anim(c)
+		if r != null:
+			return r
+	return null
+
+func _attach_ual() -> void:
+	var ual: Node3D = load("res://assets/hero/UAL1_Standard.glb").instantiate()
+	var src := _find_anim(ual)
+	if src == null:
+		ual.free()
+		return
+	var ap := AnimationPlayer.new()
+	ap.name = "NpcAnim"
+	add_child(ap)
+	ap.root_node = ap.get_path_to(self)
+	var lib := AnimationLibrary.new()
+	for n in src.get_animation_list():
+		if n == "A_TPose":
+			continue
+		var a: Animation = src.get_animation(n).duplicate(true)
+		for i in range(a.get_track_count() - 1, -1, -1):
+			var tp := str(a.track_get_path(i))
+			if tp.ends_with(":Head") or tp.ends_with(":neck_01"):
+				a.remove_track(i)
+		lib.add_animation(n, a)
+	var alias := {"Run": "Jog_Fwd"}
+	for want in alias:
+		var src_name: String = alias[want]
+		if lib.has_animation(src_name) and not lib.has_animation(want):
+			lib.add_animation(want, lib.get_animation(src_name).duplicate(true))
+	ap.add_animation_library("", lib)
+	ual.free()

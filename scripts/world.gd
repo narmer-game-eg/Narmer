@@ -1012,6 +1012,8 @@ const RIG_CAST_YAW := {
 }
 
 
+const BODY_CAST := ["lady", "guard"]
+
 func _build_rig_cast() -> void:
 	# the plaza row is the first cast a player sees, so the five with a real model stand
 	# there on their own skeletons with an idle, facing the way the player comes in
@@ -1025,10 +1027,17 @@ func _build_rig_cast() -> void:
 			continue
 		var holder := Node3D.new()
 		holder.name = "RigCast_" + tag
-		holder.set_script(load("res://scripts/rig_walk.gd"))
+		# the two figures he meets first are built on the player's own body, because the tripo
+		# LOD meshes have card arms and mitt hands and those are what read as boxy
+		if BODY_CAST.has(tag):
+			holder.set_script(load("res://scripts/body_npc.gd"))
+		else:
+			holder.set_script(load("res://scripts/rig_walk.gd"))
 		level.add_child(holder)
-		var model: Node3D = packed.instantiate()
-		holder.add_child(model)
+		var model: Node3D = null
+		if not BODY_CAST.has(tag):
+			model = packed.instantiate()
+			holder.add_child(model)
 		var p: Vector3 = entry[1]
 		var gy := _ground_y(p.x, p.z)
 		holder.position = Vector3(p.x, gy, p.z)
@@ -1036,14 +1045,17 @@ func _build_rig_cast() -> void:
 		# row reads as people standing about rather than a line of mannequins
 		holder.rotation_degrees = Vector3(0, float(RIG_CAST_YAW.get(tag, 0.0)), 0)
 		var look: Dictionary = RIG_CAST_LOOK.get(tag, {})
-		if not look.is_empty():
+		# the look table stretches and tints the tripo meshes. a body cast member is already
+		# the right size, and stretching it stretches the garment off the body
+		if not look.is_empty() and not BODY_CAST.has(tag):
 			holder.scale = Vector3(float(look["b"]), float(look["h"]), float(look["b"]))
 			holder.skin_tint = look["skin"]
 			holder.kilt_tint = look["kilt"]
 			holder.head_scale = float(look["head"])
 			holder.hem_lift = float(look.get("lift", 0.0))
-		var box := _cast_aabb(model)
-		model.position = Vector3(0, -box.position.y, 0)
+		if model != null:
+			var box := _cast_aabb(model)
+			model.position = Vector3(0, -box.position.y, 0)
 		print("RIGCAST ", tag, " at ", p)
 
 

@@ -19,6 +19,11 @@ var tick_rate := 2
 var hem_lift := 0.0
 
 var bound := false
+# a shaped hand and an elbow joint on each arm: the tripo cast meshes have flat card arms
+# and mitt hands, which is what reads as boxy up close
+var parts_built := false
+var hand_parts: Array = []
+var elbow_parts: Array = []
 
 func _ready() -> void:
 	pass
@@ -39,7 +44,82 @@ func _bind() -> void:
 			var hi: int = sk.find_bone(n)
 			if hi >= 0:
 				hand_rest[hi] = sk.get_bone_global_pose(hi).basis.orthonormalized()
+	_build_parts()
 	bound = true
+
+func _build_parts() -> void:
+	if parts_built or sk == null:
+		return
+	parts_built = true
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.58 * skin_tint.r, 0.42 * skin_tint.g, 0.31 * skin_tint.b, 1.0)
+	skin.roughness = 0.88
+	var palm := BoxMesh.new()
+	palm.size = Vector3(0.082, 0.100, 0.040)
+	var thumb := BoxMesh.new()
+	thumb.size = Vector3(0.028, 0.058, 0.028)
+	var elbow := SphereMesh.new()
+	elbow.radius = 0.047
+	elbow.height = 0.094
+	for side in ["L", "R"]:
+		var hi: int = sk.find_bone("Hand." + side)
+		if hi < 0:
+			continue
+		var pm := MeshInstance3D.new()
+		pm.mesh = palm
+		pm.material_override = skin
+		pm.top_level = true
+		pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pm)
+		hand_parts.append([pm, "Hand." + side, "LowerArm." + side, 0.058, 0.0])
+		var tm := MeshInstance3D.new()
+		tm.mesh = thumb
+		tm.material_override = skin
+		tm.top_level = true
+		tm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(tm)
+		hand_parts.append([tm, "Hand." + side, "LowerArm." + side, 0.030, 0.042])
+		if sk.find_bone("LowerArm." + side) >= 0:
+			var em := MeshInstance3D.new()
+			em.mesh = elbow
+			em.material_override = skin
+			em.top_level = true
+			em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(em)
+			elbow_parts.append([em, "LowerArm." + side])
+
+func _place_parts() -> void:
+	# placed from the bone's global pose every frame, so the hand and the elbow follow the
+	# procedural walk without depending on which way the bone's own axes point
+	if sk == null or not parts_built:
+		return
+	for e in hand_parts:
+		var mi: MeshInstance3D = e[0]
+		var hi: int = sk.find_bone(String(e[1]))
+		var li: int = sk.find_bone(String(e[2]))
+		if hi < 0 or li < 0:
+			continue
+		var hg: Vector3 = sk.get_bone_global_pose(hi).origin
+		var lg: Vector3 = sk.get_bone_global_pose(li).origin
+		var d: Vector3 = hg - lg
+		if d.length() < 0.0001:
+			continue
+		d = d.normalized()
+		var up := Vector3(0, 1, 0)
+		if absf(d.dot(up)) > 0.97:
+			up = Vector3(0, 0, 1)
+		var bx: Vector3 = up.cross(d).normalized()
+		var bz: Vector3 = d.cross(bx).normalized()
+		var basis := Basis(bx, d, bz)
+		var side_off: float = float(e[4])
+		var pos: Vector3 = hg + d * float(e[3]) + bx * side_off
+		mi.global_transform = Transform3D(basis, pos)
+	for e2 in elbow_parts:
+		var em2: MeshInstance3D = e2[0]
+		var ei: int = sk.find_bone(String(e2[1]))
+		if ei < 0:
+			continue
+		em2.global_transform = Transform3D(Basis.IDENTITY, sk.get_bone_global_pose(ei).origin)
 
 func _tint(model: Node3D) -> void:
 	# skin tone and cloth colour are the cheapest way to stop a crowd reading as clones:
@@ -121,6 +201,7 @@ func _pose(ph: float, moving: float) -> void:
 		var cur: Transform3D = sk.get_bone_global_pose(hi)
 		sk.set_bone_global_pose(hi, Transform3D(hand_rest[hi], cur.origin))
 	sk.force_update_all_bone_transforms()
+	_place_parts()
 
 func _idle(ph: float) -> void:
 	# standing: arms down at the sides, weight shifting slowly, so a cast member never
@@ -141,6 +222,7 @@ func _idle(ph: float) -> void:
 		var cur: Transform3D = sk.get_bone_global_pose(hi)
 		sk.set_bone_global_pose(hi, Transform3D(hand_rest[hi], cur.origin))
 	sk.force_update_all_bone_transforms()
+	_place_parts()
 
 func _process(delta: float) -> void:
 	if not bound:
