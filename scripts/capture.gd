@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch4stills":
+		set_process(false)
+		_do_ch4stills()
 	elif mode == "moverwalk":
 		set_process(false)
 		_do_moverwalk()
@@ -4009,6 +4012,68 @@ func _do_ch3sneak() -> void:
 
 
 
+
+
+func _do_ch4stills() -> void:
+	# chapter 4 as he plays it: the harbour at night, the ships, the captain, the fort
+	var p = world.player
+	var h = world.hud
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 16:
+		await get_tree().process_frame
+	var ch4 = world.get_node_or_null("Chapter4")
+	if ch4 == null:
+		print("CH4STILLS no chapter4")
+		get_tree().quit()
+		return
+	ch4.hud = h
+	ch4.player = p
+	ch4.begin()
+	for k2 in 150:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_1_harbour")
+	print("CH4STILLS 1 objective=", h.objective)
+	# up to the ships, one of them alight
+	p.global_position = Vector3(196.0, ch4.QUAY_Y + 0.06, 9.0)
+	p.cam_yaw = PI * 0.5
+	if p.has_method("snap_camera"):
+		p.snap_camera()
+	for k3 in 20:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_2_ships")
+	ch4._burn(ch4.ships[1])
+	for k4 in 30:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_3_burning")
+	print("CH4STILLS 3 objective=", h.objective)
+	# the captain, and then the fort with the traitor
+	ch4.burnt = 3
+	ch4._go_captain()
+	p.global_position = Vector3(ch4.CAPTAIN.x + 2.2, ch4.QUAY_Y + 0.06, ch4.CAPTAIN.z + 1.4)
+	p.cam_yaw = atan2(ch4.CAPTAIN.x - p.global_position.x, ch4.CAPTAIN.z - p.global_position.z) + PI
+	if p.has_method("snap_camera"):
+		p.snap_camera()
+	for k5 in 24:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_4_captain")
+	print("CH4STILLS 4 objective=", h.objective)
+	ch4._to_fort()
+	for k6 in 120:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_5_fort")
+	print("CH4STILLS 5 objective=", h.objective)
+	print("CH4STILLS done")
+	get_tree().quit()
+
+func _ch4_shot(name: String) -> void:
+	if world.hud != null:
+		world.hud.fade = 0.0
+		world.hud.root.queue_redraw()
+	for k in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % name)
+	print("CH4SHOT ", name)
 
 func _do_moverwalk() -> void:
 	# each mover checked inside its own running scene rather than in a still: chapter 4 for the
