@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "moverwalk":
+		set_process(false)
+		_do_moverwalk()
 	elif mode == "movercheck":
 		set_process(false)
 		_do_movercheck()
@@ -4005,6 +4008,98 @@ func _do_ch3sneak() -> void:
 
 
 
+
+
+func _do_moverwalk() -> void:
+	# each mover checked inside its own running scene rather than in a still: chapter 4 for the
+	# ships and the flames, the street for the cast shadows
+	var p = world.player
+	var h = world.hud
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 20:
+		await get_tree().process_frame
+	var ch4 = world.get_node_or_null("Chapter4")
+	if ch4 == null:
+		print("MOVERWALK no chapter4")
+		get_tree().quit()
+		return
+	ch4.hud = h
+	ch4.player = p
+	ch4._test_start()
+	for k in 120:
+		await get_tree().process_frame
+	# ships and flames live in chapter 4's own lists
+	var samples := {}
+	var watch := []
+	for s2 in ch4.ships:
+		watch.append(["ship", s2["node"] if s2.has("node") else null])
+	for f in ch4.fires:
+		if f != null and is_instance_valid(f):
+			watch.append(["flame", f])
+	for e in watch:
+		var n: Node3D = e[1]
+		if n == null or not is_instance_valid(n):
+			continue
+		samples[n.get_instance_id()] = n.global_transform
+	for k2 in 60:
+		await get_tree().process_frame
+	var moved := {}
+	var total := {}
+	for e2 in watch:
+		var n2: Node3D = e2[1]
+		if n2 == null or not is_instance_valid(n2):
+			continue
+		var kind: String = e2[0]
+		total[kind] = int(total.get(kind, 0)) + 1
+		var t0: Transform3D = samples.get(n2.get_instance_id(), n2.global_transform)
+		if t0.origin.distance_to(n2.global_transform.origin) > 0.0005 or t0.basis != n2.global_transform.basis:
+			moved[kind] = int(moved.get(kind, 0)) + 1
+	for kind2 in total:
+		print("MOVERWALK ", kind2, " total=", total[kind2], " moved=", moved.get(kind2, 0))
+	# the street cast shadows follow whoever they are bound to: sample them moving too
+	var blobs := []
+	for n3 in world.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n3
+		var sc = mi.get_script()
+		if sc != null and String(sc.resource_path).ends_with("blob.gd") and mi.visible:
+			blobs.append(mi)
+	var b0 := {}
+	for b in blobs:
+		b0[b.get_instance_id()] = b.global_transform.origin
+		var tg0 = b.target if "target" in b else null
+		if tg0 != null and is_instance_valid(tg0):
+			b0[str(b.get_instance_id()) + "t"] = tg0.global_position
+	for k3 in 40:
+		await get_tree().process_frame
+	var bm := 0
+	var tm := 0
+	var no_target := 0
+	for b2 in blobs:
+		if b0.get(b2.get_instance_id(), b2.global_transform.origin).distance_to(b2.global_transform.origin) > 0.0005:
+			bm += 1
+		# did the figure it is bound to move? a shadow that does not move under a figure that
+		# does is a broken shadow; a shadow under a standing figure is correct
+		var tg = b2.target if "target" in b2 else null
+		if tg != null and is_instance_valid(tg):
+			var t0: Vector3 = b0.get(str(b2.get_instance_id()) + "t", tg.global_position)
+			if b0.has(str(b2.get_instance_id()) + "t") and t0.distance_to(tg.global_position) > 0.0005:
+				tm += 1
+		else:
+			no_target += 1
+	print("MOVERWALK blob_visible=", blobs.size(), " blob_moved=", bm, " target_moved=", tm, " no_target=", no_target)
+	# the follow itself: walk the player three metres and see whether his shadow comes with him
+	for b3 in blobs:
+		var tg2 = b3.target if "target" in b3 else null
+		if tg2 == p:
+			var before: Vector3 = b3.global_transform.origin
+			p.global_position += Vector3(3.0, 0.0, 0.0)
+			for k4 in 14:
+				await get_tree().process_frame
+			var after: Vector3 = b3.global_transform.origin
+			print("MOVERWALK player_blob follow=", "%.2f" % before.distance_to(after))
+			break
+	print("MOVERWALK done")
+	get_tree().quit()
 
 func _do_movercheck() -> void:
 	# every class of object the merge kept out, checked for actual motion: a prop that was
