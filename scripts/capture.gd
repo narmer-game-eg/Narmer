@@ -4041,6 +4041,28 @@ func _do_ch4stills() -> void:
 	for k3 in 20:
 		await get_tree().process_frame
 	await _ch4_shot("ch4_2_ships")
+	# what is the bright orange band at the bottom of this frame: name the nearest meshes and
+	# their albedo, so it can be fixed rather than guessed at
+	var cam3: Camera3D = get_viewport().get_camera_3d()
+	var near3: Array = []
+	for n4 in world.find_children("*", "MeshInstance3D", true, false):
+		var mi4: MeshInstance3D = n4
+		if mi4.mesh == null or not mi4.is_visible_in_tree():
+			continue
+		var mo: Material = mi4.material_override
+		var col := "none"
+		if mo is StandardMaterial3D:
+			col = (mo as StandardMaterial3D).albedo_color.to_html(false)
+		elif mi4.mesh.get_surface_count() > 0:
+			# a batched mesh carries its material on the surface, not as an override
+			var sm4: Material = mi4.mesh.surface_get_material(0)
+			if sm4 is StandardMaterial3D:
+				col = (sm4 as StandardMaterial3D).albedo_color.to_html(false) + "(surf)"
+		var aabb: AABB = mi4.global_transform * mi4.mesh.get_aabb()
+		near3.append([cam3.global_position.distance_to(aabb.get_center()), mi4.name, col, "%.1f" % maxf(aabb.size.x, aabb.size.z)])
+	near3.sort_custom(func(a, b): return a[0] < b[0])
+	for j3 in mini(8, near3.size()):
+		print("CH4NEAR ", "%.1f" % near3[j3][0], " ", near3[j3][1], " col=", near3[j3][2], " span=", near3[j3][3])
 	ch4._burn(ch4.ships[1])
 	for k4 in 30:
 		await get_tree().process_frame

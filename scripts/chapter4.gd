@@ -352,6 +352,10 @@ func _night() -> void:
 		print("NIGHT light ", c.name, " e=", (c as DirectionalLight3D).light_energy)
 	var vp_env: Environment = world.get_viewport().world_3d.environment
 	print("NIGHT live env is mine=", vp_env == env, " fog=", vp_env.fog_light_color if vp_env != null else "none")
+	# the world's ground plane is daytime sand and it covered the bottom of every frame as a
+	# flat orange card. at night it is turned down to a dark bank
+	if world.m_sand != null:
+		world.m_sand.albedo_color = Color(0.16, 0.13, 0.10)
 
 func _build() -> void:
 	# every chapter builds its scenery after the world's static batch pass has run, so
@@ -359,9 +363,27 @@ func _build() -> void:
 	# are the town's; anything added below is this chapter's and gets merged at the end
 	var pre: Array = world.level.get_children()
 	# --- the bank, the quay and the river: open water in front, the far reeds behind it
-	world._box(Vector3(HB.x, -0.5, HB.z + 20.0), Vector3(110.0, 1.0, 120.0), world.m_sand)
-	world._box(Vector3(HB.x, QUAY_Y * 0.5, HB.z), Vector3(46.0, QUAY_Y, 12.0), world.m_pave)
-	world._box(Vector3(HB.x, 0.62, HB.z + 6.05), Vector3(46.0, 0.5, 0.5), world.m_granite)
+	# the bank and the quay are lit by nothing at night, so they get their own darker copies of
+	# the sand and the paving. the daytime sand under a night light was a flat orange card
+	# across the bottom half of every frame
+	var n_sand := StandardMaterial3D.new()
+	n_sand.albedo_color = Color(0.17, 0.14, 0.10)
+	n_sand.roughness = 0.95
+	n_sand.albedo_texture = world.m_sand.albedo_texture if world.m_sand != null else null
+	n_sand.uv1_scale = world.m_sand.uv1_scale if world.m_sand != null else Vector3.ONE
+	var n_pave := StandardMaterial3D.new()
+	n_pave.albedo_color = Color(0.14, 0.13, 0.12)
+	n_pave.roughness = 0.92
+	n_pave.albedo_texture = world.m_pave.albedo_texture if world.m_pave != null else null
+	n_pave.uv1_scale = world.m_pave.uv1_scale if world.m_pave != null else Vector3.ONE
+	var n_gran := StandardMaterial3D.new()
+	n_gran.albedo_color = Color(0.16, 0.15, 0.14)
+	n_gran.roughness = 0.9
+	n_gran.albedo_texture = world.m_granite.albedo_texture if world.m_granite != null else null
+	n_gran.uv1_scale = world.m_granite.uv1_scale if world.m_granite != null else Vector3.ONE
+	world._box(Vector3(HB.x, -0.5, HB.z + 20.0), Vector3(110.0, 1.0, 120.0), n_sand)
+	world._box(Vector3(HB.x, QUAY_Y * 0.5, HB.z), Vector3(46.0, QUAY_Y, 12.0), n_pave)
+	world._box(Vector3(HB.x, 0.62, HB.z + 6.05), Vector3(46.0, 0.5, 0.5), n_gran)
 	var wmat := StandardMaterial3D.new()
 	# at grazing angle the river mirrored the sun into a hard white band, the same blowout
 	# the gold trim had. the water is matte now, and lighter than it was so that without a
