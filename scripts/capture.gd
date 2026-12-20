@@ -4061,6 +4061,25 @@ func _do_ch4stills() -> void:
 		var aabb: AABB = mi4.global_transform * mi4.mesh.get_aabb()
 		near3.append([cam3.global_position.distance_to(aabb.get_center()), mi4.name, col, "%.1f" % maxf(aabb.size.x, aabb.size.z)])
 	near3.sort_custom(func(a, b): return a[0] < b[0])
+	# the band itself: fire a ray through a pixel inside it and say what is there
+	for probe in [Vector2(640, 640), Vector2(400, 600), Vector2(900, 610)]:
+		var from: Vector3 = cam3.project_ray_origin(probe)
+		var dir: Vector3 = cam3.project_ray_normal(probe)
+		var q2 := PhysicsRayQueryParameters3D.create(from, from + dir * 60.0)
+		var hit2: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(q2)
+		if hit2.size() > 0:
+			var col2 = hit2["collider"]
+			var nm4: String = String(col2.name) if col2 != null else "?"
+			var chain2 := ""
+			var c4: Node = col2
+			for d4 in 3:
+				if c4 == null:
+					break
+				chain2 += String(c4.name) + "<"
+				c4 = c4.get_parent()
+			print("CH4RAY ", probe, " hit=", nm4, " chain=", chain2, " pos=", hit2["position"])
+		else:
+			print("CH4RAY ", probe, " no hit")
 	for j3 in mini(8, near3.size()):
 		print("CH4NEAR ", "%.1f" % near3[j3][0], " ", near3[j3][1], " col=", near3[j3][2], " span=", near3[j3][3])
 	ch4._burn(ch4.ships[1])

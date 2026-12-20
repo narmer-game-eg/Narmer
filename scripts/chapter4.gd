@@ -468,10 +468,10 @@ func _ship(sx: float, sz: float, i: int) -> void:
 	g.name = "Ship%d" % i
 	world.level.add_child(g)
 	var hull := StandardMaterial3D.new()
-	hull.albedo_color = Color(0.24, 0.17, 0.11)
+	hull.albedo_color = Color(0.10, 0.075, 0.05)
 	hull.roughness = 0.82
 	var deck := StandardMaterial3D.new()
-	deck.albedo_color = Color(0.42, 0.32, 0.20)
+	deck.albedo_color = Color(0.15, 0.115, 0.08)
 	deck.roughness = 0.9
 	# the hull: nine slices along the length, narrow at bow and stern, ends lifted like a
 	# river boat, so the silhouette curves instead of sitting as one slab
@@ -495,7 +495,7 @@ func _ship(sx: float, sz: float, i: int) -> void:
 	world._cyl(Vector3(sx, 5.2, sz - 0.2), 0.13, 7.6, world.m_dark, false, g)
 	world._box(Vector3(sx, 8.6, sz - 0.2), Vector3(5.4, 0.13, 0.13), world.m_dark, false, g)
 	var sail := StandardMaterial3D.new()
-	sail.albedo_color = Color(0.55, 0.50, 0.40)
+	sail.albedo_color = Color(0.20, 0.18, 0.15)
 	sail.roughness = 0.95
 	sail.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var sail_mesh := MeshInstance3D.new()
