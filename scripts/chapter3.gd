@@ -323,6 +323,9 @@ func _build_temple() -> void:
 	bronze.metallic = 0.75
 	bronze.roughness = 0.45
 	var sand: StandardMaterial3D = world._std_mat(world._tex("coast_sand_01_diff"), world._tex("coast_sand_01_nor_gl"), world._tex("coast_sand_01_rough"), 0.22, Color(0.88, 0.79, 0.66))
+	# the temple's dressed stone. world.m_floor is a green serpentine: it belongs in the palace,
+	# and against mudbrick it read as a mistake on the door jambs, the plinths and the altar
+	var stone: StandardMaterial3D = world._std_mat(world._tex("coast_sand_01_diff"), world._tex("coast_sand_01_nor_gl"), world._tex("coast_sand_01_rough"), 0.50, Color(0.82, 0.72, 0.57))
 	# the court's own paving: the street's stone takes a blue sheen off the sky probe and reads
 	# as wet slate under a noon sun in a sand court, so the court floor is matte and warmer
 	var court_pave: StandardMaterial3D = world._std_mat(world._tex("stone_tiles_diff"), world._tex("stone_tiles_nor_gl"), world._tex("stone_tiles_rough"), 0.34, Color(1.0, 0.86, 0.70))
@@ -354,9 +357,9 @@ func _build_temple() -> void:
 	# the shrine door in the north wall
 	# a door, not a hole: jambs and a lintel standing proud, the leaf set back inside the wall,
 	# plank grooves across it and a ring handle
-	world._box(Vector3(-1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), world.m_floor)
-	world._box(Vector3(1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), world.m_floor)
-	world._box(Vector3(0, gy + 4.20, -91.6), Vector3(4.35, 0.45, 0.55), world.m_floor, false)
+	world._box(Vector3(-1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), stone)
+	world._box(Vector3(1.95, gy + 2.05, -91.6), Vector3(0.45, 4.3, 0.55), stone)
+	world._box(Vector3(0, gy + 4.20, -91.6), Vector3(4.35, 0.45, 0.55), stone, false)
 	world._box(Vector3(0, gy + 4.44, -91.55), Vector3(4.5, 0.12, 0.62), world.m_gold, false)
 	var leaf := StandardMaterial3D.new()
 	leaf.albedo_color = Color(0.30, 0.19, 0.11)
@@ -372,15 +375,15 @@ func _build_temple() -> void:
 			var z: float = -76.0 - float(i) * 4.0
 			world._cyl(Vector3(sx, gy + 2.6, z), 0.52, 5.2, world.m_wall)
 			world._cyl(Vector3(sx, gy + 5.1, z), 0.78, 0.45, world.m_gold, false)
-			world._box(Vector3(sx, gy + 0.18, z), Vector3(1.5, 0.36, 1.5), world.m_floor, false)
+			world._box(Vector3(sx, gy + 0.18, z), Vector3(1.5, 0.36, 1.5), stone, false)
 	# altar: two steps and a slab
-	world._box(Vector3(0, gy + 0.20, -87.0), Vector3(4.4, 0.40, 3.2), world.m_floor, true)
-	world._box(Vector3(0, gy + 0.55, -87.0), Vector3(3.2, 0.30, 2.3), world.m_floor, true)
+	world._box(Vector3(0, gy + 0.20, -87.0), Vector3(4.4, 0.40, 3.2), stone, true)
+	world._box(Vector3(0, gy + 0.55, -87.0), Vector3(3.2, 0.30, 2.3), stone, true)
 	# the altar itself: a stone block with a projecting cornice, four horns at the corners, a
 	# gold band under the cornice and offerings left on the top. It used to be one gold slab,
 	# which at the distance the player sees it read as a crate
-	world._box(Vector3(0, gy + 0.95, -87.0), Vector3(2.10, 0.52, 1.45), world.m_floor, false)
-	world._box(Vector3(0, gy + 1.24, -87.0), Vector3(2.46, 0.10, 1.76), world.m_floor, false)
+	world._box(Vector3(0, gy + 0.95, -87.0), Vector3(2.10, 0.52, 1.45), stone, false)
+	world._box(Vector3(0, gy + 1.24, -87.0), Vector3(2.46, 0.10, 1.76), stone, false)
 	world._box(Vector3(0, gy + 1.17, -87.0), Vector3(2.20, 0.05, 1.55), gold, false)
 	# horns: the four raised corners an offering altar has, so the silhouette is not a box
 	for hx in [-1.06, 1.06]:
@@ -392,11 +395,11 @@ func _build_temple() -> void:
 	world._cyl(Vector3(-0.20, gy + 1.44, -87.34), 0.12, 0.28, world.m_wall, false)
 	world._cyl(Vector3(0.62, gy + 1.34, -87.02), 0.24, 0.09, gold, false)
 	for i in 3:
-		world._cyl(Vector3(0.34, gy + 1.33, -86.78 + float(i) * 0.12), 0.14, 0.05, world.m_floor, false)
+		world._cyl(Vector3(0.34, gy + 1.33, -86.78 + float(i) * 0.12), 0.14, 0.05, stone, false)
 	# a recessed panel on the face and grooves down the step faces, so the altar has edges
 	world._box(Vector3(0, gy + 0.95, -86.26), Vector3(1.40, 0.30, 0.04), world.m_dark, false)
 	for gx in [-0.56, 0.0, 0.56]:
-		world._box(Vector3(gx, gy + 0.95, -86.24), Vector3(0.05, 0.34, 0.03), world.m_floor, false)
+		world._box(Vector3(gx, gy + 0.95, -86.24), Vector3(0.05, 0.34, 0.03), stone, false)
 	for i in 5:
 		world._box(Vector3(-1.6 + float(i) * 0.8, gy + 0.40, -85.38), Vector3(0.05, 0.34, 0.03), world.m_dark, false)
 	# the processional strip down the middle, so the court has an axis and not just floor
@@ -404,9 +407,9 @@ func _build_temple() -> void:
 	# offering stands: a plinth, a lipped top and a recessed panel, so nothing is a bare box
 	for sx in [-8.7, 8.7]:
 		for z in [-78.0, -86.0]:
-			world._box(Vector3(sx, gy + 0.09, z), Vector3(1.5, 0.18, 1.2), world.m_floor)
+			world._box(Vector3(sx, gy + 0.09, z), Vector3(1.5, 0.18, 1.2), stone)
 			world._box(Vector3(sx, gy + 0.52, z), Vector3(1.24, 0.72, 0.94), world.m_wall)
-			world._box(Vector3(sx, gy + 0.90, z), Vector3(1.38, 0.10, 1.08), world.m_floor, false)
+			world._box(Vector3(sx, gy + 0.90, z), Vector3(1.38, 0.10, 1.08), stone, false)
 			world._box(Vector3(sx, gy + 0.955, z), Vector3(1.30, 0.05, 1.00), gold, false)
 			world._box(Vector3(sx, gy + 0.52, z + 0.48), Vector3(0.92, 0.42, 0.03), world.m_dark, false)
 	# storage jars against the walls
