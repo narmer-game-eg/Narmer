@@ -307,7 +307,7 @@ func _night() -> void:
 	sky_mat.sky_horizon_color = Color(0.07, 0.10, 0.19)
 	sky_mat.ground_bottom_color = Color(0.01, 0.01, 0.02)
 	sky_mat.ground_horizon_color = Color(0.05, 0.06, 0.11)
-	sky_mat.sky_energy_multiplier = 0.35
+	sky_mat.sky_energy_multiplier = 0.55
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
@@ -315,13 +315,14 @@ func _night() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 1.0
+	env.ambient_light_color = Color(0.30, 0.38, 0.55)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.12
 	env.tonemap_white = 1.10
 	env.glow_enabled = false
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.06, 0.09, 0.17)
-	env.fog_density = 0.020
+	env.fog_density = 0.009
 	env.fog_aerial_perspective = 0.4
 	var we: WorldEnvironment = null
 	var found := world.find_children("*", "WorldEnvironment", true, false)
@@ -343,7 +344,7 @@ func _night() -> void:
 	for c in dls:
 		var dl := c as DirectionalLight3D
 		if dl.name == "Sun":
-			dl.light_energy = 1.45
+			dl.light_energy = 2.30
 			dl.light_color = Color(0.52, 0.62, 1.0)
 		else:
 			dl.light_energy = 0.10
@@ -529,25 +530,47 @@ func _brazier(p: Vector3) -> void:
 	fires.append(flame)
 
 func _flame(p: Vector3, sc: float) -> Node3D:
+	# the same shaped fire the temple braziers use: a thin tapered flame with a brighter core
+	# inside it. three stacked spheres read as a yellow blob, which is what these were
 	var n := Node3D.new()
 	world.level.add_child(n)
 	n.position = p
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = Color(1.0, 0.55, 0.16)
-	fm.emission_enabled = true
-	fm.emission = Color(1.0, 0.50, 0.12)
-	fm.emission_energy_multiplier = 1.6
-	for k in 3:
-		var q := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = (0.22 - float(k) * 0.05) * sc
-		sm.height = sm.radius * 2.2
-		q.mesh = sm
-		q.name = "FlameMesh"
-		q.material_override = fm
-		q.position = Vector3(0, float(k) * 0.20 * sc, 0)
-		n.add_child(q)
+	var outer := StandardMaterial3D.new()
+	outer.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	outer.albedo_color = Color(1.0, 0.52, 0.14)
+	outer.emission_enabled = true
+	outer.emission = Color(1.0, 0.48, 0.10)
+	outer.emission_energy_multiplier = 2.6
+	outer.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var core := StandardMaterial3D.new()
+	core.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core.albedo_color = Color(1.0, 0.86, 0.55)
+	core.emission_enabled = true
+	core.emission = Color(1.0, 0.80, 0.45)
+	core.emission_energy_multiplier = 3.4
+	core.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var om := CylinderMesh.new()
+	om.top_radius = 0.0
+	om.bottom_radius = 0.085 * sc
+	om.height = 0.46 * sc
+	om.radial_segments = 12
+	var mi := MeshInstance3D.new()
+	mi.mesh = om
+	mi.material_override = outer
+	mi.position = Vector3(0, 0.23 * sc, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = 0.040 * sc
+	cm.height = 0.28 * sc
+	cm.radial_segments = 10
+	var ci := MeshInstance3D.new()
+	ci.mesh = cm
+	ci.material_override = core
+	ci.position = Vector3(0, 0.14 * sc, 0)
+	ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(ci)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.62, 0.26)
 	li.light_energy = 2.2 * sc

@@ -157,6 +157,9 @@ func _ready() -> void:
 	elif mode == "ch2film":
 		# runs in _process like playfilm: the camp is built by chapter2's _ready
 		pass
+	elif mode == "ch4captain":
+		set_process(false)
+		_do_ch4captain()
 	elif mode == "ch4stills":
 		set_process(false)
 		_do_ch4stills()
@@ -4013,6 +4016,38 @@ func _do_ch3sneak() -> void:
 
 
 
+
+
+func _do_ch4captain() -> void:
+	# the interrogation as the game frames it, not as a camera I place by hand: the question is
+	# whether the chapter's own cinematic camera sits behind a pillar
+	var p = world.player
+	var h = world.hud
+	load("res://scripts/quality.gd").apply(world, 0)
+	for k in 16:
+		await get_tree().process_frame
+	var ch4 = world.get_node_or_null("Chapter4")
+	if ch4 == null:
+		print("CH4CAP no chapter4")
+		get_tree().quit()
+		return
+	ch4.hud = h
+	ch4.player = p
+	ch4.begin()
+	for k2 in 60:
+		await get_tree().process_frame
+	ch4.burnt = 3
+	ch4._go_captain()
+	ch4._talk_captain()
+	for k3 in 46:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_captain_cam")
+	print("CH4CAP shot, cinematic=", h.cinematic)
+	for k4 in 26:
+		await get_tree().process_frame
+	await _ch4_shot("ch4_captain_cam2")
+	print("CH4CAP done")
+	get_tree().quit()
 
 func _do_ch4stills() -> void:
 	# chapter 4 as he plays it: the harbour at night, the ships, the captain, the fort
