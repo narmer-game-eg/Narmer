@@ -4302,6 +4302,25 @@ func _do_streetstill() -> void:
 	p.snap_camera()
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/street_merged.png")
+	# which builder drew the cast, and is the body cast actually animating
+	for hh in world.find_children("RigCast_*", "Node3D", true, false):
+		var sc5 = hh.get_script()
+		var nm5 := String(sc5.resource_path).get_file() if sc5 != null else "-"
+		var ap5: AnimationPlayer = null
+		var sk5: Skeleton3D = null
+		for c5 in hh.find_children("*", "AnimationPlayer", true, false):
+			ap5 = c5
+		for c6 in hh.find_children("*", "Skeleton3D", true, false):
+			sk5 = c6
+		var bones5 := []
+		if sk5 != null:
+			for i5 in mini(5, sk5.get_bone_count()):
+				bones5.append(sk5.get_bone_name(i5))
+		print("CASTDBG ", hh.name, " script=", nm5,
+			" anim=", (ap5.current_animation if ap5 != null else "none"),
+			" anims=", (ap5.get_animation_list().size() if ap5 != null else -1),
+			" root=", (String(ap5.root_node) if ap5 != null else "-"),
+			" bones=", bones5)
 	print("STREETSTILL draw_calls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		" primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
 	# which builder draws the figures nearest the camera, and does each carry the hand parts

@@ -7,6 +7,7 @@ extends Node3D
 var body: Node3D
 var skel: Skeleton3D
 var anim: AnimationPlayer
+var _ap: AnimationPlayer
 var play_clip := "Idle"
 # the cast table sets these on every holder; kept here so a body cast member accepts them
 var skin_tint := Color(1, 1, 1)
@@ -32,13 +33,22 @@ func _ready() -> void:
 		tu.position.y -= 0.06
 	_add_hair()
 	_attach_ual()
-	anim = _find_anim(body)
+	anim = _ap if _ap != null else _find_anim(body)
 	if anim != null:
 		for n in anim.get_animation_list():
 			if n == "TPose" or n == "A_TPose":
 				continue
 			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
-		anim.play(play_clip, 0.0)
+		# the player is created and added on the same frame, so the play has to wait for the
+		# node to be inside the tree or it silently does nothing and the body stands in a T-pose
+		anim.play.call_deferred(play_clip, 0.0)
+		_check.call_deferred()
+
+func _check() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("BODYNPC play=", play_clip, " current=", (anim.current_animation if anim != null else "none"),
+		" has=", (anim.has_animation(play_clip) if anim != null else false))
 
 func _add_hair() -> void:
 	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.
@@ -111,7 +121,10 @@ func _attach_ual() -> void:
 	var ap := AnimationPlayer.new()
 	ap.name = "NpcAnim"
 	add_child(ap)
-	ap.root_node = ap.get_path_to(self)
+	# the clips address "Skeleton3D:bone" relative to the model root, so the player has to be
+	# the body node, not this holder. pointed at the holder nothing bound and every body cast
+	# member stood in a T-pose
+	ap.root_node = ap.get_path_to(body)
 	var lib := AnimationLibrary.new()
 	for n in src.get_animation_list():
 		if n == "A_TPose":
@@ -128,4 +141,5 @@ func _attach_ual() -> void:
 		if lib.has_animation(src_name) and not lib.has_animation(want):
 			lib.add_animation(want, lib.get_animation(src_name).duplicate(true))
 	ap.add_animation_library("", lib)
+	_ap = ap
 	ual.free()
