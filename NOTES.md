@@ -151,3 +151,7 @@ Materials: courtyard floor is now stone_tiles paving, walls clay_block_wall, plu
   running scene, and compare mesh.skin bind poses.
 - Capture: CAPTURE=views renders views_front/back/side/legs/away to /downloads/shots.
   Rendering needs xvfb-run; full run takes about 60-90 s at 800x450.
+
+Stills from the built game (not the editor), which is what the parent judges on:
+  ./Godot_v4.3-stable_linux.x86_64 --headless --path /downloads/narmer --export-pack "Windows Desktop" /downloads/narmer/build/Narmer.pck
+  xvfb-run -a -s "-screen 0 1280x720x24" env LIBGL_ALWAYS_SOFTWARE=1 CAPTURE=<mode> ./Godot_v4.3-stable_linux.x86_64 --main-pack /downloads/narmer/build/Narmer.pck --rendering-driver opengl3 --resolution 1280x720
