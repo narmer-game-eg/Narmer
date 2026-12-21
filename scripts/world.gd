@@ -1563,6 +1563,35 @@ func _build_street() -> void:
 		_box(Vector3(sx * 6.5, 4.4, -70.3), Vector3(3.4, 8.8, 3.2), m_wall)
 		_box(Vector3(sx * 6.5, 8.95, -70.3), Vector3(3.8, 0.45, 3.6), m_wall, false)
 		_box(Vector3(sx * 6.5, 8.2, -69.1), Vector3(1.1, 1.2, 0.3), m_gold, false)
+	# a doorway cut into one flat slab is what makes a gate read as unfinished: the opening
+	# gets its own architecture, a stone jamb standing proud each side, a lintel course over
+	# the head, a sill at the threshold, and a darker reveal inside so the wall's thickness
+	# is visible from the street instead of a rectangle of shadow
+	# dressed sandstone, not the temple's green stone: a gatehouse jamb in a colour from another
+	# building reads as a mistake, and the wall it sits in is mudbrick
+	var jamb := _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.55, Color(0.74, 0.63, 0.48))
+	# GATE_OLD=1 renders the gatehouse without this pass, so the before and after come from
+	# the same camera on the same build instead of two builds apart
+	if OS.get_environment("GATE_OLD") != "":
+		map_rects.append(Rect2(-8.2, -72.2, 16.4, 2.4))
+		return
+	for sx in [-1.0, 1.0]:
+		_box(Vector3(sx * 2.86, 2.20, -70.9), Vector3(0.62, 4.40, 2.50), jamb)
+		_box(Vector3(sx * 2.86, 4.58, -70.9), Vector3(0.74, 0.32, 2.62), jamb, false)
+		# the passage walls get a dressed face too, so walking through the gate is not walking
+		# between two flat brown planes
+		_box(Vector3(sx * 2.60, 2.20, -71.0), Vector3(0.06, 4.40, 2.00), jamb, false)
+	_box(Vector3(0, 4.62, -70.9), Vector3(6.40, 0.44, 2.62), jamb, false)
+	_box(Vector3(0, 0.11, -70.9), Vector3(5.30, 0.22, 2.62), jamb, false)
+	# and the wall faces get courses, so the gatehouse is built masonry and not an extruded box
+	# a course is a recess in the same masonry, not a black slot
+	var course := _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.55, Color(0.56, 0.47, 0.36))
+	for sx in [-5.2, 5.2]:
+		for i in 4:
+			_box(Vector3(sx, 1.20 + float(i) * 1.55, -69.88), Vector3(5.10, 0.07, 0.06), course, false)
+	for sx in [-6.5, 6.5]:
+		for i in 5:
+			_box(Vector3(sx, 1.10 + float(i) * 1.55, -68.68), Vector3(3.30, 0.07, 0.06), course, false)
 	map_rects.append(Rect2(-8.2, -72.2, 16.4, 2.4))
 	_palm(Vector3(-8.4, 0, -24.5))
 	_palm(Vector3(8.4, 0, -33.5))

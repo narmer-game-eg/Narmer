@@ -79,6 +79,9 @@ func _ready() -> void:
 	elif mode == "vendor":
 		set_process(false)
 		_do_vendor()
+	elif mode == "gateview":
+		set_process(false)
+		_do_gateview()
 	elif mode == "rowtint":
 		set_process(false)
 		_do_rowtint()
@@ -4533,3 +4536,30 @@ func _do_rowtint() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/row_tint_row.png")
 	print("ROWTINT shot")
+
+
+func _do_gateview() -> void:
+	# the gatehouse seen from the street, which is where a doorway cut into a slab shows
+	for k in 30:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 55.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(1.6, 1.70, -56.5)
+	cam.look_at(Vector3(0.0, 3.20, -71.0), Vector3.UP)
+	for k in 16:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var nm := "gate_street_old" if OS.get_environment("GATE_OLD") != "" else "gate_street_new"
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/%s.png" % nm)
+	print("GATEVIEW ", nm)
