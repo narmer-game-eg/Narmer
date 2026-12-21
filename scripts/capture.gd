@@ -79,6 +79,9 @@ func _ready() -> void:
 	elif mode == "vendor":
 		set_process(false)
 		_do_vendor()
+	elif mode == "rowtint":
+		set_process(false)
+		_do_rowtint()
 	elif mode == "cast":
 		set_process(false)
 		_do_cast()
@@ -4502,3 +4505,31 @@ func _do_ch3alert() -> void:
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch3_alert.png")
 	print("CH3ALERT suspicion=", p.suspicion, " hud=", h.disguise, " caught=", ch3.temple_caught)
 	get_tree().quit()
+
+
+func _do_rowtint() -> void:
+	# the whole plaza row in one frame: the four figures built on the player's body stand at
+	# x -3.75..3.75 on z 9.6, so the camera has to be both far enough back and wide enough
+	# to hold them all, which the judgement framing is not
+	for k in 30:
+		await get_tree().process_frame
+	if world.player != null:
+		world.player.visible = false
+	for e in world.npcs:
+		var nn = e.get("node")
+		if nn != null and is_instance_valid(nn):
+			nn.visible = false
+	if world.hud != null:
+		world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 52.0
+	cam.near = 0.05
+	world.add_child(cam)
+	cam.current = true
+	cam.global_position = Vector3(0.0, 1.55, 19.2)
+	cam.look_at(Vector3(0.0, 1.00, 9.6), Vector3.UP)
+	for k in 16:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/row_tint_row.png")
+	print("ROWTINT shot")

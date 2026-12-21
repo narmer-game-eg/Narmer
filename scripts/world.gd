@@ -1015,9 +1015,9 @@ const RIG_CAST_YAW := {
 const BODY_CAST := ["guard", "official", "servant", "citizen"]
 # beige, copper, dark green, one muted blue: the palette he likes, and no two the same
 const BODY_COLOUR := {
-	"guard": Color(1.0, 0.72, 0.50),
-	"official": Color(0.56, 0.72, 0.56),
-	"servant": Color(1.0, 0.90, 0.74),
+	"guard": Color(0.92, 0.60, 0.40),
+	"official": Color(0.42, 0.60, 0.44),
+	"servant": Color(0.90, 0.78, 0.58),
 	"citizen": Color(0.64, 0.74, 0.96),
 }
 # tunic length and kilt length differ per figure, so the row is not four copies
