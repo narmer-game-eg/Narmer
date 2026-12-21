@@ -81,3 +81,16 @@ say so plainly instead of shipping a different-looking character.
   gl_compatibility for mobile (commit 3b5f075, before test-2), and the APK sets
   extractNativeLibs=true with compressed libs, so neither the Vulkan path nor 16 KB page
   alignment can be what killed test-2 at the splash.
+
+## Chapter 5 - the ground truth from the PDF (read at high zoom, 22 Dec)
+- Title: "الفصل الخامس: سيدة المستنقعات (الأدوات والخرائط)" - the LADY, not the lord. The
+  old placeholder in chapter4.gd said سيد and is fixed.
+- The scene: a village in the deep Delta, marsh water and reeds, بيت-حت's people under a
+  crushing levy by the king's soldiers. نعرم breaks the levy, she gives him an old leather
+  map, a quiver of arrows and smoke bombs, and sends him to the temple of the Delta where the
+  priest (خوفو-نخت) raises money for the war the next day.
+- بيت-حت is a woman and she is the one who speaks: chapter 5 is the chapter that needs the
+  rigged female mesh, which has not been sent yet. Do not patch a male body into her.
+- The arrows and smoke bombs are the tools chapter 6 uses, so they should be handed over as
+  usable items, not props.
+- scripts/chapter5.gd holds the verbatim text and the line table. Not wired into world.gd yet.
