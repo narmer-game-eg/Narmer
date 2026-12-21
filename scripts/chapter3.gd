@@ -301,6 +301,17 @@ func _end() -> void:
 
 func _build_temple() -> void:
 	var gy := 0.10
+	# the court is walled on three sides and sits in shadow most of the day, so the shade is
+	# lit by the blue sky and the paving reads as cold grey patches instead of sandstone. a
+	# warm fill high over the court gives that shade some bounce. energy is set by measurement:
+	# 2.4 did nothing, and a test light at 20 proved the floor does take light
+	var court_fill := OmniLight3D.new()
+	court_fill.position = Vector3(0, 4.6, -81.0)
+	court_fill.light_color = Color(1.0, 0.86, 0.70)
+	court_fill.light_energy = 7.0
+	court_fill.omni_range = 30.0
+	court_fill.shadow_enabled = false
+	world.level.add_child(court_fill)
 	# the temple's own gold: m_gold is deliberately dull so the processional way does not mirror
 	# the sun, but a raised slab at arm's length needs to read as metal
 	var gold := StandardMaterial3D.new()
