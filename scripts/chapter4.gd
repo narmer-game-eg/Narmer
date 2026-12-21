@@ -529,7 +529,7 @@ func _brazier(p: Vector3) -> void:
 	var flame := _flame(Vector3(p.x, p.y + 1.05, p.z), 0.9)
 	fires.append(flame)
 
-func _flame(p: Vector3, sc: float) -> Node3D:
+func _flame(p: Vector3, sc: float, lit: bool = true) -> Node3D:
 	# the same shaped fire the temple braziers use: a thin tapered flame with a brighter core
 	# inside it. three stacked spheres read as a yellow blob, which is what these were
 	var n := Node3D.new()
@@ -571,6 +571,8 @@ func _flame(p: Vector3, sc: float) -> Node3D:
 	ci.position = Vector3(0, 0.14 * sc, 0)
 	ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(ci)
+	if not lit:
+		return n
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.62, 0.26)
 	# a big flame with an uncapped light blows the sail and the deck out to orange: nine flames
@@ -693,10 +695,13 @@ func _burn(s: Dictionary) -> void:
 	# four small ones, so a ship reads as alight from the quay
 	# the fire has to sit on the hull, not around it: spread wider than the beam and the
 	# flames stand in the water and read as candles floating past the ship
-	for i in 7:
-		var fx: float = sx + randf_range(-1.9, 1.9)
-		var fz: float = sz + randf_range(-3.2, 3.2)
-		fires.append(_flame(Vector3(fx, 1.5 + randf_range(0.0, 0.7), fz), 1.2 + randf_range(0.0, 1.0)))
+	# a fire bed, not four points: eleven flames in two rows down the deck, and only the
+	# middle three carry a light, because nine lights turned the sail into a lamp
+	for i in 11:
+		var row: int = i % 2
+		var fx: float = sx + (-1.25 if row == 0 else 1.25) + randf_range(-0.45, 0.45)
+		var fz: float = sz + (-3.1 + 0.62 * float(i / 2)) + randf_range(-0.3, 0.3)
+		fires.append(_flame(Vector3(fx, 1.45 + randf_range(0.0, 0.55), fz), 1.15 + randf_range(0.0, 0.85), i % 4 == 0))
 	# the rigging catches: two small flames at the mast, not a bonfire at the sail
 	fires.append(_flame(Vector3(sx, 4.4, sz - 0.4), 1.5))
 	fires.append(_flame(Vector3(sx + 0.4, 5.6, sz - 0.2), 1.1))
@@ -932,8 +937,8 @@ func _puff_tex() -> Texture2D:
 
 func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 26
-	p.lifetime = 5.0
+	p.amount = 44
+	p.lifetime = 6.5
 	p.preprocess = 2.5
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = size * 0.55
@@ -946,8 +951,8 @@ func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
 	p.damping_max = 0.22
 	p.angle_min = -180.0
 	p.angle_max = 180.0
-	p.scale_amount_min = size * 0.85
-	p.scale_amount_max = size * 1.7
+	p.scale_amount_min = size * 1.1
+	p.scale_amount_max = size * 2.3
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 1.0)
 	var m := StandardMaterial3D.new()
