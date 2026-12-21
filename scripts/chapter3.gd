@@ -312,14 +312,22 @@ func _build_temple() -> void:
 	bronze.metallic = 0.75
 	bronze.roughness = 0.45
 	var sand: StandardMaterial3D = world._std_mat(world._tex("coast_sand_01_diff"), world._tex("coast_sand_01_nor_gl"), world._tex("coast_sand_01_rough"), 0.22, Color(0.88, 0.79, 0.66))
-	# the cracked-stone tiling repeats visibly at this size, so drifts of sand break it up
+	# the court's own paving: the street's stone takes a blue sheen off the sky probe and reads
+	# as wet slate under a noon sun in a sand court, so the court floor is matte and warmer
+	var court_pave: StandardMaterial3D = world._std_mat(world._tex("stone_tiles_diff"), world._tex("stone_tiles_nor_gl"), world._tex("stone_tiles_rough"), 0.34, Color(1.0, 0.86, 0.70))
+	court_pave.roughness = 0.94
+	# the cracked-stone tiling repeats visibly at this size, so drifts of sand break it up.
+	# as flat boxes they read as misplaced tiles; as low irregular discs they read as drift
 	for i in 7:
 		var dx: float = -7.6 + float(i) * 2.5
 		var dz: float = -74.5 - float((i * 5) % 9) * 1.8
-		world._box(Vector3(dx, gy + 0.075, dz), Vector3(3.4, 0.05, 2.6), sand, false)
+		var d: MeshInstance3D = world._cyl(Vector3(dx, gy + 0.045, dz), 1.15 + float(i % 3) * 0.35, 0.05, sand, false)
+		d.scale = Vector3(1.0, 1.0, 0.68 + float(i % 2) * 0.25)
+		d.rotation.y = float(i) * 0.9
 	for i in 4:
-		world._box(Vector3(-2.0 + float(i) * 1.4, gy + 0.078, -85.0 - float(i) * 1.3), Vector3(2.6, 0.05, 2.2), sand, false)
-	world._box(Vector3(0, gy + 0.02, -82.0), Vector3(22.0, 0.12, 20.0), world.m_pave, false)
+		var d2: MeshInstance3D = world._cyl(Vector3(-2.0 + float(i) * 1.4, gy + 0.048, -85.0 - float(i) * 1.3), 0.95 + float(i % 2) * 0.3, 0.05, sand, false)
+		d2.rotation.y = float(i) * 1.3
+	world._box(Vector3(0, gy + 0.02, -82.0), Vector3(22.0, 0.12, 20.0), court_pave, false)
 	var fb := StaticBody3D.new()
 	var fc := CollisionShape3D.new()
 	var fs := BoxShape3D.new()
