@@ -14,6 +14,7 @@ var skin_tint := Color(1, 1, 1)
 var kilt_tint := Color(1, 1, 1)
 var head_scale := 1.0
 var hem_lift := 0.0
+var hem := 0.80
 
 func _ready() -> void:
 	body = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
@@ -29,8 +30,9 @@ func _ready() -> void:
 	# barrel, so it is pulled in at the waist and shortened to the hip here
 	if w.has("tunic") and w["tunic"] != null:
 		var tu: Node3D = w["tunic"]
-		tu.scale = Vector3(0.86, 0.80, 0.86)
+		tu.scale = Vector3(0.86, hem, 0.86)
 		tu.position.y -= 0.06
+	_tint_cloth(w)
 	_add_hair()
 	_attach_ual()
 	anim = _ap if _ap != null else _find_anim(body)
@@ -49,6 +51,32 @@ func _check() -> void:
 	await get_tree().process_frame
 	print("BODYNPC play=", play_clip, " current=", (anim.current_animation if anim != null else "none"),
 		" has=", (anim.has_animation(play_clip) if anim != null else false))
+
+func _tint_cloth(w: Dictionary) -> void:
+	# four figures in the same white wrap read as a uniform. each one takes its garment colour
+	# from the cast table, so the row is four people in different linen
+	if kilt_tint == Color(1, 1, 1):
+		return
+	for key in ["kilt", "tunic"]:
+		if not w.has(key) or w[key] == null:
+			continue
+		var node: Node3D = w[key]
+		for mi in node.find_children("*", "MeshInstance3D", true, false):
+			var m2: MeshInstance3D = mi
+			var base2: StandardMaterial3D = null
+			if m2.material_override is StandardMaterial3D:
+				base2 = m2.material_override as StandardMaterial3D
+			elif m2.mesh != null and m2.mesh.get_surface_count() > 0:
+				# the wardrobe builds its meshes with the material on the surface, not as an
+				# override, which is why the first tint pass changed nothing
+				var sm3: Material = m2.mesh.surface_get_material(0)
+				if sm3 is StandardMaterial3D:
+					base2 = sm3 as StandardMaterial3D
+			if base2 == null:
+				continue
+			var d2: StandardMaterial3D = base2.duplicate()
+			d2.albedo_color = Color(d2.albedo_color.r * kilt_tint.r, d2.albedo_color.g * kilt_tint.g, d2.albedo_color.b * kilt_tint.b, d2.albedo_color.a)
+			m2.material_override = d2
 
 func _add_hair() -> void:
 	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.

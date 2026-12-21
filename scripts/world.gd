@@ -1013,6 +1013,13 @@ const RIG_CAST_YAW := {
 
 
 const BODY_CAST := ["guard", "official", "servant", "citizen"]
+const BODY_COLOUR := {
+	"guard": Color(1.0, 0.80, 0.58),
+	"official": Color(0.60, 0.78, 0.62),
+	"servant": Color(1.0, 0.94, 0.84),
+	"citizen": Color(0.70, 0.78, 1.0),
+}
+const BODY_HEM := {"guard": 0.86, "official": 0.94, "servant": 0.74, "citizen": 0.80}
 
 func _build_rig_cast() -> void:
 	# the plaza row is the first cast a player sees, so the five with a real model stand
@@ -1047,6 +1054,12 @@ func _build_rig_cast() -> void:
 		var look: Dictionary = RIG_CAST_LOOK.get(tag, {})
 		# the look table stretches and tints the tripo meshes. a body cast member is already
 		# the right size, and stretching it stretches the garment off the body
+		# a body cast member takes the colour of its garment from the same table, but not the
+		# stretch: the body is already the right size
+		if BODY_CAST.has(tag):
+			# each figure its own linen: beige, copper, dark green, muted blue, and its own hem
+			holder.kilt_tint = BODY_COLOUR.get(tag, Color(1, 1, 1))
+			holder.hem = float(BODY_HEM.get(tag, 0.80))
 		if not look.is_empty() and not BODY_CAST.has(tag):
 			holder.scale = Vector3(float(look["b"]), float(look["h"]), float(look["b"]))
 			holder.skin_tint = look["skin"]
