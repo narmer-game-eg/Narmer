@@ -691,13 +691,19 @@ func _burn(s: Dictionary) -> void:
 	_play("res://assets/audio/permit.wav", -4.0)
 	# fire takes the deck end to end and climbs the mast: nine flames at real size rather than
 	# four small ones, so a ship reads as alight from the quay
+	# the fire has to sit on the hull, not around it: spread wider than the beam and the
+	# flames stand in the water and read as candles floating past the ship
 	for i in 7:
-		var fx: float = sx + randf_range(-4.4, 4.4)
-		var fz: float = sz + randf_range(-4.0, 4.0)
-		fires.append(_flame(Vector3(fx, 1.9 + randf_range(0.0, 1.0), fz), 1.3 + randf_range(0.0, 1.2)))
+		var fx: float = sx + randf_range(-1.9, 1.9)
+		var fz: float = sz + randf_range(-3.2, 3.2)
+		fires.append(_flame(Vector3(fx, 1.5 + randf_range(0.0, 0.7), fz), 1.2 + randf_range(0.0, 1.0)))
 	# the rigging catches: two small flames at the mast, not a bonfire at the sail
 	fires.append(_flame(Vector3(sx, 4.4, sz - 0.4), 1.5))
 	fires.append(_flame(Vector3(sx + 0.4, 5.6, sz - 0.2), 1.1))
+	# smoke over the fire: unshaded soft puffs, because a shaded particle picks up the sun and
+	# reads as glass bubbles instead of smoke
+	_smoke(Vector3(sx, 3.4, sz), 2.6)
+	_smoke(Vector3(sx + 0.6, 5.4, sz - 0.3), 2.0)
 	if burnt < 3:
 		hud.objective = "أحرق سفن الإمداد (%d/3)" % burnt
 		hud.root.queue_redraw()
@@ -907,3 +913,61 @@ func _shot(n: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch4_%s.png" % n)
 	print("SHOT ", n)
+
+
+func _puff_tex() -> Texture2D:
+	# a soft round blob, so overlapping puffs build a column rather than a stack of discs
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	return t
+
+
+func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 26
+	p.lifetime = 5.0
+	p.preprocess = 2.5
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = size * 0.55
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 20.0
+	p.gravity = Vector3(0.18, 0.85, 0.06)
+	p.initial_velocity_min = 0.45
+	p.initial_velocity_max = 1.05
+	p.damping_min = 0.08
+	p.damping_max = 0.22
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = size * 0.85
+	p.scale_amount_max = size * 1.7
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 1.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _puff_tex()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	q.material = m
+	p.mesh = q
+	var ramp := Gradient.new()
+	# the night sky is nearly black, so dark smoke is invisible smoke: the column is lit by the
+	# fire below it, warm grey near the flames and fading as it rises
+	ramp.set_color(0, Color(0.42, 0.34, 0.28, 0.0))
+	ramp.set_color(1, Color(0.30, 0.29, 0.30, 0.0))
+	ramp.add_point(0.10, Color(0.52, 0.40, 0.32, 0.70))
+	ramp.add_point(0.45, Color(0.46, 0.44, 0.45, 0.42))
+	p.color_ramp = ramp
+	p.position = pos
+	add_child(p)
+	return p
