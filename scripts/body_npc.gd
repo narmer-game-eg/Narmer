@@ -15,6 +15,7 @@ var kilt_tint := Color(1, 1, 1)
 var head_scale := 1.0
 var hem_lift := 0.0
 var hem := 0.80
+var kilt_len := 1.0
 
 func _ready() -> void:
 	body = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
@@ -32,6 +33,11 @@ func _ready() -> void:
 		var tu: Node3D = w["tunic"]
 		tu.scale = Vector3(0.86, hem, 0.86)
 		tu.position.y -= 0.06
+	if w.has("kilt") and w["kilt"] != null and kilt_len != 1.0:
+		var kl: Node3D = w["kilt"]
+		kl.scale = Vector3(1.0, kilt_len, 1.0)
+		# scaling on the hip pivot lifts the top of the kilt; drop it back under the belt
+		kl.position.y -= (kilt_len - 1.0) * 0.22
 	_tint_cloth(w)
 	_add_hair()
 	_attach_ual()
@@ -57,10 +63,15 @@ func _tint_cloth(w: Dictionary) -> void:
 	# from the cast table, so the row is four people in different linen
 	if kilt_tint == Color(1, 1, 1):
 		return
+	var cloth: Array = []
 	for key in ["kilt", "tunic"]:
-		if not w.has(key) or w[key] == null:
-			continue
-		var node: Node3D = w[key]
+		if w.has(key) and w[key] != null:
+			cloth.append(w[key])
+	if w.has("sleeves"):
+		for sl in w["sleeves"]:
+			if sl != null:
+				cloth.append(sl)
+	for node in cloth:
 		for mi in node.find_children("*", "MeshInstance3D", true, false):
 			var m2: MeshInstance3D = mi
 			var base2: StandardMaterial3D = null
@@ -75,8 +86,11 @@ func _tint_cloth(w: Dictionary) -> void:
 			if base2 == null:
 				continue
 			var d2: StandardMaterial3D = base2.duplicate()
-			d2.albedo_color = Color(d2.albedo_color.r * kilt_tint.r, d2.albedo_color.g * kilt_tint.g, d2.albedo_color.b * kilt_tint.b, d2.albedo_color.a)
+			# the garment colour is set outright, not multiplied: the linen starts near white
+			# and under the noon key a multiply only washed it paler
+			d2.albedo_color = Color(kilt_tint.r, kilt_tint.g, kilt_tint.b, d2.albedo_color.a)
 			m2.material_override = d2
+			print("TINT ", name, " ", m2.get_parent().name, "/", m2.name, " col=", d2.albedo_color)
 
 func _add_hair() -> void:
 	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.

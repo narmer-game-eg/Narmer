@@ -1013,13 +1013,16 @@ const RIG_CAST_YAW := {
 
 
 const BODY_CAST := ["guard", "official", "servant", "citizen"]
+# beige, copper, dark green, one muted blue: the palette he likes, and no two the same
 const BODY_COLOUR := {
-	"guard": Color(1.0, 0.80, 0.58),
-	"official": Color(0.60, 0.78, 0.62),
-	"servant": Color(1.0, 0.94, 0.84),
-	"citizen": Color(0.70, 0.78, 1.0),
+	"guard": Color(1.0, 0.72, 0.50),
+	"official": Color(0.56, 0.72, 0.56),
+	"servant": Color(1.0, 0.90, 0.74),
+	"citizen": Color(0.64, 0.74, 0.96),
 }
+# tunic length and kilt length differ per figure, so the row is not four copies
 const BODY_HEM := {"guard": 0.86, "official": 0.94, "servant": 0.74, "citizen": 0.80}
+const BODY_KILT := {"guard": 1.06, "official": 0.94, "servant": 1.02, "citizen": 0.90}
 
 func _build_rig_cast() -> void:
 	# the plaza row is the first cast a player sees, so the five with a real model stand
@@ -1040,6 +1043,12 @@ func _build_rig_cast() -> void:
 			holder.set_script(load("res://scripts/body_npc.gd"))
 		else:
 			holder.set_script(load("res://scripts/rig_walk.gd"))
+		# the colour has to be on the node before it enters the tree: _ready() runs inside
+		# add_child, and the tint pass there reads kilt_tint. set after, it is silently white.
+		if BODY_CAST.has(tag):
+			holder.kilt_tint = BODY_COLOUR.get(tag, Color(1, 1, 1))
+			holder.hem = float(BODY_HEM.get(tag, 0.80))
+			holder.kilt_len = float(BODY_KILT.get(tag, 1.0))
 		level.add_child(holder)
 		var model: Node3D = null
 		if not BODY_CAST.has(tag):
@@ -1056,10 +1065,6 @@ func _build_rig_cast() -> void:
 		# the right size, and stretching it stretches the garment off the body
 		# a body cast member takes the colour of its garment from the same table, but not the
 		# stretch: the body is already the right size
-		if BODY_CAST.has(tag):
-			# each figure its own linen: beige, copper, dark green, muted blue, and its own hem
-			holder.kilt_tint = BODY_COLOUR.get(tag, Color(1, 1, 1))
-			holder.hem = float(BODY_HEM.get(tag, 0.80))
 		if not look.is_empty() and not BODY_CAST.has(tag):
 			holder.scale = Vector3(float(look["b"]), float(look["h"]), float(look["b"]))
 			holder.skin_tint = look["skin"]

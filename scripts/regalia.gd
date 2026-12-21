@@ -347,6 +347,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		var inner := BoxMesh.new()
 		inner.size = Vector3(0.13, 0.36, 0.022)
 		_add_mesh(kilt, inner, pleat, Vector3(0, -0.02, 0.183), Vector3(-4.0, 0, 0))
+		# handed out so a cast member can wear the kilt in its own colour and length; the
+		# player's own kilt is untouched by that
+		w["kilt"] = kilt
 
 	# ---- belt
 	var belt := _mount(skel, "mixamorig_Hips", Transform3D(Basis.IDENTITY, Vector3(0, 1.015, 0.005)))
