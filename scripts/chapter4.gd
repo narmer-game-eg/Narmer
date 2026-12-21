@@ -529,7 +529,7 @@ func _brazier(p: Vector3) -> void:
 	var flame := _flame(Vector3(p.x, p.y + 1.05, p.z), 0.9)
 	fires.append(flame)
 
-func _flame(p: Vector3, sc: float, lit: bool = true) -> Node3D:
+func _flame(p: Vector3, sc: float, lit: bool = true, dim: float = 1.0) -> Node3D:
 	# the same shaped fire the temple braziers use: a thin tapered flame with a brighter core
 	# inside it. three stacked spheres read as a yellow blob, which is what these were
 	var n := Node3D.new()
@@ -577,8 +577,8 @@ func _flame(p: Vector3, sc: float, lit: bool = true) -> Node3D:
 	li.light_color = Color(1.0, 0.62, 0.26)
 	# a big flame with an uncapped light blows the sail and the deck out to orange: nine flames
 	# each lighting forty metres turned the ship into a lamp
-	li.light_energy = minf(2.2 * sc, 2.6)
-	li.omni_range = minf(13.0 * sc, 11.0)
+	li.light_energy = minf(2.2 * sc, 2.6) * dim
+	li.omni_range = minf(13.0 * sc, 11.0) * lerpf(1.0, 0.62, 1.0 - dim)
 	li.shadow_enabled = false
 	n.add_child(li)
 	return n
@@ -689,7 +689,7 @@ func _burn(s: Dictionary) -> void:
 	# small flames on it, which is what it was
 	hull.emission_enabled = true
 	hull.emission = Color(0.42, 0.11, 0.03)
-	hull.emission_energy_multiplier = 0.55
+	hull.emission_energy_multiplier = 0.95
 	_play("res://assets/audio/permit.wav", -4.0)
 	# fire takes the deck end to end and climbs the mast: nine flames at real size rather than
 	# four small ones, so a ship reads as alight from the quay
@@ -701,10 +701,10 @@ func _burn(s: Dictionary) -> void:
 		var row: int = i % 2
 		var fx: float = sx + (-1.25 if row == 0 else 1.25) + randf_range(-0.45, 0.45)
 		var fz: float = sz + (-3.1 + 0.62 * float(i / 2)) + randf_range(-0.3, 0.3)
-		fires.append(_flame(Vector3(fx, 1.45 + randf_range(0.0, 0.55), fz), 1.15 + randf_range(0.0, 0.85), i % 4 == 0))
+		fires.append(_flame(Vector3(fx, 1.45 + randf_range(0.0, 0.55), fz), 1.15 + randf_range(0.0, 0.85), i % 4 == 0, 0.5))
 	# the rigging catches: two small flames at the mast, not a bonfire at the sail
-	fires.append(_flame(Vector3(sx, 4.4, sz - 0.4), 1.5))
-	fires.append(_flame(Vector3(sx + 0.4, 5.6, sz - 0.2), 1.1))
+	fires.append(_flame(Vector3(sx, 4.4, sz - 0.4), 1.5, true, 0.5))
+	fires.append(_flame(Vector3(sx + 0.4, 5.6, sz - 0.2), 1.1, false))
 	# smoke over the fire: unshaded soft puffs, because a shaded particle picks up the sun and
 	# reads as glass bubbles instead of smoke
 	_smoke(Vector3(sx, 3.4, sz), 2.6)
@@ -923,8 +923,11 @@ func _shot(n: String) -> void:
 func _puff_tex() -> Texture2D:
 	# a soft round blob, so overlapping puffs build a column rather than a stack of discs
 	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 1, 1))
-	g.set_color(1, Color(1, 1, 1, 0))
+	g.set_color(0, Color(1, 1, 1, 0.85))
+	g.set_color(1, Color(1, 1, 1, 0.0))
+	g.add_point(0.30, Color(1, 1, 1, 0.62))
+	g.add_point(0.58, Color(1, 1, 1, 0.30))
+	g.add_point(0.80, Color(1, 1, 1, 0.09))
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill = GradientTexture2D.FILL_RADIAL
@@ -937,8 +940,8 @@ func _puff_tex() -> Texture2D:
 
 func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 44
-	p.lifetime = 6.5
+	p.amount = 42
+	p.lifetime = 7.5
 	p.preprocess = 2.5
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = size * 0.55
@@ -951,8 +954,8 @@ func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
 	p.damping_max = 0.22
 	p.angle_min = -180.0
 	p.angle_max = 180.0
-	p.scale_amount_min = size * 1.1
-	p.scale_amount_max = size * 2.3
+	p.scale_amount_min = size * 2.0
+	p.scale_amount_max = size * 3.8
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 1.0)
 	var m := StandardMaterial3D.new()
@@ -968,11 +971,17 @@ func _smoke(pos: Vector3, size: float) -> CPUParticles3D:
 	var ramp := Gradient.new()
 	# the night sky is nearly black, so dark smoke is invisible smoke: the column is lit by the
 	# fire below it, warm grey near the flames and fading as it rises
-	ramp.set_color(0, Color(0.42, 0.34, 0.28, 0.0))
-	ramp.set_color(1, Color(0.30, 0.29, 0.30, 0.0))
-	ramp.add_point(0.10, Color(0.52, 0.40, 0.32, 0.70))
-	ramp.add_point(0.45, Color(0.46, 0.44, 0.45, 0.42))
+	ramp.set_color(0, Color(0.60, 0.48, 0.38, 0.0))
+	ramp.set_color(1, Color(0.40, 0.39, 0.40, 0.0))
+	ramp.add_point(0.10, Color(0.66, 0.52, 0.42, 0.46))
+	ramp.add_point(0.45, Color(0.56, 0.54, 0.54, 0.28))
 	p.color_ramp = ramp
+	# each puff grows as it rises, so neighbours swallow each other instead of staying discs
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.72))
+	grow.add_point(Vector2(0.5, 0.85))
+	grow.add_point(Vector2(1.0, 1.0))
+	p.scale_amount_curve = grow
 	p.position = pos
 	add_child(p)
 	return p
