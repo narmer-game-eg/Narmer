@@ -317,7 +317,7 @@ func _night() -> void:
 	env.ambient_light_energy = 1.0
 	env.ambient_light_color = Color(0.30, 0.38, 0.55)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.12
+	env.tonemap_exposure = 1.30
 	env.tonemap_white = 1.10
 	env.glow_enabled = false
 	env.fog_enabled = true
@@ -469,10 +469,10 @@ func _ship(sx: float, sz: float, i: int) -> void:
 	g.name = "Ship%d" % i
 	world.level.add_child(g)
 	var hull := StandardMaterial3D.new()
-	hull.albedo_color = Color(0.10, 0.075, 0.05)
+	hull.albedo_color = Color(0.06, 0.045, 0.032)
 	hull.roughness = 0.82
 	var deck := StandardMaterial3D.new()
-	deck.albedo_color = Color(0.15, 0.115, 0.08)
+	deck.albedo_color = Color(0.085, 0.065, 0.045)
 	deck.roughness = 0.9
 	# the hull: nine slices along the length, narrow at bow and stern, ends lifted like a
 	# river boat, so the silhouette curves instead of sitting as one slab
