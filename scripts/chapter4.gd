@@ -573,8 +573,10 @@ func _flame(p: Vector3, sc: float) -> Node3D:
 	n.add_child(ci)
 	var li := OmniLight3D.new()
 	li.light_color = Color(1.0, 0.62, 0.26)
-	li.light_energy = 2.2 * sc
-	li.omni_range = 13.0 * sc
+	# a big flame with an uncapped light blows the sail and the deck out to orange: nine flames
+	# each lighting forty metres turned the ship into a lamp
+	li.light_energy = minf(2.2 * sc, 2.6)
+	li.omni_range = minf(13.0 * sc, 11.0)
 	li.shadow_enabled = false
 	n.add_child(li)
 	return n
@@ -680,13 +682,22 @@ func _burn(s: Dictionary) -> void:
 	var sx: float = s["x"]
 	var sz: float = s["z"]
 	var hull: StandardMaterial3D = s["hull"]
-	hull.albedo_color = Color(0.09, 0.07, 0.06)
+	hull.albedo_color = Color(0.07, 0.055, 0.045)
+	# the burnt hull glows from inside: without it a burning ship is a black shape with four
+	# small flames on it, which is what it was
+	hull.emission_enabled = true
+	hull.emission = Color(0.42, 0.11, 0.03)
+	hull.emission_energy_multiplier = 0.55
 	_play("res://assets/audio/permit.wav", -4.0)
-	# fire climbs the deck and the sail
-	fires.append(_flame(Vector3(sx, 2.1, sz + 2.0), 1.5))
-	fires.append(_flame(Vector3(sx - 0.7, 2.4, sz - 1.5), 1.2))
-	fires.append(_flame(Vector3(sx + 0.8, 2.2, sz + 4.0), 1.0))
-	fires.append(_flame(Vector3(sx, 5.4, sz - 0.6), 1.9))
+	# fire takes the deck end to end and climbs the mast: nine flames at real size rather than
+	# four small ones, so a ship reads as alight from the quay
+	for i in 7:
+		var fx: float = sx + randf_range(-4.4, 4.4)
+		var fz: float = sz + randf_range(-4.0, 4.0)
+		fires.append(_flame(Vector3(fx, 1.9 + randf_range(0.0, 1.0), fz), 1.3 + randf_range(0.0, 1.2)))
+	# the rigging catches: two small flames at the mast, not a bonfire at the sail
+	fires.append(_flame(Vector3(sx, 4.4, sz - 0.4), 1.5))
+	fires.append(_flame(Vector3(sx + 0.4, 5.6, sz - 0.2), 1.1))
 	if burnt < 3:
 		hud.objective = "أحرق سفن الإمداد (%d/3)" % burnt
 		hud.root.queue_redraw()

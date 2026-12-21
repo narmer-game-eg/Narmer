@@ -4069,8 +4069,9 @@ func _do_ch4stills() -> void:
 	await _ch4_shot("ch4_1_harbour")
 	print("CH4STILLS 1 objective=", h.objective)
 	# up to the ships, one of them alight
-	p.global_position = Vector3(196.0, ch4.QUAY_Y + 0.06, 9.0)
-	p.cam_yaw = PI * 0.5
+	# on the quay looking out at the middle ship, which is the one that burns
+	p.global_position = Vector3(200.0, ch4.QUAY_Y + 0.06, 3.6)
+	p.cam_yaw = PI
 	if p.has_method("snap_camera"):
 		p.snap_camera()
 	for k3 in 20:
