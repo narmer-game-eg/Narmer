@@ -460,6 +460,12 @@ func _build_temple() -> void:
 	gold.emission = Color(0.30, 0.21, 0.07)
 	gold.emission_energy_multiplier = 0.35
 
+	# the court is not only guards: a priest at the altar and two people of the town, so the
+	# middle of the court has someone in it. Built on the player's own body, like the plaza
+	# row, because the sprite figures read as cards at this distance
+	_court_figure(Vector3(-3.6, 0.0, -86.2), Color(0.96, 0.93, 0.86), 0.96, 1.02, 18.0, "Temple_Priest")
+	_court_figure(Vector3(4.9, 0.0, -82.6), Color(0.50, 0.62, 0.95), 0.82, 0.95, -62.0, "Temple_Worshipper")
+	_court_figure(Vector3(-5.3, 0.0, -79.2), Color(0.92, 0.68, 0.50), 0.80, 0.92, 118.0, "Temple_Townsman")
 	# the two guards, walking the aisle in front of the altar
 	_temple_guard(Vector3(-2.2, 0.0, -84.0), [Vector2(-2.2, -84.0), Vector2(-2.2, -79.0)], 0.55, "Temple_Guard_A")
 	_temple_guard(Vector3(2.2, 0.0, -80.0), [Vector2(2.2, -80.0), Vector2(2.2, -85.0)], 0.55, "Temple_Guard_B")
@@ -680,3 +686,16 @@ func _shot(n: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch3_%s.png" % n)
 	print("SHOT ", n)
+
+
+func _court_figure(pos: Vector3, col: Color, hem: float, klen: float, yaw: float, nm: String) -> void:
+	var f := Node3D.new()
+	f.name = nm
+	f.set_script(load("res://scripts/body_npc.gd"))
+	# set before the node enters the tree: _ready() runs inside add_child and builds the body
+	f.kilt_tint = col
+	f.hem = hem
+	f.kilt_len = klen
+	f.rotation_degrees = Vector3(0, yaw, 0)
+	world.level.add_child(f)
+	f.position = Vector3(pos.x, world._ground_y(pos.x, pos.z), pos.z)
