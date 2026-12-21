@@ -851,7 +851,7 @@ func _end() -> void:
 	if cam != null:
 		cam.queue_free()
 		cam = null
-	hud.objective = "الفصل الخامس: سيد المستنقعات — قيد الإعداد"
+	hud.objective = "الفصل الخامس: سيدة المستنقعات — قيد الإعداد"
 	hud.root.queue_redraw()
 	busy = false
 	if OS.get_environment("CH4SHOT") != "":
