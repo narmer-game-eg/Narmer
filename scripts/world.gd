@@ -179,8 +179,8 @@ func _setup_env() -> void:
 	sky_mat.sky_horizon_color = Color(0.91, 0.82, 0.67)
 	sky_mat.ground_bottom_color = Color(0.38, 0.31, 0.22)
 	sky_mat.ground_horizon_color = Color(0.91, 0.82, 0.67)
-	sky_mat.sun_angle_max = 22.0
-	sky_mat.sun_curve = 0.09
+	sky_mat.sun_angle_max = 0.0
+	sky_mat.sun_curve = 0.18
 	sky_mat.sky_energy_multiplier = 1.05
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
