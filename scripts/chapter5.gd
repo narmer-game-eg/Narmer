@@ -220,7 +220,8 @@ func _build() -> void:
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
-	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 2.2, 0.95, false)
+	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
+	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
 	thatch.normal_enabled = true
 	thatch.normal_texture = _thatch_normal()
 	thatch.normal_scale = 1.0
@@ -258,7 +259,7 @@ func _build() -> void:
 	]
 	for s in spots:
 		var p: Vector3 = VIL + Vector3(s[0].x, 0.0, s[0].z)
-		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, wood)
+		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, thatch_pale, wood)
 
 	# --- reeds: clumps along the shore and out in the water, thick enough to read as
 	# a reed bed rather than as sticks
@@ -272,8 +273,8 @@ func _build() -> void:
 		_reeds(Vector3(VIL.x + cos(ang2) * 42.0, 0.12, VIL.z + sin(ang2) * 44.0), reed, reed_light, 0.7)
 
 	# --- drying racks: two posts, a bar, bundles hanging off it
-	_rack(VIL + Vector3(-17.0, 0.0, -9.0), 0.0, wood, reed_light)
-	_rack(VIL + Vector3(15.0, 0.0, -3.0), PI * 0.5, wood, reed_light)
+	_rack(VIL + Vector3(-17.0, 0.0, -9.0), 0.0, wood, reed_light, thatch_pale)
+	_rack(VIL + Vector3(15.0, 0.0, -3.0), PI * 0.5, wood, reed_light, thatch_pale)
 
 	# --- the granary, on the far bank: a raised round bin with a thatch cap
 	_granary(VIL + Vector3(-14.0, 0.0, 21.0), wood, mud_light, thatch, thatch_dark)
@@ -339,7 +340,7 @@ func _build() -> void:
 	# frames, so its boxes are left unmerged for now; measure before batching it.
 
 func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
-		thatch: Material, thatch_dark: Material, wood: Material) -> void:
+		thatch: Material, thatch_dark: Material, thatch_pale: Material, wood: Material) -> void:
 	var h := Node3D.new()
 	h.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	h.rotation_degrees = Vector3(0, yaw, 0)
@@ -373,31 +374,52 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	var eave_y := wall_h + rise * 0.5 - sin(pitch) * (d * 0.80 * 0.5)
 	for s2 in [-1.0, 1.0]:
 		var slab: MeshInstance3D = world._box(Vector3(0.0, wall_h + rise * 0.5, float(s2) * (d * 0.5 + 0.42) * 0.5),
-			Vector3(w + 0.9, 0.26, d * 0.80), thatch, false, h)
+			Vector3(w + 0.9, 0.26, d * 0.80), thatch_dark, false, h)
 		slab.rotation_degrees = Vector3(float(s2) * 44.0, 0.0, 0.0)
+		# the courses, as real boards laid down the slope: each one overhangs the one below, so
+		# the sun casts a shadow under every lip and the roof steps instead of being a flat plane.
+		# One MultiMesh per slope keeps it at a single draw call.
+		var L: float = d * 0.80
+		var K := 5
+		var bm2 := BoxMesh.new()
+		bm2.size = Vector3(w + 0.94, 0.075, L / float(K) * 1.16)
+		var mm3 := MultiMesh.new()
+		mm3.transform_format = MultiMesh.TRANSFORM_3D
+		mm3.mesh = bm2
+		mm3.instance_count = K
+		for i in K:
+			var zz := -L * 0.5 + (float(i) + 0.5) * (L / float(K))
+			var yy := 0.125 + 0.010 * float(i)
+			var bs2 := Basis().rotated(Vector3(1, 0, 0), randf_range(-0.05, 0.05))
+			bs2 = bs2.scaled(Vector3(randf_range(0.98, 1.02), 1.0, randf_range(0.88, 1.12)))
+			mm3.set_instance_transform(i, Transform3D(bs2, Vector3(randf_range(-0.06, 0.06), yy, zz)))
+		var mmi3 := MultiMeshInstance3D.new()
+		mmi3.multimesh = mm3
+		mmi3.material_override = thatch
+		slab.add_child(mmi3)
 		# a ragged straw fringe along the eave: thatch ends in loose straw, not in a cut board.
 		# One MultiMesh per side so sixty straws cost one draw call, which matters on his phone
 		var ez: float = float(s2) * ((d * 0.5 + 0.42) * 0.5 + cos(pitch) * (d * 0.80 * 0.5))
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.07, 1.0, 0.045)
+		bm.size = Vector3(0.042, 1.0, 0.03)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = bm
-		var cnt := int((w + 0.9) / 0.10)
+		var cnt := int((w + 0.9) / 0.055)
 		mm.instance_count = cnt
 		for i in cnt:
 			var fx := -(w + 0.9) * 0.5 + (float(i) + 0.5) * ((w + 0.9) / float(cnt))
-			var hh := randf_range(0.18, 0.42)
-			var bs := Basis().scaled(Vector3(randf_range(0.7, 1.4), hh, 1.0))
-			bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.10, 0.10))
+			var hh := randf_range(0.08, 0.46)
+			var bs := Basis().scaled(Vector3(randf_range(0.6, 1.5), hh, 1.0))
+			bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.16, 0.16))
 			mm.set_instance_transform(i, Transform3D(bs, Vector3(fx, eave_y - hh * 0.5 + 0.03, ez + randf_range(-0.03, 0.03))))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.material_override = thatch
+		mmi.material_override = thatch_pale
 		h.add_child(mmi)
 	# a rounded straw ridge, laid along the ridge line: a box cap left the slab edges poking
 	# through as a row of square teeth, which is the first thing the eye catches on the silhouette
-	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.10, 0.0), 0.26, w + 1.0, thatch, false, h)
+	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06, 0.0), 0.34, w + 1.0, thatch, false, h)
 	ridge.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
@@ -437,7 +459,7 @@ func _thatch_tex() -> ImageTexture:
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
 				img.set_pixel(px, yy, Color(v2, v2 * 0.90, v2 * 0.68))
 	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
-	for band in range(0, S, 64):
+	for band in range(0, S, 73):
 		for x in S:
 			for k in 4:
 				var yy2 := (band + k) % S
@@ -453,7 +475,7 @@ func _thatch_normal() -> ImageTexture:
 	var hgt := PackedFloat32Array()
 	hgt.resize(S * S)
 	for y in S:
-		var cy := float(y % 64) / 64.0
+		var cy := float(y % 73) / 73.0
 		var drop := 1.0 - cy
 		for x in S:
 			# a smooth wobble, not per-pixel noise: random height reads as leopard spots under
@@ -477,7 +499,7 @@ func _reeds(base: Vector3, a: Material, b: Material, sc: float) -> void:
 		world._box(base + off + Vector3(0.0, h * 0.5, 0.0), Vector3(0.05, h, 0.05), m, false, null,
 			randf_range(-0.22, 0.22))
 
-func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material) -> void:
+func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material, straw_m: Material) -> void:
 	var g := Node3D.new()
 	g.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	g.rotation_degrees = Vector3(0, rad_to_deg(yaw), 0)
@@ -492,8 +514,9 @@ func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material) -> void:
 		var bw := randf_range(0.20, 0.34)
 		var bh := randf_range(0.72, 0.98)
 		var lean := randf_range(-0.16, 0.16)
-		var body: MeshInstance3D = world._box(Vector3(sx, 1.66 - bh * 0.5, randf_range(-0.03, 0.03)),
-			Vector3(bw, bh, randf_range(0.06, 0.10)), reed_m, false, g)
+		var body: MeshInstance3D = world._cyl(Vector3(sx, 1.66 - bh * 0.5, randf_range(-0.03, 0.03)),
+			bw * 0.5, bh, straw_m, false, g)
+		body.scale = Vector3(1.0, 1.0, randf_range(0.30, 0.45))
 		body.rotation_degrees = Vector3(0.0, 0.0, rad_to_deg(lean))
 		# the thinner sheaf tucked behind, half hidden, so each bundle has depth
 		var back: MeshInstance3D = world._box(Vector3(sx + randf_range(-0.04, 0.06), 1.60 - bh * 0.42, randf_range(0.05, 0.10)),
