@@ -518,6 +518,13 @@ func _shot_driver() -> void:
 	_cam(VIL + Vector3(-15.0, 2.2, 3.0), VIL + Vector3(-20.0, 1.5, 12.0), 50.0)
 	await _wait(1.6)
 	await _shot("huts")
+	# close range, standing height: how the village reads when the player walks into it
+	_cam(VIL + Vector3(-10.0, 1.62, -3.0), VIL + Vector3(-18.0, 1.35, -14.0), 58.0)
+	await _wait(1.4)
+	await _shot("close_a")
+	_cam(VIL + Vector3(-8.0, 1.60, 13.0), VIL + Vector3(-14.0, 1.5, 21.0), 58.0)
+	await _wait(1.4)
+	await _shot("close_b")
 	get_tree().quit()
 
 func _cam(pos: Vector3, look: Vector3, fov: float) -> void:
