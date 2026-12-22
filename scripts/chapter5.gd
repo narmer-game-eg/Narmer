@@ -471,44 +471,28 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		var extra: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06 + float(rb2[1]), float(rb2[2])),
 			float(rb2[0]), rlen + randf_range(-0.20, 0.06), thatch_ridge, false, h)
 		extra.rotation_degrees = Vector3(0.0, 0.0, 90.0 + randf_range(-1.2, 1.2))
-	# straw lying across the roll, not along it. The bare cylinder read as a wooden log at 4x,
-	# because its texture ran lengthwise and its silhouette was a perfect tube.
+	# straw lying along the slope in tufts, the way it is laid on a ridge: bunches that run down
+	# one side or the other, not a brush of spikes radiating out of the roll
 	var rb := BoxMesh.new()
-	rb.size = Vector3(0.055, 1.0, 0.045)
+	rb.size = Vector3(0.05, 1.0, 0.038)
 	var rm := MultiMesh.new()
 	rm.transform_format = MultiMesh.TRANSFORM_3D
 	rm.mesh = rb
-	var rcols := int((w + 1.0) / 0.034)
-	rm.instance_count = rcols * 3 + 32
+	var tufts := 15
+	rm.instance_count = tufts * 5
 	var ri := 0
-	for i in rcols:
-		for kk in 3:
-			var ang := randf_range(-1.05, 1.05)
-			var ln := randf_range(0.10, 0.26)
-			var rad := 0.32
-			var bb := Basis(Vector3(1, 0, 0), ang)
-			bb = bb.rotated(Vector3(0, 1, 0), randf_range(-0.5, 0.5))
+	for i in tufts:
+		var tx := -rlen * 0.5 + (float(i) + 0.5) * rlen / float(tufts) + randf_range(-0.04, 0.04)
+		var side := 1.0 if (i % 2 == 0) else -1.0
+		for kk in 5:
+			var ln := randf_range(0.13, 0.32)
+			var bb := Basis(Vector3(1, 0, 0), side * (PI * 0.5 + randf_range(-0.38, 0.38)))
+			bb = bb.rotated(Vector3(0, 1, 0), randf_range(-0.28, 0.28))
 			bb = bb.scaled(Vector3(1.0, ln, 1.0))
-			var pos := Vector3(-(w + 1.0) * 0.5 + (float(i) + 0.5) * 0.034 + randf_range(-0.01, 0.01),
-				wall_h + rise + 0.06 + cos(ang) * rad, sin(ang) * rad)
+			var pos := Vector3(tx + randf_range(-0.05, 0.05),
+				wall_h + rise + 0.06 + randf_range(0.02, 0.16), side * randf_range(0.06, 0.24))
 			rm.set_instance_transform(ri, Transform3D(bb, pos))
 			ri += 1
-	# ragged ends at the two gables, so the roll does not finish in a clean circle
-	for e in [-1.0, 1.0]:
-		for kk in 16:
-			var ang2 := randf_range(-1.35, 1.35)
-			var ln2 := randf_range(0.20, 0.52)
-			var bb2 := Basis(Vector3(0, 0, 1), float(e) * PI * 0.5)
-			bb2 = bb2.rotated(Vector3(1, 0, 0), randf_range(-0.6, 0.6))
-			bb2 = bb2.scaled(Vector3(1.0, ln2, 1.0))
-			var pos2 := Vector3(float(e) * (rlen * 0.5 + ln2 * 0.30),
-				wall_h + rise + 0.06 + cos(ang2) * randf_range(0.10, 0.32), sin(ang2) * randf_range(0.10, 0.32))
-			rm.set_instance_transform(ri, Transform3D(bb2, pos2))
-			ri += 1
-	for e2 in [-1.0, 1.0]:
-		var cap: MeshInstance3D = world._cyl(Vector3(float(e2) * (rlen * 0.5 + 0.012), wall_h + rise + 0.06, 0.0),
-			0.355, 0.03, thatch_dark, false, h)
-		cap.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	var rmm := MultiMeshInstance3D.new()
 	rmm.multimesh = rm
 	rmm.material_override = thatch_pale
@@ -735,7 +719,7 @@ func _shot_driver() -> void:
 	cam.far = 4000.0
 	world.add_child(cam)
 	cam.current = true
-	_cam(VIL + Vector3(0.0, 4.0, 25.0), VIL + Vector3(0.0, 1.3, -6.0), 54.0)
+	_cam(VIL + Vector3(-4.0, 1.75, 27.0), VIL + Vector3(-13.0, 1.30, 1.0), 55.0)
 	await _wait(2.5)
 	await _shot("village")
 	_cam(CART + Vector3(5.6, 2.3, 6.2), CART + Vector3(0.0, 0.9, 0.0), 48.0)
