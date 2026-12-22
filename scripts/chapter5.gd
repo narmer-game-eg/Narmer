@@ -224,7 +224,7 @@ func _build() -> void:
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
-	var thatch_lit := _mat(Color(0.84, 0.74, 0.57), tt, 1.7, 0.95, false)
+	var thatch_lit := _mat(Color(0.74, 0.66, 0.47), tt, 1.7, 0.95, false)
 	var thatch_top := _mat(Color(0.90, 0.87, 0.80), tt, 1.7, 0.95, false)
 	# the ridge roll is a bundle, so its straw runs across it: a finer, coarser-woven copy
 	# the ridge is the same straw as the roof it caps, not a paler material of its own
@@ -369,7 +369,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 	var ridge_y: float = wall_h + rise
 	var eave_y: float = wall_h + 0.06
 	var eave_z: float = d * 0.5 + 0.60
-	var N := 9                     # courses down each slope
+	var N := 5                     # courses down each slope: four or five is a hut, nine reads as slats
 	# real thatch has courses of noticeably different depths, the bottom one thickest, so the
 	# breakpoints are cumulative random widths rather than even ninths
 	var cuts: Array = [0.0]
@@ -438,11 +438,12 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					# the strip of straw itself is the only bright surface on the roof. Anything
 					# vertical under a lip faces down into the roof's own shadow, so it is the
 					# darkest thing up there, not the lightest.
-					var col := Color(1.0, 1.0, 1.0)
+					var tint: float = 1.0 + 0.05 * sin(float(i) * 2.1)
+					var col := Color(tint, tint, tint)
 					var qn: Vector3 = nrm
 					if p0 > p1 + 0.001 or (absf(t0 - t1) < 0.0001 and p1 > p0):
-						col = Color(0.74, 0.72, 0.68)
-						qn = (-nrm * 0.30 + Vector3.UP * 0.70).normalized()
+						col = Color(0.94, 0.92, 0.88)
+						qn = (-nrm * 0.16 + Vector3.UP * 0.84).normalized()
 					_quad(st, at.call(t0, p0, x0), at.call(t0, p0, x1), at.call(t1, p1, x1), at.call(t1, p1, x0),
 						col, uvof.call(x0, t0), uvof.call(x1, t0), uvof.call(x1, t1), uvof.call(x0, t1), qn)
 				# the drop face at this course's lower edge, and at the eave the ragged edge
@@ -458,11 +459,11 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var pb: Vector3 = at.call(t_o, p_o, x0) - nrm * dd
 					var pb1: Vector3 = at.call(t_o, p_o, x1) - nrm * dd
 					_quad(st, at.call(t_o, p_o, x0), at.call(t_o, p_o, x1), pb1, pb,
-						Color(0.34, 0.32, 0.29), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
+						Color(0.72, 0.69, 0.62), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
 				else:
 					var p_b: float = 0.0
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_e, p_b, x1), at.call(t_e, p_b, x0),
-						Color(0.44, 0.42, 0.39), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e), -nrm)
+						Color(0.86, 0.84, 0.80), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e), -nrm)
 		# the gable end: the roof's own end face closes over the triangle so nothing shows through
 		for ex in [0, M]:
 			var xg: float = float(cols[ex])
