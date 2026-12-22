@@ -224,7 +224,7 @@ func _build() -> void:
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
-	var thatch_lit := _mat(Color(0.96, 0.88, 0.72), tt, 1.7, 0.95, false)
+	var thatch_lit := _mat(Color(0.84, 0.74, 0.57), tt, 1.7, 0.95, false)
 	var thatch_top := _mat(Color(0.90, 0.87, 0.80), tt, 1.7, 0.95, false)
 	# the ridge roll is a bundle, so its straw runs across it: a finer, coarser-woven copy
 	# the ridge is the same straw as the roof it caps, not a paler material of its own
@@ -353,11 +353,8 @@ func _build() -> void:
 	# the village is far enough from the court and the harbour that it is never in their
 	# frames, so its boxes are left unmerged for now; measure before batching it.
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, dd: Vector3, col: Color, uv_a: Vector2, uv_b: Vector2, uv_c: Vector2, uv_d: Vector2) -> void:
-	var nrm := (b - a).cross(c - a)
-	if nrm.length() < 0.00001:
-		nrm = Vector3.UP
-	nrm = nrm.normalized()
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, dd: Vector3, col: Color,
+		uv_a: Vector2, uv_b: Vector2, uv_c: Vector2, uv_d: Vector2, nrm: Vector3) -> void:
 	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_a); st.add_vertex(a)
 	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_b); st.add_vertex(b)
 	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_c); st.add_vertex(c)
@@ -373,7 +370,20 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 	var eave_y: float = wall_h + 0.06
 	var eave_z: float = d * 0.5 + 0.60
 	var N := 9                     # courses down each slope
-	var lip_h := 0.085             # how far each course's butt end stands proud: 3.4 px
+	# real thatch has courses of noticeably different depths, the bottom one thickest, so the
+	# breakpoints are cumulative random widths rather than even ninths
+	var cuts: Array = [0.0]
+	var acc: float = 0.0
+	var ws: Array = []
+	for i in N:
+		ws.append(randf_range(0.75, 1.45) * (1.0 + 0.55 * float(i) / float(N)))
+	for wv in ws:
+		acc += float(wv)
+	var run: float = 0.0
+	for i in N:
+		run += float(ws[i]) / acc
+		cuts.append(minf(run, 1.0))
+	var lip_h := 0.055             # how far each course's butt end stands proud: 2.2 px
 	var ridge_bulge := 0.19        # the apex bundle: the surface thickens into the ridge
 	var lip_w := 0.030             # how wide that proud band is, as a fraction of the slope
 	var M := 18                    # columns across the roof
@@ -406,15 +416,15 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 		# the ridge bulge: the surface thickens toward the apex and thins down the slope, so the
 		# ridge is the top of this surface rather than a roll laid on it
 		for i in N:
-			var t_a: float = float(i) / float(N)
-			var t_b: float = float(i + 1) / float(N)
+			var t_a: float = float(cuts[i])
+			var t_b: float = float(cuts[i + 1])
 			var last: bool = i == N - 1
 			# the breakpoints of this course, down the slope: flat, then the proud butt end, then
 			# the drop back to the next course's surface
 			var bp: Array = []
 			bp.append([t_a, 0.0])
 			var lw: float = lip_w * randf_range(0.75, 1.30)
-			bp.append([t_b - lw, 0.0])
+			bp.append([t_b - lw - 0.014, 0.0])
 			bp.append([t_b - lw, lip_h])
 			bp.append([t_b, lip_h])
 			for j in M:
@@ -425,13 +435,16 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var p0: float = float(bp[k][1])
 					var t1: float = float(bp[k + 1][0])
 					var p1: float = float(bp[k + 1][1])
+					# the strip of straw itself is the only bright surface on the roof. Anything
+					# vertical under a lip faces down into the roof's own shadow, so it is the
+					# darkest thing up there, not the lightest.
 					var col := Color(1.0, 1.0, 1.0)
-					if p0 > p1 + 0.001:
-						col = Color(0.74, 0.72, 0.68)   # the shadowed step face
-					elif absf(t0 - t1) < 0.0001 and p1 > p0:
+					var qn: Vector3 = nrm
+					if p0 > p1 + 0.001 or (absf(t0 - t1) < 0.0001 and p1 > p0):
 						col = Color(0.74, 0.72, 0.68)
+						qn = (-nrm * 0.30 + Vector3.UP * 0.70).normalized()
 					_quad(st, at.call(t0, p0, x0), at.call(t0, p0, x1), at.call(t1, p1, x1), at.call(t1, p1, x0),
-						col, uvof.call(x0, t0), uvof.call(x1, t0), uvof.call(x1, t1), uvof.call(x0, t1))
+						col, uvof.call(x0, t0), uvof.call(x1, t0), uvof.call(x1, t1), uvof.call(x0, t1), qn)
 				# the drop face at this course's lower edge, and at the eave the ragged edge
 				var t_e: float = t_b
 				var p_e: float = lip_h + 0.085 * clampf(1.0 - t_e / 0.10, 0.0, 1.0)
@@ -439,17 +452,17 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var t_o: float = 1.0 + float(ov[j]) / eave_z
 					var p_o: float = p_e + 0.02
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_o, p_o, x1), at.call(t_o, p_o, x0),
-						Color(0.96, 0.94, 0.90), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o))
+						Color(0.62, 0.59, 0.53), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o), nrm)
 					# the ragged underside of the eave: how deep it falls varies column to column
 					var dd: float = float(drop[j])
 					var pb: Vector3 = at.call(t_o, p_o, x0) - nrm * dd
 					var pb1: Vector3 = at.call(t_o, p_o, x1) - nrm * dd
 					_quad(st, at.call(t_o, p_o, x0), at.call(t_o, p_o, x1), pb1, pb,
-						Color(0.66, 0.62, 0.55), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05))
+						Color(0.34, 0.32, 0.29), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
 				else:
 					var p_b: float = 0.0
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_e, p_b, x1), at.call(t_e, p_b, x0),
-						Color(0.60, 0.57, 0.51), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e))
+						Color(0.44, 0.42, 0.39), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e), -nrm)
 		# the gable end: the roof's own end face closes over the triangle so nothing shows through
 		for ex in [0, M]:
 			var xg: float = float(cols[ex])
@@ -460,8 +473,9 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 				var top1: Vector3 = at.call(tnext, 0.09, xg)
 				var bot0 := Vector3(xg, wall_h + 0.02, top0.z)
 				var bot1 := Vector3(xg, wall_h + 0.02, top1.z)
-				_quad(st, top0, top1, bot1, bot0, Color(0.55, 0.52, 0.47),
-					Vector2(tprev, 0.0), Vector2(tnext, 0.0), Vector2(tnext, 1.0), Vector2(tprev, 1.0))
+				_quad(st, top0, top1, bot1, bot0, Color(0.42, 0.40, 0.36),
+					Vector2(tprev, 0.0), Vector2(tnext, 0.0), Vector2(tnext, 1.0), Vector2(tprev, 1.0),
+					Vector3(float(ex) * 2.0 / float(M) - 1.0, 0.0, 0.0).normalized())
 				tprev = tnext
 	# the ridge bundle: a shallow cap across the apex, part of the same surface
 	var capz := [-0.28, -0.20, -0.11, -0.04, 0.04, 0.11, 0.20, 0.28]
@@ -475,9 +489,10 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 			var z0: float = float(capz[k])
 			var z1: float = float(capz[k + 1])
 			var col := Color(1.0, 0.98, 0.94) if absf(z0 + z1) < 0.13 else Color(0.86, 0.82, 0.74)
+			var cn := Vector3(0.0, 1.0, -float(z0) * 2.2).normalized()
 			_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1),
 				col, Vector2(x0 * 0.85 + 0.5, float(k) * 0.18), Vector2(x1 * 0.85 + 0.5, float(k) * 0.18),
-				Vector2(x1 * 0.85 + 0.5, float(k + 1) * 0.18), Vector2(x0 * 0.85 + 0.5, float(k + 1) * 0.18))
+				Vector2(x1 * 0.85 + 0.5, float(k + 1) * 0.18), Vector2(x0 * 0.85 + 0.5, float(k + 1) * 0.18), cn)
 	st.index()
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
