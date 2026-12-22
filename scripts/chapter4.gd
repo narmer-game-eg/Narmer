@@ -357,6 +357,10 @@ func _night() -> void:
 	# flat orange card. at night it is turned down to a dark bank
 	if world.m_sand != null:
 		world.m_sand.albedo_color = Color(0.16, 0.13, 0.10)
+	# the ground plane is drawn with the two-scale sand shader now, so the night tint has to
+	# reach its own parameter or the burn leaves a bright daytime bank across the bottom
+	if world.m_ground is ShaderMaterial:
+		(world.m_ground as ShaderMaterial).set_shader_parameter("tint", Color(0.16, 0.13, 0.10))
 
 func _build() -> void:
 	# every chapter builds its scenery after the world's static batch pass has run, so

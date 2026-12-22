@@ -11,6 +11,7 @@ var sun: DirectionalLight3D
 var m_wall: StandardMaterial3D
 var m_floor: StandardMaterial3D
 var m_sand: StandardMaterial3D
+var m_ground: Material
 var m_granite: StandardMaterial3D
 var m_dark: StandardMaterial3D
 var m_gold: StandardMaterial3D
@@ -131,11 +132,55 @@ func _std_mat(diff: Texture2D, nor: Texture2D, rough: Texture2D, scale: float, t
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	return m
 
+# The ground is the largest surface in every frame, and one sand texture tiled every ten metres
+# read as a grid. Two copies of the same map at unrelated scales, plus a very slow variation,
+# hide the tile: the eye cannot line up a 10 m patch with a 27 m one.
+func _sand_shader(scale_a: float, scale_b: float, tint: Color, normal_depth: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D sand_nor : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float scale_a = 0.10;
+uniform float scale_b = 0.037;
+uniform vec3 tint : source_color = vec3(1.0, 0.95, 0.86);
+uniform float ndepth = 0.55;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 ua = wpos.xz * scale_a;
+	vec2 ub = wpos.xz * scale_b;
+	vec3 a = texture(sand_tex, ua).rgb;
+	vec3 b = texture(sand_tex, ub).rgb;
+	float slow = texture(sand_tex, wpos.xz * 0.0061).r;
+	float slow2 = texture(sand_tex, wpos.xz * 0.0023 + vec2(0.37, 0.61)).r;
+	vec3 col = mix(a, b, 0.34);
+	col *= 0.88 + 0.16 * slow + 0.10 * slow2;
+	ALBEDO = col * tint;
+	NORMAL_MAP = texture(sand_nor, ua).rgb;
+	NORMAL_MAP_DEPTH = ndepth;
+	ROUGHNESS = 1.0;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("sand_tex", _tex("coast_sand_01_diff"))
+	m.set_shader_parameter("sand_nor", _tex("coast_sand_01_nor_gl"))
+	m.set_shader_parameter("scale_a", scale_a)
+	m.set_shader_parameter("scale_b", scale_b)
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("ndepth", normal_depth)
+	return m
+
 func _make_materials() -> void:
 	m_wall = _std_mat(_tex("clay_block_wall_diff"), _tex("clay_block_wall_nor_gl"), _tex("clay_block_wall_rough"), 0.16, Color(1.0, 0.93, 0.84))
 	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.26, Color(1.0, 0.91, 0.76))
 	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.28, Color(0.76, 0.74, 0.70))
 	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
+	m_ground = _sand_shader(0.10, 0.037, Color(1.0, 0.95, 0.86), 0.55)
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75
@@ -175,7 +220,7 @@ func _setup_env() -> void:
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		Engine.max_fps = 30
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.13, 0.29, 0.62)
+	sky_mat.sky_top_color = Color(0.20, 0.35, 0.62)
 	sky_mat.sky_horizon_color = Color(0.91, 0.82, 0.67)
 	sky_mat.ground_bottom_color = Color(0.38, 0.31, 0.22)
 	sky_mat.ground_horizon_color = Color(0.91, 0.82, 0.67)
@@ -296,7 +341,7 @@ func _build_ground() -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(400, 400)
 	ground.mesh = pm
-	ground.material_override = m_sand
+	ground.material_override = m_ground
 	ground.position = Vector3(0, -0.05, 0)
 	level.add_child(ground)
 	_box(Vector3(0, 0.0, 0), Vector3(COURT * 2.0, 0.12, COURT * 2.0), m_floor, true)
@@ -307,7 +352,7 @@ func _build_far_land() -> void:
 	# a ring of dunes far out, softened by the existing fog, gives the palace a place.
 	# a flat colour on a 40 m sphere reads as a blank white dome on the horizon, so the far
 	# dunes get the sand texture and a darker tint that keeps the sun from blowing them out
-	var mat := _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 2.5, Color(0.72, 0.60, 0.45))
+	var mat := _sand_shader(0.24, 0.086, Color(0.72, 0.60, 0.45), 0.7)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 20261208
 	for i in 30:
@@ -1820,34 +1865,38 @@ func _batch_late() -> void:
 		print("BATCH2 kept_reason ", why, " n=", seen[why])
 
 func _sun_disc() -> void:
-	var N := 256
+	# 512 px and a falloff that reaches zero gradually: the first version's alpha edge
+	# stair-stepped at 3x, which read as a dithered ring around the disc.
+	var N := 512
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
 	var c := float(N) * 0.5
 	for y in N:
 		for x in N:
-			var d := Vector2(float(x) - c, float(y) - c).length() / c
-			var col := Color(1.0, 0.96, 0.86, 0.0)
-			if d < 0.22:
-				# the disc itself: near-white, a shade warm, with a soft edge
-				var e := clampf((0.22 - d) / 0.018, 0.0, 1.0)
-				col = Color(1.0, 0.96, 0.84, e)
-			elif d < 1.0:
-				# the halo: falls away fast, so it glows without becoming a second sky
-				var a := pow(1.0 - d, 3.0) * 0.62
-				col = Color(1.0, 0.88, 0.66, a)
+			var d := Vector2(float(x) + 0.5 - c, float(y) + 0.5 - c).length() / c
+			# one continuous field: the disc's rim and the halo's peak meet, so there is no
+			# ring where one ends and the other begins (that dip read as a dark circle)
+			var core_a := smoothstep(0.205, 0.085, d)
+			var halo_a := pow(maxf(0.0, 1.0 - d), 2.2) * 0.66
+			var a := clampf(core_a + halo_a * (1.0 - core_a * 0.55), 0.0, 1.0)
+			var col := Color(1.0, 0.86, 0.56).lerp(Color(1.0, 0.96, 0.86), core_a)
+			col.a = a
 			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = tex
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	# mix, not add: an additive halo over a saturated blue sky always reads cool, because the
+	# sky's blue is added to the sun's warmth. Mixing lets the warm halo actually paint the sky.
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.no_depth_test = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.disable_receive_shadows = true
 	var q := QuadMesh.new()
-	q.size = Vector2(64.0, 64.0)
+	q.size = Vector2(78.0, 78.0)
 	var disc := MeshInstance3D.new()
 	disc.name = "SunDisc"
 	disc.mesh = q
