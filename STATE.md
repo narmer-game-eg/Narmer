@@ -151,3 +151,19 @@ What was changed, and what it measured in the new village frame (village_palette
 - Ambient sky light went 0.29 to 0.37, which lifted every shaded surface.
 
 Next: the roof as three or four overlapping bands with a soft shadow line where each overlaps, an eave silhouette of individual strands of visibly different lengths (the fringe still reads as drips), and the wall tint back down. Then eave silhouette, ground repeat at 2x, plaster.
+
+## Light-first pass (Dec 23, ~1:35)
+
+Main's diagnosis: the frame was being chased with material tints when the cause was the light. Done, commit d1e5d37:
+- Sun elevation 31 to 47 degrees; sun energy 1.55; sky ambient 0.45.
+- Every tint back near 1.0 (wall 1.00, floor 1.00, straw 1.00, sand 1.00). Colour lives in the textures.
+- Four proud course bands with a dark step strip under each lip; ridge pressed down, stopped at the gable, same straw material as the roof; anisotropic filtering plus a normal map on all straw surfaces.
+
+Measured on the render: blown-out pixels 13,645 then 420. Lit wall 234,210,173 and 151,130,108; roof in sun 176,141,96; ridge 199,163,115; ground median 227,200,160 (target 205,190,160).
+
+Still wrong, in this order:
+1. Texel size, not tint. The mottle in the straw tile survives at this distance but the 1-pixel strokes do not, so the roof is a smooth tan field. Rebuild the tile at 512 px with strokes 2 to 3 px wide and a lower repeat; same for plaster, which reads as flat concrete.
+2. Course bands are in the geometry and invisible in the frame. Render one hut with them exaggerated to find out whether they are too shallow or hidden before tuning them.
+3. Eave fringe is a comb again: even spacing, width and length. Density alone was the wrong fix; the spacing has to break into bunches.
+4. Ridge sits with a visible gap under it at the gable ends and is 35 points brighter than the roof.
+5. Doorway is a wooden panel flush in the wall.
