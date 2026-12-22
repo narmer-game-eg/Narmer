@@ -128,3 +128,14 @@ say so plainly instead of shipping a different-looking character.
 - Thatch: straw strokes in courses plus a course normal map, a rounded ridge roll, and a ragged eave fringe built as one MultiMesh per side. The courses are still shading, not geometry: a real drop per course is the next step.
 - Timber: rack and fence posts 16 to 17 cm, rails thicker, wood darkened; the reed bundles are varied sheaves with a thinner one behind.
 - Capture cameras: CH5SHOT now also writes close_a (hut at standing height) and close_b (granary). There is still no capture mode for chapter 1's street.
+
+## Chapter 5 - village look, open items (Dec 22, evening)
+
+Main judged the wide village frame and named four, worst first. This is the plan for the next pass.
+
+1. The horizon reads as three horizontal stripes: a bright white band, a green-grey band under it, then tan ground, each with a hard edge. Fading everything to one flat fog colour is what created it. The far ground has to dissolve into the sky's own colour over a long gradient with no plateau, and the sky at the horizon must not be near-white. Test: the eye cannot find a line where the ground ends. Likely levers: `fog_light_color` matched to `sky_horizon_color`, a lower `fog_density` with a much longer falloff, and the dunes tinted to the same family instead of a flat colour of their own.
+2. Near ground and far ground look like two terrains: dark brown blotches in front, pale cream behind. Unify the sand colour family first, then lay the two-scale variation on top. The dark patches read as damp soil, not sand. The blotches come from the ground shader's slow variation multiplying too hard (`0.88 + 0.16 * slow + 0.10 * slow2`); flatten that range and keep the tile break.
+3. The left foreground hut's roof end is a smooth rounded roll with lengthwise lines and reads as a wooden log at 4x. It is the closest object in the frame. The ridge roll and the eave end need straw texture across them, not along them, and a broken end silhouette.
+4. Middle-distance hut roofs are flat pale slabs with no thickness at the eave. The eave needs a broken silhouette: the fringe alone is not enough when the roof plane itself ends in a clean line.
+
+Order: 1 and 2 together (one colour problem), then 3, then the ground repeat at 2x, then the wall plaster. Nothing is uploaded and no version changes until Main says.
