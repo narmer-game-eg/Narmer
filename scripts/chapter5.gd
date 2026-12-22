@@ -76,7 +76,7 @@ func _test_start() -> void:
 	await _levy_beat()
 	await get_tree().create_timer(0.6).timeout
 	cam = Camera3D.new()
-	cam.near = 0.05
+	cam.near = 0.20
 	world.add_child(cam)
 	_cam(CART + Vector3(4.0, 2.0, 6.5), CART + Vector3(0.0, 1.0, 0.5), 46.0)
 	await _wait(1.2)
@@ -244,10 +244,13 @@ func _build() -> void:
 	# --- one island of wet earth, with the marsh water and its reed beds around it, so
 	# nothing in the village stands in water
 	world._box(Vector3(VIL.x, -0.4, VIL.z), Vector3(56.0, 0.8, 56.0), earth)
+	# the marsh runs out to the horizon instead of stopping in a hard-edged band at 85 m.
+	# a flat dark plane that ends in a straight line across the frame reads as a stripe, and the
+	# fog cannot dissolve an edge that is only 85 m away.
 	for dz in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 40.0), Vector3(170.0, 0.20, 30.0), wmat, false)
+		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 430.0), Vector3(1600.0, 0.20, 780.0), wmat, false)
 	for dx in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x + float(dx) * 40.0, 0.10, VIL.z), Vector3(30.0, 0.20, 56.0), wmat, false)
+		world._box(Vector3(VIL.x + float(dx) * 430.0, 0.10, VIL.z), Vector3(780.0, 0.20, 80.0), wmat, false)
 	# the shore lip, dark and wet, where the earth meets the water
 	var lip := _mat(Color(0.24, 0.21, 0.13))
 	for dz in [-1.0, 1.0]:
@@ -675,7 +678,7 @@ func _shot_driver() -> void:
 			c.visible = false
 	cam = Camera3D.new()
 	cam.near = 0.05
-	cam.far = 900.0
+	cam.far = 4000.0
 	world.add_child(cam)
 	cam.current = true
 	_cam(VIL + Vector3(0.0, 4.0, 25.0), VIL + Vector3(0.0, 1.3, -6.0), 54.0)

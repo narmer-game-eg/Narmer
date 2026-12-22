@@ -129,7 +129,7 @@ func setup(w: Node3D) -> void:
 	cam.position = Vector3(0.34, 0, 3.9)
 	cam.fov = 62.0
 	cam.near = 0.1
-	cam.far = 400.0
+	cam.far = 2000.0
 	spring.add_child(cam)
 	cam.current = true
 	if DisplayServer.is_touchscreen_available():

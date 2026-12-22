@@ -158,7 +158,8 @@ void fragment() {
 	float slow = texture(sand_tex, wpos.xz * 0.0061).r;
 	float slow2 = texture(sand_tex, wpos.xz * 0.0023 + vec2(0.37, 0.61)).r;
 	vec3 col = mix(a, b, 0.34);
-	col *= 0.88 + 0.16 * slow + 0.10 * slow2;
+	// a gentle variation only: at 0.88 to 1.14 the low-frequency term read as damp soil
+	col *= 0.96 + 0.05 * slow + 0.03 * slow2;
 	ALBEDO = col * tint;
 	NORMAL_MAP = texture(sand_nor, ua).rgb;
 	NORMAL_MAP_DEPTH = ndepth;
@@ -180,7 +181,11 @@ func _make_materials() -> void:
 	m_floor = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.26, Color(1.0, 0.91, 0.76))
 	m_granite = _std_mat(_tex("granite_tile_diff"), _tex("granite_tile_nor_gl"), _tex("granite_tile_rough"), 0.28, Color(0.76, 0.74, 0.70))
 	m_sand = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
-	m_ground = _sand_shader(0.10, 0.037, Color(1.0, 0.95, 0.86), 0.55)
+	# a custom ShaderMaterial is not fogged by the environment the way a built-in material is,
+	# so the ground stopped dissolving into the haze and its far edge drew a hard line at the
+	# horizon. The ground goes back to a standard material; the tile break has to come from a
+	# detail layer instead.
+	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75
@@ -221,16 +226,22 @@ func _setup_env() -> void:
 		Engine.max_fps = 30
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.20, 0.35, 0.62)
-	sky_mat.sky_horizon_color = Color(0.91, 0.82, 0.67)
-	sky_mat.ground_bottom_color = Color(0.38, 0.31, 0.22)
-	sky_mat.ground_horizon_color = Color(0.91, 0.82, 0.67)
+	sky_mat.sky_horizon_color = Color(0.74, 0.68, 0.57)
+	# the sky below the horizon is the haze colour, not a brown bowl: whatever the camera's far
+	# plane clips out of the ground has to read as haze, or the clip shows as a hard band
+	sky_mat.ground_bottom_color = Color(0.72, 0.66, 0.55)
+	sky_mat.ground_horizon_color = Color(0.74, 0.68, 0.57)
 	sky_mat.sun_angle_max = 0.0
 	sky_mat.sun_curve = 0.18
 	sky_mat.sky_energy_multiplier = 1.05
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
+	if OS.get_environment("SKYTEST") == "1":
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(1.0, 0.0, 1.0)
+	else:
+		env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.29
@@ -245,10 +256,15 @@ func _setup_env() -> void:
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 1.3
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.94, 0.83, 0.66)
-	env.fog_density = 0.0042
+	# the fog colour is the sky's own horizon colour, so the far ground dissolves into the sky
+	# with no line where one ends. A different colour here is what made the horizon read as bands
+	env.fog_light_color = Color(0.74, 0.68, 0.57)
+	env.fog_density = 0.0018
 	env.fog_sun_scatter = 0.35
 	env.fog_aerial_perspective = 1.0
+	# the fog was also being painted over the sky itself, which is what made the horizon a
+	# near-white band above the haze. The sky keeps most of its own colour now.
+	env.fog_sky_affect = 0.35
 	env.fog_height = 2.2
 	env.fog_height_density = 0.02
 	var we := WorldEnvironment.new()
@@ -342,7 +358,7 @@ func _build_ground() -> void:
 	# 4000, not 400: the old plane ended 200 m out, and its far edge showed as a straight band
 	# of sky-under-horizon colour between the fence line and the sky. The ground now runs past
 	# the fog's reach, so distance reads as distance instead of a wall.
-	pm.size = Vector2(4000, 4000)
+	pm.size = Vector2(12000, 12000)
 	ground.mesh = pm
 	ground.material_override = m_ground
 	ground.position = Vector3(0, -0.05, 0)
@@ -351,11 +367,13 @@ func _build_ground() -> void:
 
 # a darker granite band running from the gate to the dais, so the courtyard has a spine
 func _build_far_land() -> void:
+	if OS.get_environment("NODUNES") == "1":
+		return
 	# the courtyard walls stop at a flat horizon, which reads as an empty set.
 	# a ring of dunes far out, softened by the existing fog, gives the palace a place.
 	# a flat colour on a 40 m sphere reads as a blank white dome on the horizon, so the far
 	# dunes get the sand texture and a darker tint that keeps the sun from blowing them out
-	var mat := _sand_shader(0.24, 0.086, Color(0.90, 0.80, 0.63), 0.7)
+	var mat := _sand_shader(0.24, 0.086, Color(0.86, 0.78, 0.66), 0.7)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 20261208
 	for i in 30:
