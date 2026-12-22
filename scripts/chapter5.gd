@@ -215,10 +215,10 @@ func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.9
 func _build() -> void:
 	var mud: Texture2D = world.m_wall.albedo_texture if world.m_wall != null else null
 	# the village floor is the largest surface in the frame; at 0.30 it was the darkest thing in it
-	var earth := _mat(Color(0.62, 0.56, 0.44), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
+	var earth := _mat(Color(0.88, 0.82, 0.70), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
 	var plaster := _plaster_tex()
-	var mud_light := _mat(Color(0.90, 0.88, 0.83), plaster, 0.20)
-	var mud_dark := _mat(Color(0.72, 0.70, 0.66), plaster, 0.24)
+	var mud_light := _mat(Color(0.62, 0.61, 0.58), plaster, 0.20)
+	var mud_dark := _mat(Color(0.52, 0.51, 0.48), plaster, 0.24)
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
