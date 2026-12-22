@@ -76,7 +76,7 @@ func _ready() -> void:
 	Boot.mark("_spawn_player done")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
-	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "" and OS.get_environment("CH5SHOT") == "":
+	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "" and OS.get_environment("CH5SHOT") == "" and OS.get_environment("CH5TEST") == "":
 		var menu := CanvasLayer.new()
 		menu.set_script(load("res://scripts/menu.gd"))
 		menu.name = "Menu"

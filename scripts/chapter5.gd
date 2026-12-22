@@ -17,7 +17,8 @@ extends Node
 # INVENTED, because the PDF gives no scene for any of it: the village layout and its huts,
 # the channels and the reeds, how the levy is collected and how نعرم breaks it, the boat, the
 # granary, every camera angle, every objective line, and how the arrows and the smoke bombs
-# behave as items.
+# behave as items. Every word spoken in the levy beat (the collector and نعرم) is invented
+# too: the PDF gives that situation and no dialogue for it.
 #
 # NO VOICE: this chapter has no recordings yet, so its lines are subtitle only.
 #
@@ -37,7 +38,7 @@ const LINES := [
 # the village centre, and the levy cart where the chapter's first half happens
 const VIL := Vector3(340.0, 0.0, 60.0)
 const CART := Vector3(347.0, 0.0, 66.0)
-const ARRIVE := Vector3(340.0, 0.0, 100.0)
+const ARRIVE := Vector3(340.0, 0.0, -8.0)
 
 var world: Node3D
 var hud
@@ -49,12 +50,140 @@ var started := false
 var finished := false
 var cart_node: Node3D
 var figures: Array = []
+var soldiers: Array = []
+var villagers: Array = []
+var marker: Node3D
+var step := 0
+var testing := false
 
 func _ready() -> void:
 	world = get_parent()
 	_build()
 	if OS.get_environment("CH5SHOT") != "":
 		call_deferred("_shot_driver")
+	if OS.get_environment("CH5TEST") != "":
+		call_deferred("_test_start")
+
+func _test_start() -> void:
+	testing = true
+	hud = world.hud
+	player = world.player
+	await get_tree().create_timer(0.4).timeout
+	begin()
+	await get_tree().create_timer(1.2).timeout
+	player.global_position = Vector3(CART.x, 0.06, CART.z + 6.0)
+	await get_tree().create_timer(0.6).timeout
+	await _levy_beat()
+	await get_tree().create_timer(0.6).timeout
+	cam = Camera3D.new()
+	cam.near = 0.05
+	world.add_child(cam)
+	_cam(CART + Vector3(4.0, 2.0, 6.5), CART + Vector3(0.0, 1.0, 0.5), 46.0)
+	await _wait(1.2)
+	await _shot("beat")
+	get_tree().quit()
+
+# --- the chapter itself ----------------------------------------------------
+func begin() -> void:
+	if started:
+		return
+	started = true
+	hud = world.hud
+	player = world.player
+	sfx = AudioStreamPlayer.new()
+	add_child(sfx)
+	hud.title.text = "نعرم — الفصل الخامس"
+	player.set_disguised(true)
+	player.global_position = Vector3(ARRIVE.x, 0.06, ARRIVE.z)
+	player.velocity = Vector3.ZERO
+	player.cam_yaw = PI
+	player.model.rotation.y = 0.0
+	if player.cam != null:
+		player.cam.current = true
+	if player.has_method("snap_camera"):
+		player.snap_camera()
+	hud.objective = "اتجه إلى القرية"
+	hud.caption = "(أعماق الدلتا، قرية (بيت-حت))"
+	hud.root.queue_redraw()
+	marker.visible = true
+	await _wait(2.6)
+	hud.caption = ""
+	hud.root.queue_redraw()
+
+func _process(_d: float) -> void:
+	if testing:
+		return
+	if not started or busy or finished or step != 0 or hud == null:
+		return
+	var p: Vector3 = player.global_position
+	if Vector2(p.x - CART.x, p.z - CART.z).length() < 7.0:
+		_levy_beat()
+
+# The levy. The PDF gives the situation and no words for it, so every line spoken here is
+# INVENTED and is marked as such in the header of this file.
+func _levy_beat() -> void:
+	if step != 0:
+		return
+	step = 1
+	busy = true
+	player.scripted = true
+	player.s_dir = Vector2.ZERO
+	marker.visible = false
+	hud.objective = ""
+	hud.cinematic = true
+	cam = Camera3D.new()
+	cam.near = 0.05
+	world.add_child(cam)
+	# stand نعرم in front of the cart, facing the two collectors
+	var stand := Vector3(CART.x - 0.4, 0.06, CART.z + 4.2)
+	player.global_position = stand
+	player.model.rotation.y = PI
+	player.cam_yaw = 0.0
+	if player.has_method("snap_camera"):
+		player.snap_camera()
+	_cam(CART + Vector3(6.6, 2.0, 3.4), CART + Vector3(-1.0, 1.1, 1.6), 44.0)
+	hud.caption = "(جباة الملك يفرضون الإتاوة على القرية)"
+	hud.root.queue_redraw()
+	await _wait(2.4)
+	hud.caption = ""
+	hud.show_line("جابي الملك", "هذه إتاوة الشهر. ادفعوها، أو نأخذ ما بقي من الحب.")
+	hud.root.queue_redraw()
+	await _wait(3.4)
+	hud.show_line("نعرم", "لن تأخذوا من هذه القرية حبة أخرى.")
+	hud.root.queue_redraw()
+	await _wait(2.8)
+	# the collectors give way and leave the cart where it stands
+	for i in soldiers.size():
+		var sd: Node3D = soldiers[i]
+		var off := Vector3(-6.0 - float(i) * 1.4, 0.0, -9.0)
+		var tw := create_tween()
+		tw.tween_property(sd, "position", sd.position + off, 4.0)
+	hud.caption = "(تراجع الجابيان عن القرية، وتركا الحب)"
+	hud.root.queue_redraw()
+	await _wait(4.2)
+	hud.caption = ""
+	hud.clear_line()
+	# the village comes out to him
+	for i in villagers.size():
+		var v: Node3D = villagers[i]
+		var tw2 := create_tween()
+		tw2.tween_property(v, "position", v.position + Vector3(0.6, 0.0, -2.2), 3.0)
+	hud.caption = "(أهل القرية يفتحون بابهم للملك الشاب)"
+	hud.root.queue_redraw()
+	await _wait(3.0)
+	hud.caption = ""
+	await _shot("beat_b")
+	# back to the player's own camera
+	if cam != null:
+		cam.queue_free()
+		cam = null
+	hud.cinematic = false
+	player.scripted = false
+	if player.cam != null:
+		player.cam.current = true
+	hud.objective = "ابحث عن (بيت-حت)"
+	hud.root.queue_redraw()
+	busy = false
 
 # --- materials -------------------------------------------------------------
 func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.95) -> StandardMaterial3D:
@@ -155,15 +284,40 @@ func _build() -> void:
 	# --- the levy: the cart, the sacks taken off the granary, and the soldiers
 	_levy(CART, wood, grain)
 
+	# --- the way in: a causeway from the south bank, so the village can be walked to
+	world._box(Vector3(VIL.x, -0.4, VIL.z - 50.0), Vector3(7.0, 0.8, 46.0), earth)
+	world._box(Vector3(VIL.x, 0.22, VIL.z - 27.4), Vector3(7.0, 0.30, 1.2), lip)
+	# --- the way marker, a low ring on the causeway
+	marker = Node3D.new()
+	var mm := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.8
+	cm.bottom_radius = 0.8
+	cm.height = 0.10
+	mm.mesh = cm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(1.0, 0.84, 0.40, 0.35)
+	gm.emission_enabled = true
+	gm.emission = Color(1.0, 0.78, 0.34)
+	gm.emission_energy_multiplier = 1.2
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.material_override = gm
+	mm.position.y = 0.12
+	marker.add_child(mm)
+	marker.position = Vector3(VIL.x, 0.06, VIL.z - 22.0)
+	marker.visible = false
+	world.level.add_child(marker)
+
 	# --- the people: two soldiers at the cart, four villagers standing back from it
-	_figure(CART + Vector3(-1.6, 0.0, 2.2), Color(0.34, 0.28, 0.18), 0.78, 0.94, 168.0, "Levy_Soldier_A")
-	_figure(CART + Vector3(1.9, 0.0, 1.9), Color(0.52, 0.33, 0.18), 0.76, 0.92, 205.0, "Levy_Soldier_B")
+	soldiers.append(_figure(CART + Vector3(-1.6, 0.0, 2.2), Color(0.34, 0.28, 0.18), 0.78, 0.94, 168.0, "Levy_Soldier_A"))
+	soldiers.append(_figure(CART + Vector3(1.9, 0.0, 1.9), Color(0.52, 0.33, 0.18), 0.76, 0.92, 205.0, "Levy_Soldier_B"))
 	_spear(CART + Vector3(-1.6, 0.0, 2.2), 168.0, wood)
 	_spear(CART + Vector3(1.9, 0.0, 1.9), 205.0, wood)
-	_figure(VIL + Vector3(-3.4, 0.0, 9.6), Color(0.94, 0.90, 0.80), 0.82, 1.02, 8.0, "Villager_A")
-	_figure(VIL + Vector3(-1.2, 0.0, 10.4), Color(0.72, 0.52, 0.34), 0.86, 1.06, -12.0, "Villager_B")
-	_figure(VIL + Vector3(2.0, 0.0, 9.2), Color(0.52, 0.44, 0.60), 0.78, 0.96, 22.0, "Villager_C")
-	_figure(VIL + Vector3(4.2, 0.0, 11.0), Color(0.88, 0.84, 0.74), 0.80, 1.00, -4.0, "Villager_D")
+	villagers.append(_figure(VIL + Vector3(-3.4, 0.0, 9.6), Color(0.94, 0.90, 0.80), 0.82, 1.02, 8.0, "Villager_A"))
+	villagers.append(_figure(VIL + Vector3(-1.2, 0.0, 10.4), Color(0.72, 0.52, 0.34), 0.86, 1.06, -12.0, "Villager_B"))
+	villagers.append(_figure(VIL + Vector3(2.0, 0.0, 9.2), Color(0.52, 0.44, 0.60), 0.78, 0.96, 22.0, "Villager_C"))
+	villagers.append(_figure(VIL + Vector3(4.2, 0.0, 11.0), Color(0.88, 0.84, 0.74), 0.80, 1.00, -4.0, "Villager_D"))
 
 	# the village is far enough from the court and the harbour that it is never in their
 	# frames, so its boxes are left unmerged for now; measure before batching it.
@@ -289,7 +443,7 @@ func _levy(p: Vector3, wood: Material, grain: Material) -> void:
 	world._box(Vector3(-1.4, 0.16, -1.7), Vector3(0.9, 0.32, 0.9), grain, false, g)
 
 # --- people ----------------------------------------------------------------
-func _figure(pos: Vector3, col: Color, hem: float, klen: float, yaw: float, nm: String) -> void:
+func _figure(pos: Vector3, col: Color, hem: float, klen: float, yaw: float, nm: String) -> Node3D:
 	var f := Node3D.new()
 	f.name = nm
 	f.set_script(load("res://scripts/body_npc.gd"))
@@ -300,6 +454,7 @@ func _figure(pos: Vector3, col: Color, hem: float, klen: float, yaw: float, nm: 
 	world.level.add_child(f)
 	f.position = Vector3(pos.x, world._ground_y(pos.x, pos.z), pos.z)
 	figures.append(f)
+	return f
 
 func _spear(at: Vector3, yaw: float, wood: Material) -> void:
 	var s := MeshInstance3D.new()

@@ -108,3 +108,15 @@ say so plainly instead of shipping a different-looking character.
 - Known weak: the thatch is an untextured flat brown, the huts are plain boxes, the reeds are
   sticks, the ground is bare, the figures are the shared body rig in plain kilts. It reads as
   a village at gameplay distance; it is not at the chapter 3 court's standard yet.
+
+## Chapter 5 - the levy beat (22 Dec, 10:07)
+- Chapter 4's _end() now hands over to Chapter5.begin(): the player arrives on the south
+  causeway (ARRIVE = VIL + (0,0,-68)) with the objective "اتجه إلى القرية" and a marker ring.
+- Walking within 7 m of the cart starts the levy beat: camera over the cart, نعرم stands in
+  front of the collectors, two captions and two spoken lines, the collectors walk off and
+  leave the grain, the villagers come out, then the HUD returns with "ابحث عن (بيت-حت)".
+- INVENTED and marked as such in the file: every word spoken in this beat. The PDF gives the
+  situation and no dialogue for it.
+- CH5TEST=1 runs the beat and writes /downloads/shots/ch5_beat.png and ch5_beat_b.png.
+- Known gap: the compass ring is empty in the village (it is drawn for the palace), and
+  بيت-حت's scene still waits on the rigged female mesh.

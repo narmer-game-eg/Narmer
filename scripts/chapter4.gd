@@ -851,7 +851,12 @@ func _end() -> void:
 	if cam != null:
 		cam.queue_free()
 		cam = null
-	hud.objective = "الفصل الخامس: سيدة المستنقعات — قيد الإعداد"
+	# hand over to chapter 5: the marsh village, where the levy is the first thing he meets
+	var n5: Node = get_parent().get_node_or_null("Chapter5")
+	if n5 != null:
+		n5.begin()
+	else:
+		hud.objective = "الفصل الخامس: سيدة المستنقعات — قيد الإعداد"
 	hud.root.queue_redraw()
 	busy = false
 	if OS.get_environment("CH4SHOT") != "":
