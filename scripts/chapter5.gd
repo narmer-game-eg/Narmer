@@ -217,8 +217,8 @@ func _build() -> void:
 	# the village floor is the largest surface in the frame; at 0.30 it was the darkest thing in it
 	var earth := _mat(Color(0.62, 0.56, 0.44), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
 	var plaster := _plaster_tex()
-	var mud_light := _mat(Color(1.18, 1.15, 1.08), plaster, 0.20)
-	var mud_dark := _mat(Color(0.80, 0.78, 0.74), plaster, 0.24)
+	var mud_light := _mat(Color(0.90, 0.88, 0.83), plaster, 0.20)
+	var mud_dark := _mat(Color(0.72, 0.70, 0.66), plaster, 0.24)
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
@@ -451,9 +451,14 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		mm.instance_count = cnt
 		for i in cnt:
 			var fx := -(w + 0.9) * 0.5 + (float(i) + 0.5) * ((w + 0.9) / float(cnt))
-			var hh := randf_range(0.08, 0.46)
-			var bs := Basis().scaled(Vector3(randf_range(0.6, 1.5), hh, 1.0))
-			bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.16, 0.16))
+			# about a fifth of the slots are left empty, so the fringe hangs in bunches with
+			# gaps between them instead of as a curtain
+			if randf() < 0.22:
+				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+				continue
+			var hh := randf_range(0.05, 0.62)
+			var bs := Basis().scaled(Vector3(randf_range(0.25, 1.7), hh, 1.0))
+			bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.30, 0.30))
 			mm.set_instance_transform(i, Transform3D(bs, Vector3(fx, eave_y - hh * 0.5 + 0.03, ez + randf_range(-0.03, 0.03))))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
@@ -462,43 +467,21 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		# the roof edge has thickness: a dark board tucked under the eave, so a middle-distance
 		# roof is not a paper slab ending in a clean line
 		world._box(Vector3(0.0, eave_y - 0.02, ez), Vector3(w + 0.94, 0.09, 0.13), thatch_dark, false, h)
-	# a rounded straw ridge, laid along the ridge line: a box cap left the slab edges poking
-	# through as a row of square teeth, which is the first thing the eye catches on the silhouette
-	var rlen: float = w + 0.62
-	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06, 0.0), 0.34, rlen, thatch_ridge, false, h)
-	ridge.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	# a bundle is not a tube: two more rolls of a different radius, sagging a little off centre,
-	# so the cross-section is lumpy and the silhouette is not a perfect arc
-	for rb2 in [[0.26, 0.06, -0.10], [0.22, -0.04, 0.09], [0.18, 0.02, 0.02]]:
-		var extra: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06 + float(rb2[1]), float(rb2[2])),
-			float(rb2[0]), rlen + randf_range(-0.20, 0.06), thatch_ridge, false, h)
-		extra.rotation_degrees = Vector3(0.0, 0.0, 90.0 + randf_range(-1.2, 1.2))
-	# straw lying along the slope in tufts, the way it is laid on a ridge: bunches that run down
-	# one side or the other, not a brush of spikes radiating out of the roll
-	var rb := BoxMesh.new()
-	rb.size = Vector3(0.05, 1.0, 0.038)
-	var rm := MultiMesh.new()
-	rm.transform_format = MultiMesh.TRANSFORM_3D
-	rm.mesh = rb
-	var tufts := 15
-	rm.instance_count = tufts * 5
-	var ri := 0
-	for i in tufts:
-		var tx := -rlen * 0.5 + (float(i) + 0.5) * rlen / float(tufts) + randf_range(-0.04, 0.04)
-		var side := 1.0 if (i % 2 == 0) else -1.0
-		for kk in 5:
-			var ln := randf_range(0.13, 0.32)
-			var bb := Basis(Vector3(1, 0, 0), side * (PI * 0.5 + randf_range(-0.38, 0.38)))
-			bb = bb.rotated(Vector3(0, 1, 0), randf_range(-0.28, 0.28))
-			bb = bb.scaled(Vector3(1.0, ln, 1.0))
-			var pos := Vector3(tx + randf_range(-0.05, 0.05),
-				wall_h + rise + 0.06 + randf_range(0.02, 0.16), side * randf_range(0.06, 0.24))
-			rm.set_instance_transform(ri, Transform3D(bb, pos))
-			ri += 1
-	var rmm := MultiMeshInstance3D.new()
-	rmm.multimesh = rm
-	rmm.material_override = thatch_pale
-	h.add_child(rmm)
+	# the ridge as a bundle of thin straw rolls lying along the peak: the single fat tube read as
+	# a painted beam, and its end caps as discs. These taper away at both ends and sit slightly
+	# proud, and there are no separate strand sprites on it.
+	var rlen: float = w + 0.50
+	var bundles := [[0.075, 0.02, 0.00, 1.00], [0.062, 0.05, -0.09, 0.94], [0.055, 0.04, 0.09, 0.90],
+		[0.048, 0.09, 0.02, 0.86], [0.040, 0.07, -0.05, 0.80], [0.034, 0.11, 0.06, 0.74]]
+	for bd in bundles:
+		var roll: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.04 + float(bd[1]), float(bd[2])),
+			float(bd[0]), rlen * float(bd[3]), thatch_lit, false, h)
+		roll.rotation_degrees = Vector3(0.0, 0.0, 90.0 + randf_range(-1.6, 1.6))
+		# tapered ends: a short cone tucked under each end of every roll
+		for e3 in [-1.0, 1.0]:
+			var tip: MeshInstance3D = world._cyl(Vector3(float(e3) * (rlen * float(bd[3]) * 0.5 + 0.05),
+				wall_h + rise + 0.04 + float(bd[1]), float(bd[2])), float(bd[0]) * 0.55, 0.12, thatch_lit, false, h)
+			tip.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
 			Vector3(0.12, rise * 0.66, d * 0.58), wall_mat, false, h)
@@ -556,10 +539,10 @@ func _thatch_tex() -> ImageTexture:
 		var bright := randf_range(-0.26, 0.24)
 		var w := 1 + int(randf() * 2.0)
 		for k in int(ln):
-			var yy := int(y0 + float(k)) % S
-			var xx := int(x0 + lean * float(k))
+			var yy := posmod(int(y0 + float(k)), S)
+			var xx := posmod(int(x0 + lean * float(k)), S)
 			for ww in w:
-				var px := (xx + ww) % S
+				var px := posmod(xx + ww, S)
 				var c := img.get_pixel(px, yy)
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
 				img.set_pixel(px, yy, Color(v2, v2 * 0.96, v2 * 0.87))
