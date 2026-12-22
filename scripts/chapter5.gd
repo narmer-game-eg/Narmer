@@ -222,11 +222,11 @@ func _build() -> void:
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
-	var thatch_lit := _mat(Color(0.98, 0.94, 0.84), tt, 1.7, 0.95, false)
+	var thatch_lit := _mat(Color(0.96, 0.91, 0.78), tt, 1.7, 0.95, false)
 	thatch_lit.emission_enabled = true
 	thatch_lit.emission = Color(0.42, 0.37, 0.24)
 	thatch_lit.emission_energy_multiplier = 0.22
-	var thatch_top := _mat(Color(1.0, 0.97, 0.88), tt, 1.7, 0.95, false)
+	var thatch_top := _mat(Color(0.99, 0.95, 0.84), tt, 1.7, 0.95, false)
 	thatch_top.emission_enabled = true
 	thatch_top.emission = Color(0.50, 0.44, 0.29)
 	thatch_top.emission_energy_multiplier = 0.30
@@ -472,11 +472,11 @@ func _thatch_tex() -> ImageTexture:
 	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	for y in S:
 		var t := float(y) / float(S)
-		var base := 0.86 + 0.10 * (1.0 - t)
+		var base := 0.78 + 0.10 * (1.0 - t)
 		for x in S:
 			var n := randf() * 0.07
 			var v := base + n
-			img.set_pixel(x, y, Color(v, v * 0.94, v * 0.76))
+			img.set_pixel(x, y, Color(v, v * 0.92, v * 0.71))
 	# the straws: short strokes, near vertical with a slight lean, some lighter, some darker
 	for i in 1400:
 		var x0 := randf() * float(S)
@@ -492,7 +492,7 @@ func _thatch_tex() -> ImageTexture:
 				var px := (xx + ww) % S
 				var c := img.get_pixel(px, yy)
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
-				img.set_pixel(px, yy, Color(v2, v2 * 0.94, v2 * 0.76))
+				img.set_pixel(px, yy, Color(v2, v2 * 0.92, v2 * 0.71))
 	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
 	for band in range(0, S, 73):
 		for x in S:
