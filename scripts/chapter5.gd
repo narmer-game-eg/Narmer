@@ -222,10 +222,18 @@ func _build() -> void:
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
+	var thatch_lit := _mat(Color(0.98, 0.94, 0.84), tt, 1.7, 0.95, false)
+	thatch_lit.emission_enabled = true
+	thatch_lit.emission = Color(0.42, 0.37, 0.24)
+	thatch_lit.emission_energy_multiplier = 0.22
+	var thatch_top := _mat(Color(1.0, 0.97, 0.88), tt, 1.7, 0.95, false)
+	thatch_top.emission_enabled = true
+	thatch_top.emission = Color(0.50, 0.44, 0.29)
+	thatch_top.emission_energy_multiplier = 0.30
 	thatch.normal_enabled = true
 	thatch.normal_texture = _thatch_normal()
 	thatch.normal_scale = 1.0
-	var thatch_dark := _mat(Color(0.38, 0.32, 0.22), tt, 2.2, 0.95, false)
+	var thatch_dark := _mat(Color(0.56, 0.49, 0.36), tt, 2.2, 0.95, false)
 	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
 	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
 	var wood := _mat(Color(0.23, 0.165, 0.105), null, 0.2)
@@ -259,7 +267,7 @@ func _build() -> void:
 	]
 	for s in spots:
 		var p: Vector3 = VIL + Vector3(s[0].x, 0.0, s[0].z)
-		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, thatch_pale, wood)
+		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, thatch_pale, thatch_lit, thatch_top, wood)
 
 	# --- reeds: clumps along the shore and out in the water, thick enough to read as
 	# a reed bed rather than as sticks
@@ -340,7 +348,7 @@ func _build() -> void:
 	# frames, so its boxes are left unmerged for now; measure before batching it.
 
 func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
-		thatch: Material, thatch_dark: Material, thatch_pale: Material, wood: Material) -> void:
+		thatch: Material, thatch_dark: Material, thatch_pale: Material, thatch_lit: Material, thatch_top: Material, wood: Material) -> void:
 	var h := Node3D.new()
 	h.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	h.rotation_degrees = Vector3(0, yaw, 0)
@@ -382,21 +390,48 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		var L: float = d * 0.80
 		var K := 5
 		var bm2 := BoxMesh.new()
-		bm2.size = Vector3(w + 0.94, 0.075, L / float(K) * 1.16)
+		bm2.size = Vector3(w + 0.94, 0.042, L / float(K) * 1.16)
 		var mm3 := MultiMesh.new()
 		mm3.transform_format = MultiMesh.TRANSFORM_3D
 		mm3.mesh = bm2
-		mm3.instance_count = K
-		for i in K:
+		mm3.instance_count = K - 1
+		for i in K - 1:
 			var zz := -L * 0.5 + (float(i) + 0.5) * (L / float(K))
-			var yy := 0.125 + 0.010 * float(i)
-			var bs2 := Basis().rotated(Vector3(1, 0, 0), randf_range(-0.05, 0.05))
+			var yy := 0.118 + 0.004 * float(i)
+			var bs2 := Basis().rotated(Vector3(1, 0, 0), randf_range(-0.04, 0.04))
 			bs2 = bs2.scaled(Vector3(randf_range(0.98, 1.02), 1.0, randf_range(0.88, 1.12)))
 			mm3.set_instance_transform(i, Transform3D(bs2, Vector3(randf_range(-0.06, 0.06), yy, zz)))
 		var mmi3 := MultiMeshInstance3D.new()
 		mmi3.multimesh = mm3
-		mmi3.material_override = thatch
+		mmi3.material_override = thatch_lit
 		slab.add_child(mmi3)
+		# the top course sits under the ridge and catches the most sky, so it is the brightest board
+		var topb: MeshInstance3D = world._box(Vector3(0.0, 0.128, -L * 0.5 + (float(K) - 0.5) * (L / float(K))),
+			Vector3(w + 0.94, 0.042, L / float(K) * 1.16), thatch_top, false)
+		slab.add_child(topb)
+		# ragged straw ends hanging over the lower edge of every course: the edge is never straight
+		var bm4 := BoxMesh.new()
+		bm4.size = Vector3(0.026, 1.0, 0.022)
+		var mm4 := MultiMesh.new()
+		mm4.transform_format = MultiMesh.TRANSFORM_3D
+		mm4.mesh = bm4
+		var per := int((w + 0.94) / 0.05)
+		mm4.instance_count = per * K
+		var k4 := 0
+		for i in K:
+			var zz2 := -L * 0.5 + (float(i) + 0.5) * (L / float(K)) - (L / float(K) * 1.16) * 0.5
+			var yy2 := 0.112 + 0.004 * float(i)
+			for j in per:
+				var ex := -(w + 0.94) * 0.5 + (float(j) + 0.5) * (w + 0.94) / float(per)
+				var ln := randf_range(0.04, 0.15)
+				var b4 := Basis().scaled(Vector3(1.0, ln, 1.0))
+				b4 = b4.rotated(Vector3(0, 0, 1), randf_range(-0.45, 0.45))
+				mm4.set_instance_transform(k4, Transform3D(b4, Vector3(ex + randf_range(-0.02, 0.02), yy2 - ln * 0.42, zz2 + randf_range(-0.02, 0.02))))
+				k4 += 1
+		var mmi4 := MultiMeshInstance3D.new()
+		mmi4.multimesh = mm4
+		mmi4.material_override = thatch_lit
+		slab.add_child(mmi4)
 		# a ragged straw fringe along the eave: thatch ends in loose straw, not in a cut board.
 		# One MultiMesh per side so sixty straws cost one draw call, which matters on his phone
 		var ez: float = float(s2) * ((d * 0.5 + 0.42) * 0.5 + cos(pitch) * (d * 0.80 * 0.5))
@@ -437,11 +472,11 @@ func _thatch_tex() -> ImageTexture:
 	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	for y in S:
 		var t := float(y) / float(S)
-		var base := 0.68 + 0.10 * (1.0 - t)
+		var base := 0.86 + 0.10 * (1.0 - t)
 		for x in S:
 			var n := randf() * 0.07
 			var v := base + n
-			img.set_pixel(x, y, Color(v, v * 0.90, v * 0.68))
+			img.set_pixel(x, y, Color(v, v * 0.94, v * 0.76))
 	# the straws: short strokes, near vertical with a slight lean, some lighter, some darker
 	for i in 1400:
 		var x0 := randf() * float(S)
@@ -457,7 +492,7 @@ func _thatch_tex() -> ImageTexture:
 				var px := (xx + ww) % S
 				var c := img.get_pixel(px, yy)
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
-				img.set_pixel(px, yy, Color(v2, v2 * 0.90, v2 * 0.68))
+				img.set_pixel(px, yy, Color(v2, v2 * 0.94, v2 * 0.76))
 	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
 	for band in range(0, S, 73):
 		for x in S:
