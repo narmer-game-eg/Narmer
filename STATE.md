@@ -182,3 +182,16 @@ Still failing, and why:
 5. Ground sample 235,211,182 against 205,190,160.
 
 The pattern: the roof, courses, ridge and fringe are separate boxes and cylinders sitting on the roof, and at 40 px/m separate objects read as separate objects. Next pass builds the roof as ONE stepped mesh (slopes + course lips + ridge as its top, single material), with the eave silhouette from the lowest course's edge.
+
+## Roof as one mesh (Dec 23, ~1:47), commit 2dc6fb4
+
+The roof of each hut is now a single generated ArrayMesh (`_roof()` in chapter5.gd): nine courses per slope as strips ending in a proud 8.5 cm butt end with a darker vertex-coloured step face; the ridge as a cap on the same mesh (56 cm across the apex, edges landing on both slopes, no separate roll); the eave as the lowest course's own edge hanging 6-20 cm past the eave line with a per-column drop, so the raggedness is in the silhouette. The slab, the course boards, the ridge cylinders and the fringe boxes are all deleted.
+
+Straw warmed to 0.96,0.88,0.72; clump contrast raised. Measured: blown-out pixels 105, roof in sun 192,164,117, ridge 166,140,98, lit wall 165,144,119.
+
+Still short:
+1. Courses read like shingles: strips between the lips too even, straw texture still faint. Vary lip depth and strip width per course, and raise clump visibility.
+2. A few eave drops still read as notches.
+3. Wall is grey-beige concrete: needs a warmer plaster albedo and more patch contrast.
+4. Ground pale, ~235 at the sample, target 205,190,160.
+5. Marsh band behind the huts still reads as a rule.
