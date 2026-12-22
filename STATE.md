@@ -206,3 +206,11 @@ Measured: blown-out pixels 105; roof median 168,147,121, strips at p80 234,209,1
 
 Read of it: courses read as layers with a shadow line under each. Strips still too pale and too even, so it reads as stacked boards rather than straw. Next fix is strip colour and clump contrast inside the strips, not the mesh shape.
 Outstanding: wall plaster colour, ground, marsh band, ground repeat, plaster pass, chapter 1.
+
+## Roof contrast pass (Dec 23, ~1:50), commit a52cd23 - NOT RENDERED
+
+Main's numbers on village_mesh2.png: the roof ran 58,43,22 at p10 to 241,216,179 at p90 with median 231,204,165, i.e. about 180 points inside one material. Thatch is low contrast: strips and shadow lines together should live between about 140 and 205, strips near 200,180,130, lip shadow near 150,130,95, and four or five courses, not nine.
+
+In the code, unrendered: N = 5 with the bottom course thickest; strip albedo 0.74,0.66,0.47; lip shadow lifted to near-strip value with its normal turned back toward the slope normal (soft gradient, not a hard band); per-course tint variation.
+
+Next run: render, measure p10/p50/p90 against 140-205 and 200,180,130, tune from the numbers. Then wall (190,175,150), ground (205,190,160 median), marsh band.
