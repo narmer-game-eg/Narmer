@@ -196,7 +196,7 @@ func _levy_beat() -> void:
 	busy = false
 
 # --- materials -------------------------------------------------------------
-func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.95) -> StandardMaterial3D:
+func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.95, tri: bool = true) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.roughness = rough
@@ -204,7 +204,10 @@ func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.9
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	if tex != null:
 		m.albedo_texture = tex
-		m.uv1_triplanar = true
+		# triplanar is right for walls and ground, but on a 44 degree roof slab it blends the
+		# X and Y projections and smears long diagonal bands across the straw, so the roof asks
+		# for plain box UVs
+		m.uv1_triplanar = tri
 		m.uv1_scale = Vector3(uv, uv, uv)
 	return m
 
@@ -217,8 +220,11 @@ func _build() -> void:
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
-	var thatch := _mat(Color(0.56, 0.47, 0.31), tt, 0.22)
-	var thatch_dark := _mat(Color(0.34, 0.27, 0.17), tt, 0.22)
+	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 2.2, 0.95, false)
+	thatch.normal_enabled = true
+	thatch.normal_texture = _thatch_normal()
+	thatch.normal_scale = 1.0
+	var thatch_dark := _mat(Color(0.38, 0.32, 0.22), tt, 2.2, 0.95, false)
 	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
 	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
 	var wood := _mat(Color(0.23, 0.165, 0.105), null, 0.2)
@@ -355,6 +361,10 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	world._box(Vector3(0.0, wall_h - 0.28, d * 0.5), Vector3(door, 0.56, t), wall_mat, true, h)
 	# the doorway itself: a dark interior so it reads as a way in, not a painted square
 	world._box(Vector3(0.0, 0.85, d * 0.5 - 0.05), Vector3(door, 1.7, 0.06), thatch_dark, false, h)
+	# and a frame around it: two jambs and a lintel in timber, or the opening reads as a hole
+	for sj in [-1.0, 1.0]:
+		world._box(Vector3(float(sj) * (door * 0.5 + 0.07), 0.88, d * 0.5 + 0.02), Vector3(0.14, 1.78, 0.18), wood, true, h)
+	world._box(Vector3(0.0, 1.80, d * 0.5 + 0.02), Vector3(door + 0.42, 0.16, 0.20), wood, true, h)
 	# two slopes over a ridge, with the gable ends filled by a panel so no sky shows
 	# through the triangle
 	var rise := 1.55
@@ -385,7 +395,10 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		mmi.multimesh = mm
 		mmi.material_override = thatch
 		h.add_child(mmi)
-	world._box(Vector3(0.0, wall_h + rise + 0.04, 0.0), Vector3(w + 1.0, 0.24, 0.6), thatch_dark, false, h)
+	# a rounded straw ridge, laid along the ridge line: a box cap left the slab edges poking
+	# through as a row of square teeth, which is the first thing the eye catches on the silhouette
+	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.10, 0.0), 0.26, w + 1.0, thatch, false, h)
+	ridge.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
 			Vector3(0.12, rise * 0.66, d * 0.58), thatch_dark, false, h)
@@ -402,11 +415,11 @@ func _thatch_tex() -> ImageTexture:
 	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	for y in S:
 		var t := float(y) / float(S)
-		var base := 0.58 + 0.12 * (1.0 - t)
+		var base := 0.68 + 0.10 * (1.0 - t)
 		for x in S:
 			var n := randf() * 0.07
 			var v := base + n
-			img.set_pixel(x, y, Color(v, v * 0.82, v * 0.55))
+			img.set_pixel(x, y, Color(v, v * 0.90, v * 0.68))
 	# the straws: short strokes, near vertical with a slight lean, some lighter, some darker
 	for i in 1400:
 		var x0 := randf() * float(S)
@@ -422,7 +435,7 @@ func _thatch_tex() -> ImageTexture:
 				var px := (xx + ww) % S
 				var c := img.get_pixel(px, yy)
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
-				img.set_pixel(px, yy, Color(v2, v2 * 0.82, v2 * 0.55))
+				img.set_pixel(px, yy, Color(v2, v2 * 0.90, v2 * 0.68))
 	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
 	for band in range(0, S, 64):
 		for x in S:
@@ -431,6 +444,29 @@ func _thatch_tex() -> ImageTexture:
 				var c2 := img.get_pixel(x, yy2)
 				var f := 0.70 if k == 0 else (0.82 if k == 1 else (1.10 if k == 3 else 1.0))
 				img.set_pixel(x, yy2, Color(clamp(c2.r * f, 0.0, 1.0), clamp(c2.g * f, 0.0, 1.0), clamp(c2.b * f, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+func _thatch_normal() -> ImageTexture:
+	# each course of straw drops away at its lower edge, so the light catches a lip there. Without
+	# a normal map the roof is a flat plane with painted lines on it and never reads as layers.
+	var S := 256
+	var hgt := PackedFloat32Array()
+	hgt.resize(S * S)
+	for y in S:
+		var cy := float(y % 64) / 64.0
+		var drop := 1.0 - cy
+		for x in S:
+			# a smooth wobble, not per-pixel noise: random height reads as leopard spots under
+			# the sun, while a low-frequency wave reads as straw laid slightly unevenly
+			var wob := 0.10 * sin(float(x) * 0.11 + float(y) * 0.05) + 0.06 * sin(float(x) * 0.31 - float(y) * 0.02)
+			hgt[y * S + x] = drop * 0.85 + wob * 0.15
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+	for y in S:
+		for x in S:
+			var hx := hgt[y * S + ((x + 1) % S)] - hgt[y * S + ((x - 1 + S) % S)]
+			var hy := hgt[((y + 1) % S) * S + x] - hgt[((y - 1 + S) % S) * S + x]
+			var n := Vector3(-hx * 2.4, -hy * 2.4, 1.0).normalized()
+			img.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
 	return ImageTexture.create_from_image(img)
 
 func _reeds(base: Vector3, a: Material, b: Material, sc: float) -> void:
@@ -451,10 +487,19 @@ func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material) -> void:
 	world._box(Vector3(0.0, 1.66, 0.0), Vector3(3.1, 0.14, 0.14), wood, true, g)
 	# bundles of reed hung over the bar to dry: each one is a sheaf, not a single stick, so it
 	# gets a wide body with a second thinner sheaf tucked behind it
+	var sx := -1.30
 	for i in 7:
-		var x := -1.25 + float(i) * 0.42
-		world._box(Vector3(x, 1.18, 0.0), Vector3(0.30, 0.94, 0.07), reed_m, false, g)
-		world._box(Vector3(x + 0.06, 1.10, 0.07), Vector3(0.13, 0.80, 0.05), reed_m, false, g)
+		var bw := randf_range(0.20, 0.34)
+		var bh := randf_range(0.72, 0.98)
+		var lean := randf_range(-0.16, 0.16)
+		var body: MeshInstance3D = world._box(Vector3(sx, 1.66 - bh * 0.5, randf_range(-0.03, 0.03)),
+			Vector3(bw, bh, randf_range(0.06, 0.10)), reed_m, false, g)
+		body.rotation_degrees = Vector3(0.0, 0.0, rad_to_deg(lean))
+		# the thinner sheaf tucked behind, half hidden, so each bundle has depth
+		var back: MeshInstance3D = world._box(Vector3(sx + randf_range(-0.04, 0.06), 1.60 - bh * 0.42, randf_range(0.05, 0.10)),
+			Vector3(bw * randf_range(0.35, 0.55), bh * randf_range(0.80, 0.92), 0.05), reed_m, false, g)
+		back.rotation_degrees = Vector3(0.0, 0.0, rad_to_deg(lean + randf_range(-0.10, 0.10)))
+		sx += bw + randf_range(0.04, 0.14)
 
 func _granary(p: Vector3, wood: Material, mud: Material, thatch: Material, thatch_dark: Material) -> void:
 	var g := Node3D.new()
