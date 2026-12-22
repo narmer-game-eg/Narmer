@@ -120,3 +120,11 @@ say so plainly instead of shipping a different-looking character.
 - CH5TEST=1 runs the beat and writes /downloads/shots/ch5_beat.png and ch5_beat_b.png.
 - Known gap: the compass ring is empty in the village (it is drawn for the palace), and
   بيت-حت's scene still waits on the rigged female mesh.
+
+## Chapter 5 - the close-range pass (Dec 22, afternoon)
+
+- The sky's sun disc is OFF (`sky_mat.sun_angle_max = 0` in world.gd). The procedural disc rendered as a wide dark brown smudge that survived hiding the whole level, so it was the sky, not geometry. Clean sky is better than a muddy disc, but a desert with no sun is not the end state: the plan is a small bright disc with a soft glow at the directional light's own angle, shown on/off for approval.
+- The roof material no longer uses triplanar UVs. On the 44 degree slopes triplanar blended the X and Y projections and smeared diagonal bands across the straw. Thatch now uses box UVs at uv scale 2.2 (triplanar used world-unit scale 0.22; box UVs need a tiling count, not a world size).
+- Thatch: straw strokes in courses plus a course normal map, a rounded ridge roll, and a ragged eave fringe built as one MultiMesh per side. The courses are still shading, not geometry: a real drop per course is the next step.
+- Timber: rack and fence posts 16 to 17 cm, rails thicker, wood darkened; the reed bundles are varied sheaves with a thinner one behind.
+- Capture cameras: CH5SHOT now also writes close_a (hut at standing height) and close_b (granary). There is still no capture mode for chapter 1's street.
