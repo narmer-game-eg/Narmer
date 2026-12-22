@@ -248,7 +248,7 @@ func _setup_env() -> void:
 	env.fog_light_color = Color(0.94, 0.83, 0.66)
 	env.fog_density = 0.0042
 	env.fog_sun_scatter = 0.35
-	env.fog_aerial_perspective = 0.85
+	env.fog_aerial_perspective = 1.0
 	env.fog_height = 2.2
 	env.fog_height_density = 0.02
 	var we := WorldEnvironment.new()
@@ -339,7 +339,10 @@ func _cyl(pos: Vector3, r: float, h: float, mat: Material, solid: bool = true, p
 func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(400, 400)
+	# 4000, not 400: the old plane ended 200 m out, and its far edge showed as a straight band
+	# of sky-under-horizon colour between the fence line and the sky. The ground now runs past
+	# the fog's reach, so distance reads as distance instead of a wall.
+	pm.size = Vector2(4000, 4000)
 	ground.mesh = pm
 	ground.material_override = m_ground
 	ground.position = Vector3(0, -0.05, 0)
@@ -352,7 +355,7 @@ func _build_far_land() -> void:
 	# a ring of dunes far out, softened by the existing fog, gives the palace a place.
 	# a flat colour on a 40 m sphere reads as a blank white dome on the horizon, so the far
 	# dunes get the sand texture and a darker tint that keeps the sun from blowing them out
-	var mat := _sand_shader(0.24, 0.086, Color(0.72, 0.60, 0.45), 0.7)
+	var mat := _sand_shader(0.24, 0.086, Color(0.90, 0.80, 0.63), 0.7)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 20261208
 	for i in 30:
