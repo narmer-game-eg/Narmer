@@ -75,8 +75,11 @@ func _build() -> void:
 	var earth := _mat(Color(0.30, 0.26, 0.16), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
 	var mud_dark := _mat(Color(0.74, 0.62, 0.46), mud, 0.22)
 	var mud_light := _mat(Color(0.96, 0.87, 0.68), mud, 0.18)
-	var thatch := _mat(Color(0.40, 0.31, 0.16), null, 0.2)
-	var thatch_dark := _mat(Color(0.24, 0.18, 0.10), null, 0.2)
+	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
+	# flat brown plates under the sun
+	var tt := _thatch_tex()
+	var thatch := _mat(Color(0.52, 0.42, 0.24), tt, 0.55)
+	var thatch_dark := _mat(Color(0.30, 0.23, 0.13), tt, 0.55)
 	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
 	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
 	var wood := _mat(Color(0.29, 0.21, 0.13), null, 0.2)
@@ -199,6 +202,15 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	# a bench and a jar by the door, so the hut has a life
 	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
 	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
+
+func _thatch_tex() -> ImageTexture:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	for y in 128:
+		for x in 128:
+			var streak := 0.86 + 0.14 * sin(float(x) * 2.1 + float(y) * 0.17)
+			var v: float = clamp((0.62 + randf() * 0.30) * streak, 0.0, 1.0)
+			img.set_pixel(x, y, Color(v, v * 0.80, v * 0.52))
+	return ImageTexture.create_from_image(img)
 
 func _reeds(base: Vector3, a: Material, b: Material, sc: float) -> void:
 	for i in 18:
