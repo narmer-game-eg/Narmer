@@ -215,8 +215,8 @@ func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.9
 func _build() -> void:
 	var mud: Texture2D = world.m_wall.albedo_texture if world.m_wall != null else null
 	var earth := _mat(Color(0.30, 0.26, 0.16), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
-	var mud_dark := _mat(Color(0.74, 0.62, 0.46), mud, 0.22)
-	var mud_light := _mat(Color(0.96, 0.87, 0.68), mud, 0.18)
+	var mud_dark := _mat(Color(0.64, 0.66, 0.66), mud, 0.22)
+	var mud_light := _mat(Color(0.78, 0.80, 0.80), mud, 0.18)
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
@@ -227,6 +227,8 @@ func _build() -> void:
 	thatch_lit.emission = Color(0.42, 0.37, 0.24)
 	thatch_lit.emission_energy_multiplier = 0.22
 	var thatch_top := _mat(Color(0.99, 0.95, 0.84), tt, 1.7, 0.95, false)
+	# the ridge roll is a bundle, so its straw runs across it: a finer, coarser-woven copy
+	var thatch_ridge := _mat(Color(0.90, 0.83, 0.66), tt, 4.6, 0.95, false)
 	thatch_top.emission_enabled = true
 	thatch_top.emission = Color(0.50, 0.44, 0.29)
 	thatch_top.emission_energy_multiplier = 0.30
@@ -248,9 +250,9 @@ func _build() -> void:
 	# a flat dark plane that ends in a straight line across the frame reads as a stripe, and the
 	# fog cannot dissolve an edge that is only 85 m away.
 	for dz in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 430.0), Vector3(1600.0, 0.20, 780.0), wmat, false)
+		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 422.5), Vector3(1600.0, 0.20, 795.0), wmat, false)
 	for dx in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x + float(dx) * 430.0, 0.10, VIL.z), Vector3(780.0, 0.20, 80.0), wmat, false)
+		world._box(Vector3(VIL.x + float(dx) * 422.5, 0.10, VIL.z), Vector3(795.0, 0.20, 80.0), wmat, false)
 	# the shore lip, dark and wet, where the earth meets the water
 	var lip := _mat(Color(0.24, 0.21, 0.13))
 	for dz in [-1.0, 1.0]:
@@ -270,7 +272,7 @@ func _build() -> void:
 	]
 	for s in spots:
 		var p: Vector3 = VIL + Vector3(s[0].x, 0.0, s[0].z)
-		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, thatch_pale, thatch_lit, thatch_top, wood)
+		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, thatch_pale, thatch_lit, thatch_top, thatch_ridge, wood)
 
 	# --- reeds: clumps along the shore and out in the water, thick enough to read as
 	# a reed bed rather than as sticks
@@ -351,7 +353,7 @@ func _build() -> void:
 	# frames, so its boxes are left unmerged for now; measure before batching it.
 
 func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
-		thatch: Material, thatch_dark: Material, thatch_pale: Material, thatch_lit: Material, thatch_top: Material, wood: Material) -> void:
+		thatch: Material, thatch_dark: Material, thatch_pale: Material, thatch_lit: Material, thatch_top: Material, thatch_ridge: Material, wood: Material) -> void:
 	var h := Node3D.new()
 	h.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	h.rotation_degrees = Vector3(0, yaw, 0)
@@ -455,13 +457,65 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		mmi.multimesh = mm
 		mmi.material_override = thatch_pale
 		h.add_child(mmi)
+		# the roof edge has thickness: a dark board tucked under the eave, so a middle-distance
+		# roof is not a paper slab ending in a clean line
+		world._box(Vector3(0.0, eave_y - 0.02, ez), Vector3(w + 0.94, 0.09, 0.13), thatch_dark, false, h)
 	# a rounded straw ridge, laid along the ridge line: a box cap left the slab edges poking
 	# through as a row of square teeth, which is the first thing the eye catches on the silhouette
-	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06, 0.0), 0.34, w + 1.0, thatch, false, h)
+	var rlen: float = w + 0.62
+	var ridge: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06, 0.0), 0.34, rlen, thatch_ridge, false, h)
 	ridge.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	# a bundle is not a tube: two more rolls of a different radius, sagging a little off centre,
+	# so the cross-section is lumpy and the silhouette is not a perfect arc
+	for rb2 in [[0.26, 0.06, -0.10], [0.22, -0.04, 0.09], [0.18, 0.02, 0.02]]:
+		var extra: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise + 0.06 + float(rb2[1]), float(rb2[2])),
+			float(rb2[0]), rlen + randf_range(-0.20, 0.06), thatch_ridge, false, h)
+		extra.rotation_degrees = Vector3(0.0, 0.0, 90.0 + randf_range(-1.2, 1.2))
+	# straw lying across the roll, not along it. The bare cylinder read as a wooden log at 4x,
+	# because its texture ran lengthwise and its silhouette was a perfect tube.
+	var rb := BoxMesh.new()
+	rb.size = Vector3(0.055, 1.0, 0.045)
+	var rm := MultiMesh.new()
+	rm.transform_format = MultiMesh.TRANSFORM_3D
+	rm.mesh = rb
+	var rcols := int((w + 1.0) / 0.034)
+	rm.instance_count = rcols * 3 + 32
+	var ri := 0
+	for i in rcols:
+		for kk in 3:
+			var ang := randf_range(-1.05, 1.05)
+			var ln := randf_range(0.10, 0.26)
+			var rad := 0.32
+			var bb := Basis(Vector3(1, 0, 0), ang)
+			bb = bb.rotated(Vector3(0, 1, 0), randf_range(-0.5, 0.5))
+			bb = bb.scaled(Vector3(1.0, ln, 1.0))
+			var pos := Vector3(-(w + 1.0) * 0.5 + (float(i) + 0.5) * 0.034 + randf_range(-0.01, 0.01),
+				wall_h + rise + 0.06 + cos(ang) * rad, sin(ang) * rad)
+			rm.set_instance_transform(ri, Transform3D(bb, pos))
+			ri += 1
+	# ragged ends at the two gables, so the roll does not finish in a clean circle
+	for e in [-1.0, 1.0]:
+		for kk in 16:
+			var ang2 := randf_range(-1.35, 1.35)
+			var ln2 := randf_range(0.20, 0.52)
+			var bb2 := Basis(Vector3(0, 0, 1), float(e) * PI * 0.5)
+			bb2 = bb2.rotated(Vector3(1, 0, 0), randf_range(-0.6, 0.6))
+			bb2 = bb2.scaled(Vector3(1.0, ln2, 1.0))
+			var pos2 := Vector3(float(e) * (rlen * 0.5 + ln2 * 0.30),
+				wall_h + rise + 0.06 + cos(ang2) * randf_range(0.10, 0.32), sin(ang2) * randf_range(0.10, 0.32))
+			rm.set_instance_transform(ri, Transform3D(bb2, pos2))
+			ri += 1
+	for e2 in [-1.0, 1.0]:
+		var cap: MeshInstance3D = world._cyl(Vector3(float(e2) * (rlen * 0.5 + 0.012), wall_h + rise + 0.06, 0.0),
+			0.355, 0.03, thatch_dark, false, h)
+		cap.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	var rmm := MultiMeshInstance3D.new()
+	rmm.multimesh = rm
+	rmm.material_override = thatch_pale
+	h.add_child(rmm)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
-			Vector3(0.12, rise * 0.66, d * 0.58), thatch_dark, false, h)
+			Vector3(0.12, rise * 0.66, d * 0.58), wall_mat, false, h)
 		panel.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	# a bench and a jar by the door, so the hut has a life
 	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
