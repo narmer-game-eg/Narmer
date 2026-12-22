@@ -139,3 +139,15 @@ Main judged the wide village frame and named four, worst first. This is the plan
 4. Middle-distance hut roofs are flat pale slabs with no thickness at the eave. The eave needs a broken silhouette: the fringe alone is not enough when the roof plane itself ends in a clean line.
 
 Order: 1 and 2 together (one colour problem), then 3, then the ground repeat at 2x, then the wall plaster. Nothing is uploaded and no version changes until Main says.
+
+## Palette pass (Dec 23, small hours)
+
+Main set measured targets: dry thatch in sun ~200,180,130; thatch in shade ~120,110,95; mudbrick plaster ~190,175,150; sand ~205,190,160 in light, and shadowed sand lighter than the huts' shadows. The whole frame was 40 to 60 points darker than that.
+
+What was changed, and what it measured in the new village frame (village_palette2.png, sampled in flat areas):
+- Ground: the village floor material was 0.30, the darkest thing in the frame. It is 0.62 now. Near ground went from 78,55,30 to 156,120,76. Still short of 205,190,160 in light.
+- Wall: the orange dirt texture could not be tinted into plaster, so the wall now uses a generated plaster texture (a desaturated tan with soft wrapped patches). Wall went from 89,63,36 to 156,131,102. It is now too light in the sunlit areas (reads near white) because the tint is 1.18; bring the tint back to about 0.95 next pass.
+- Roof: the straw texture tint was cooled from (v, 0.92v, 0.71v) to (v, 0.96v, 0.87v) and the course material is less orange. Shaded roof went from 146,105,56 to 150,115,75. Still too warm and too dark against 120,110,95: it needs the layered-course rebuild, not more tinting.
+- Ambient sky light went 0.29 to 0.37, which lifted every shaded surface.
+
+Next: the roof as three or four overlapping bands with a soft shadow line where each overlaps, an eave silhouette of individual strands of visibly different lengths (the fringe still reads as drips), and the wall tint back down. Then eave silhouette, ground repeat at 2x, plaster.

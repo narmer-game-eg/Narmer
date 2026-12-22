@@ -214,21 +214,23 @@ func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.9
 # --- the village -----------------------------------------------------------
 func _build() -> void:
 	var mud: Texture2D = world.m_wall.albedo_texture if world.m_wall != null else null
-	var earth := _mat(Color(0.30, 0.26, 0.16), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
-	var mud_dark := _mat(Color(0.64, 0.66, 0.66), mud, 0.22)
-	var mud_light := _mat(Color(0.78, 0.80, 0.80), mud, 0.18)
+	# the village floor is the largest surface in the frame; at 0.30 it was the darkest thing in it
+	var earth := _mat(Color(0.62, 0.56, 0.44), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
+	var plaster := _plaster_tex()
+	var mud_light := _mat(Color(1.18, 1.15, 1.08), plaster, 0.20)
+	var mud_dark := _mat(Color(0.80, 0.78, 0.74), plaster, 0.24)
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
-	var thatch_lit := _mat(Color(0.96, 0.91, 0.78), tt, 1.7, 0.95, false)
+	var thatch_lit := _mat(Color(0.92, 0.90, 0.84), tt, 1.7, 0.95, false)
 	thatch_lit.emission_enabled = true
 	thatch_lit.emission = Color(0.42, 0.37, 0.24)
-	thatch_lit.emission_energy_multiplier = 0.22
+	thatch_lit.emission_energy_multiplier = 0.30
 	var thatch_top := _mat(Color(0.99, 0.95, 0.84), tt, 1.7, 0.95, false)
 	# the ridge roll is a bundle, so its straw runs across it: a finer, coarser-woven copy
-	var thatch_ridge := _mat(Color(0.90, 0.83, 0.66), tt, 4.6, 0.95, false)
+	var thatch_ridge := _mat(Color(0.90, 0.87, 0.80), tt, 4.6, 0.95, false)
 	thatch_top.emission_enabled = true
 	thatch_top.emission = Color(0.50, 0.44, 0.29)
 	thatch_top.emission_energy_multiplier = 0.30
@@ -441,7 +443,7 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		# One MultiMesh per side so sixty straws cost one draw call, which matters on his phone
 		var ez: float = float(s2) * ((d * 0.5 + 0.42) * 0.5 + cos(pitch) * (d * 0.80 * 0.5))
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.042, 1.0, 0.03)
+		bm.size = Vector3(0.026, 1.0, 0.022)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = bm
@@ -505,6 +507,33 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
 	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
 
+
+# dry mudbrick plaster: a desaturated tan with soft uneven patching, generated here rather than
+# tinted from the orange dirt map, which no tint could turn into plaster
+func _plaster_tex() -> ImageTexture:
+	var S := 256
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77123
+	# a few soft patches, so the wall is unevenly weathered without a visible tile
+	var patches: Array = []
+	for i in 26:
+		patches.append([rng.randf_range(0.0, float(S)), rng.randf_range(0.0, float(S)), rng.randf_range(18.0, 64.0), rng.randf_range(-0.05, 0.05)])
+	for y in S:
+		for x in S:
+			var base := 0.78 + rng.randf_range(-0.015, 0.015)
+			for p in patches:
+				var dx: float = float(x) - float(p[0])
+				var dy: float = float(y) - float(p[1])
+				# wrap the distance so the patch pattern has no seam at the tile edge
+				dx = minf(absf(dx), float(S) - absf(dx))
+				dy = minf(absf(dy), float(S) - absf(dy))
+				var d: float = sqrt(dx * dx + dy * dy)
+				if d < float(p[2]):
+					base += float(p[3]) * (1.0 - d / float(p[2]))
+			img.set_pixel(x, y, Color(base, base * 0.955, base * 0.885))
+	return ImageTexture.create_from_image(img)
+
 func _thatch_tex() -> ImageTexture:
 	# Thatch is not a striped sheet: it is thousands of separate straws laid in courses, each
 	# course overlapping the one below. A sine wave reads as corrugated metal, so the texture is
@@ -517,7 +546,7 @@ func _thatch_tex() -> ImageTexture:
 		for x in S:
 			var n := randf() * 0.07
 			var v := base + n
-			img.set_pixel(x, y, Color(v, v * 0.92, v * 0.71))
+			img.set_pixel(x, y, Color(v, v * 0.96, v * 0.87))
 	# the straws: short strokes, near vertical with a slight lean, some lighter, some darker
 	for i in 1400:
 		var x0 := randf() * float(S)
@@ -533,7 +562,7 @@ func _thatch_tex() -> ImageTexture:
 				var px := (xx + ww) % S
 				var c := img.get_pixel(px, yy)
 				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
-				img.set_pixel(px, yy, Color(v2, v2 * 0.92, v2 * 0.71))
+				img.set_pixel(px, yy, Color(v2, v2 * 0.96, v2 * 0.87))
 	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
 	for band in range(0, S, 73):
 		for x in S:

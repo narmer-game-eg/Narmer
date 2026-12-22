@@ -185,7 +185,7 @@ func _make_materials() -> void:
 	# so the ground stopped dissolving into the haze and its far edge drew a hard line at the
 	# horizon. The ground goes back to a standard material; the tile break has to come from a
 	# detail layer instead.
-	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.0, 0.95, 0.86))
+	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.45, 1.40, 1.30))
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75
@@ -244,7 +244,9 @@ func _setup_env() -> void:
 		env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.29
+	# a little more sky light: the shaded side of a thatch roof was going to dark brown, and
+	# straw in shade is a pale grey-brown, not mud
+	env.ambient_light_energy = 0.37
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88
 	env.tonemap_white = 1.15
