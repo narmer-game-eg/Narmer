@@ -217,11 +217,11 @@ func _build() -> void:
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
-	var thatch := _mat(Color(0.52, 0.42, 0.24), tt, 0.22)
-	var thatch_dark := _mat(Color(0.30, 0.23, 0.13), tt, 0.22)
+	var thatch := _mat(Color(0.56, 0.47, 0.31), tt, 0.22)
+	var thatch_dark := _mat(Color(0.34, 0.27, 0.17), tt, 0.22)
 	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
 	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
-	var wood := _mat(Color(0.29, 0.21, 0.13), null, 0.2)
+	var wood := _mat(Color(0.23, 0.165, 0.105), null, 0.2)
 	var grain := _mat(Color(0.60, 0.46, 0.18), null, 0.2)
 	var wmat := _mat(Color(0.17, 0.21, 0.16), null, 0.2, 0.9)
 	wmat.albedo_color = Color(0.16, 0.20, 0.15)
@@ -285,8 +285,8 @@ func _build() -> void:
 			Vector3(0.5, 0.16, 0.16), wood, false, null, 0.1)
 	# a low reed fence along one side of the village green
 	for k in 9:
-		world._box(VIL + Vector3(-8.0 + float(k) * 1.3, 0.55, 6.5), Vector3(0.10, 1.1, 0.10), wood, false)
-	world._box(VIL + Vector3(-2.8, 0.95, 6.5), Vector3(11.0, 0.08, 0.08), wood, false)
+		world._box(VIL + Vector3(-8.0 + float(k) * 1.3, 0.58, 6.5), Vector3(0.16, 1.16, 0.16), wood, false)
+	world._box(VIL + Vector3(-2.8, 1.02, 6.5), Vector3(11.0, 0.13, 0.13), wood, false)
 
 	# --- a boat pulled half out of the channel
 	_boat(VIL + Vector3(6.0, 0.0, -6.0), PI * 0.18, wood)
@@ -358,10 +358,33 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	# two slopes over a ridge, with the gable ends filled by a panel so no sky shows
 	# through the triangle
 	var rise := 1.55
+	var pitch := deg_to_rad(44.0)
+	# the eave line: where the underside of each slope meets the outside air
+	var eave_y := wall_h + rise * 0.5 - sin(pitch) * (d * 0.80 * 0.5)
 	for s2 in [-1.0, 1.0]:
 		var slab: MeshInstance3D = world._box(Vector3(0.0, wall_h + rise * 0.5, float(s2) * (d * 0.5 + 0.42) * 0.5),
 			Vector3(w + 0.9, 0.26, d * 0.80), thatch, false, h)
 		slab.rotation_degrees = Vector3(float(s2) * 44.0, 0.0, 0.0)
+		# a ragged straw fringe along the eave: thatch ends in loose straw, not in a cut board.
+		# One MultiMesh per side so sixty straws cost one draw call, which matters on his phone
+		var ez: float = float(s2) * ((d * 0.5 + 0.42) * 0.5 + cos(pitch) * (d * 0.80 * 0.5))
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.07, 1.0, 0.045)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = bm
+		var cnt := int((w + 0.9) / 0.10)
+		mm.instance_count = cnt
+		for i in cnt:
+			var fx := -(w + 0.9) * 0.5 + (float(i) + 0.5) * ((w + 0.9) / float(cnt))
+			var hh := randf_range(0.18, 0.42)
+			var bs := Basis().scaled(Vector3(randf_range(0.7, 1.4), hh, 1.0))
+			bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.10, 0.10))
+			mm.set_instance_transform(i, Transform3D(bs, Vector3(fx, eave_y - hh * 0.5 + 0.03, ez + randf_range(-0.03, 0.03))))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = thatch
+		h.add_child(mmi)
 	world._box(Vector3(0.0, wall_h + rise + 0.04, 0.0), Vector3(w + 1.0, 0.24, 0.6), thatch_dark, false, h)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
@@ -372,12 +395,42 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
 
 func _thatch_tex() -> ImageTexture:
-	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
-	for y in 128:
-		for x in 128:
-			var streak := 0.80 + 0.20 * sin(float(x) * 0.9 + float(y) * 0.11 + sin(float(y) * 0.05) * 2.0)
-			var v: float = clamp((0.62 + randf() * 0.30) * streak, 0.0, 1.0)
-			img.set_pixel(x, y, Color(v, v * 0.80, v * 0.52))
+	# Thatch is not a striped sheet: it is thousands of separate straws laid in courses, each
+	# course overlapping the one below. A sine wave reads as corrugated metal, so the texture is
+	# built from strokes instead, with a course line every quarter of the tile.
+	var S := 256
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+	for y in S:
+		var t := float(y) / float(S)
+		var base := 0.58 + 0.12 * (1.0 - t)
+		for x in S:
+			var n := randf() * 0.07
+			var v := base + n
+			img.set_pixel(x, y, Color(v, v * 0.82, v * 0.55))
+	# the straws: short strokes, near vertical with a slight lean, some lighter, some darker
+	for i in 1400:
+		var x0 := randf() * float(S)
+		var y0 := randf() * float(S)
+		var ln := randf_range(9.0, 40.0)
+		var lean := randf_range(-0.22, 0.22)
+		var bright := randf_range(-0.26, 0.24)
+		var w := 1 + int(randf() * 2.0)
+		for k in int(ln):
+			var yy := int(y0 + float(k)) % S
+			var xx := int(x0 + lean * float(k))
+			for ww in w:
+				var px := (xx + ww) % S
+				var c := img.get_pixel(px, yy)
+				var v2: float = clamp(c.r + bright * 0.55, 0.0, 1.0)
+				img.set_pixel(px, yy, Color(v2, v2 * 0.82, v2 * 0.55))
+	# the courses: a shadowed lip at the top of each layer and a lit edge just under it
+	for band in range(0, S, 64):
+		for x in S:
+			for k in 4:
+				var yy2 := (band + k) % S
+				var c2 := img.get_pixel(x, yy2)
+				var f := 0.70 if k == 0 else (0.82 if k == 1 else (1.10 if k == 3 else 1.0))
+				img.set_pixel(x, yy2, Color(clamp(c2.r * f, 0.0, 1.0), clamp(c2.g * f, 0.0, 1.0), clamp(c2.b * f, 0.0, 1.0)))
 	return ImageTexture.create_from_image(img)
 
 func _reeds(base: Vector3, a: Material, b: Material, sc: float) -> void:
@@ -394,11 +447,14 @@ func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material) -> void:
 	g.rotation_degrees = Vector3(0, rad_to_deg(yaw), 0)
 	world.level.add_child(g)
 	for s in [-1.0, 1.0]:
-		world._box(Vector3(float(s) * 1.4, 0.85, 0.0), Vector3(0.12, 1.7, 0.12), wood, true, g)
-	world._box(Vector3(0.0, 1.66, 0.0), Vector3(3.1, 0.10, 0.10), wood, true, g)
+		world._box(Vector3(float(s) * 1.4, 0.85, 0.0), Vector3(0.17, 1.7, 0.17), wood, true, g)
+	world._box(Vector3(0.0, 1.66, 0.0), Vector3(3.1, 0.14, 0.14), wood, true, g)
+	# bundles of reed hung over the bar to dry: each one is a sheaf, not a single stick, so it
+	# gets a wide body with a second thinner sheaf tucked behind it
 	for i in 7:
 		var x := -1.25 + float(i) * 0.42
-		world._box(Vector3(x, 1.16, 0.0), Vector3(0.16, 0.95, 0.05), reed_m, false, g)
+		world._box(Vector3(x, 1.18, 0.0), Vector3(0.30, 0.94, 0.07), reed_m, false, g)
+		world._box(Vector3(x + 0.06, 1.10, 0.07), Vector3(0.13, 0.80, 0.05), reed_m, false, g)
 
 func _granary(p: Vector3, wood: Material, mud: Material, thatch: Material, thatch_dark: Material) -> void:
 	var g := Node3D.new()
