@@ -195,3 +195,14 @@ Still short:
 3. Wall is grey-beige concrete: needs a warmer plaster albedo and more patch contrast.
 4. Ground pale, ~235 at the sample, target 205,190,160.
 5. Marsh band behind the huts still reads as a rule.
+
+## Step faces and joints (Dec 23, ~1:50), commit 56c44b7
+
+Main: the step faces were lit (bright tile edges) and each course showed a vertical joint every metre. Both had one cause: the roof mesh had no explicit normals, so every quad carried a normal computed from its own corners, which shaded each metre-wide column separately and lit the step faces from the wrong side. Quads now take an explicit normal: slope normal for straw strips, a down-into-shadow normal for step faces, side normals for the gable ends.
+
+Also: courses of random depth weighted so the bottom ones are thickest; the step is a short slope not a vertical wall and the lip is 5.5 cm; eave tips darker than the body; straw 0.84,0.74,0.57.
+
+Measured: blown-out pixels 105; roof median 168,147,121, strips at p80 234,209,170, lip shadows 65,48,25; lit wall 163,142,117.
+
+Read of it: courses read as layers with a shadow line under each. Strips still too pale and too even, so it reads as stacked boards rather than straw. Next fix is strip colour and clump contrast inside the strips, not the mesh shape.
+Outstanding: wall plaster colour, ground, marsh band, ground repeat, plaster pass, chapter 1.
