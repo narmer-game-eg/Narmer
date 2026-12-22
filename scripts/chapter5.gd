@@ -224,7 +224,7 @@ func _build() -> void:
 	var tt := _thatch_tex()
 	var thatch := _mat(Color(0.62, 0.55, 0.41), tt, 1.7, 0.95, false)
 	var thatch_pale := _mat(Color(0.74, 0.68, 0.52), tt, 2.2, 0.95, false)
-	var thatch_lit := _mat(Color(0.86, 0.84, 0.78), tt, 1.7, 0.95, false)
+	var thatch_lit := _mat(Color(0.96, 0.88, 0.72), tt, 1.7, 0.95, false)
 	var thatch_top := _mat(Color(0.90, 0.87, 0.80), tt, 1.7, 0.95, false)
 	# the ridge roll is a bundle, so its straw runs across it: a finer, coarser-woven copy
 	# the ridge is the same straw as the roof it caps, not a paler material of its own
@@ -353,6 +353,145 @@ func _build() -> void:
 	# the village is far enough from the court and the harbour that it is never in their
 	# frames, so its boxes are left unmerged for now; measure before batching it.
 
+func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, dd: Vector3, col: Color, uv_a: Vector2, uv_b: Vector2, uv_c: Vector2, uv_d: Vector2) -> void:
+	var nrm := (b - a).cross(c - a)
+	if nrm.length() < 0.00001:
+		nrm = Vector3.UP
+	nrm = nrm.normalized()
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_a); st.add_vertex(a)
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_b); st.add_vertex(b)
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_c); st.add_vertex(c)
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_a); st.add_vertex(a)
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_c); st.add_vertex(c)
+	st.set_color(col); st.set_normal(nrm); st.set_uv(uv_d); st.add_vertex(dd)
+
+func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw: Material, dark: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half: float = w * 0.5 + 0.40
+	var ridge_y: float = wall_h + rise
+	var eave_y: float = wall_h + 0.06
+	var eave_z: float = d * 0.5 + 0.60
+	var N := 9                     # courses down each slope
+	var lip_h := 0.085             # how far each course's butt end stands proud: 3.4 px
+	var ridge_bulge := 0.19        # the apex bundle: the surface thickens into the ridge
+	var lip_w := 0.030             # how wide that proud band is, as a fraction of the slope
+	var M := 18                    # columns across the roof
+	var cols: Array = []
+	for j in M + 1:
+		var fx: float = -half + float(j) * (half * 2.0) / float(M)
+		if j > 0 and j < M:
+			fx += randf_range(-0.025, 0.025)
+		cols.append(fx)
+	# the eave's raggedness, per column: how far the last course hangs past the eave line and how
+	# deep its edge falls. It lives in the mesh, so the silhouette is ragged instead of a fringe
+	# hung under a straight edge.
+	var ov: Array = []
+	var drop: Array = []
+	for j in M + 1:
+		ov.append(randf_range(0.06, 0.20))
+		drop.append(randf_range(0.015, 0.065))
+	for s2 in [-1.0, 1.0]:
+		var ridge := Vector3(0.0, ridge_y, 0.0)
+		var eave := Vector3(0.0, eave_y, float(s2) * eave_z)
+		var dvec := eave - ridge
+		var dn := dvec.normalized()
+		var nrm := dn.cross(Vector3.RIGHT) if s2 > 0.0 else Vector3.RIGHT.cross(dn)
+		nrm = nrm.normalized()
+		var at := func(t: float, proud: float, x: float) -> Vector3:
+			var bulge: float = ridge_bulge * clampf(1.0 - t / 0.16, 0.0, 1.0)
+			return ridge + dvec * t + nrm * (proud + bulge) + Vector3(x, 0.0, 0.0)
+		var uvof := func(x: float, t: float) -> Vector2:
+			return Vector2(x * 0.85 + 0.5, t * 2.30)
+		# the ridge bulge: the surface thickens toward the apex and thins down the slope, so the
+		# ridge is the top of this surface rather than a roll laid on it
+		for i in N:
+			var t_a: float = float(i) / float(N)
+			var t_b: float = float(i + 1) / float(N)
+			var last: bool = i == N - 1
+			# the breakpoints of this course, down the slope: flat, then the proud butt end, then
+			# the drop back to the next course's surface
+			var bp: Array = []
+			bp.append([t_a, 0.0])
+			var lw: float = lip_w * randf_range(0.75, 1.30)
+			bp.append([t_b - lw, 0.0])
+			bp.append([t_b - lw, lip_h])
+			bp.append([t_b, lip_h])
+			for j in M:
+				var x0: float = float(cols[j])
+				var x1: float = float(cols[j + 1])
+				for k in bp.size() - 1:
+					var t0: float = float(bp[k][0])
+					var p0: float = float(bp[k][1])
+					var t1: float = float(bp[k + 1][0])
+					var p1: float = float(bp[k + 1][1])
+					var col := Color(1.0, 1.0, 1.0)
+					if p0 > p1 + 0.001:
+						col = Color(0.74, 0.72, 0.68)   # the shadowed step face
+					elif absf(t0 - t1) < 0.0001 and p1 > p0:
+						col = Color(0.74, 0.72, 0.68)
+					_quad(st, at.call(t0, p0, x0), at.call(t0, p0, x1), at.call(t1, p1, x1), at.call(t1, p1, x0),
+						col, uvof.call(x0, t0), uvof.call(x1, t0), uvof.call(x1, t1), uvof.call(x0, t1))
+				# the drop face at this course's lower edge, and at the eave the ragged edge
+				var t_e: float = t_b
+				var p_e: float = lip_h + 0.085 * clampf(1.0 - t_e / 0.10, 0.0, 1.0)
+				if last:
+					var t_o: float = 1.0 + float(ov[j]) / eave_z
+					var p_o: float = p_e + 0.02
+					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_o, p_o, x1), at.call(t_o, p_o, x0),
+						Color(0.96, 0.94, 0.90), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o))
+					# the ragged underside of the eave: how deep it falls varies column to column
+					var dd: float = float(drop[j])
+					var pb: Vector3 = at.call(t_o, p_o, x0) - nrm * dd
+					var pb1: Vector3 = at.call(t_o, p_o, x1) - nrm * dd
+					_quad(st, at.call(t_o, p_o, x0), at.call(t_o, p_o, x1), pb1, pb,
+						Color(0.66, 0.62, 0.55), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05))
+				else:
+					var p_b: float = 0.0
+					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_e, p_b, x1), at.call(t_e, p_b, x0),
+						Color(0.60, 0.57, 0.51), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e))
+		# the gable end: the roof's own end face closes over the triangle so nothing shows through
+		for ex in [0, M]:
+			var xg: float = float(cols[ex])
+			var tprev: float = 0.0
+			for kk in 8:
+				var tnext: float = float(kk + 1) / 8.0
+				var top0: Vector3 = at.call(tprev, 0.09, xg)
+				var top1: Vector3 = at.call(tnext, 0.09, xg)
+				var bot0 := Vector3(xg, wall_h + 0.02, top0.z)
+				var bot1 := Vector3(xg, wall_h + 0.02, top1.z)
+				_quad(st, top0, top1, bot1, bot0, Color(0.55, 0.52, 0.47),
+					Vector2(tprev, 0.0), Vector2(tnext, 0.0), Vector2(tnext, 1.0), Vector2(tprev, 1.0))
+				tprev = tnext
+	# the ridge bundle: a shallow cap across the apex, part of the same surface
+	var capz := [-0.28, -0.20, -0.11, -0.04, 0.04, 0.11, 0.20, 0.28]
+	var caph := [-0.05, 0.02, 0.075, 0.10, 0.10, 0.075, 0.02, -0.05]
+	for j in M:
+		var x0: float = float(cols[j])
+		var x1: float = float(cols[j + 1])
+		for k in capz.size() - 1:
+			var y0: float = ridge_y + float(caph[k])
+			var y1: float = ridge_y + float(caph[k + 1])
+			var z0: float = float(capz[k])
+			var z1: float = float(capz[k + 1])
+			var col := Color(1.0, 0.98, 0.94) if absf(z0 + z1) < 0.13 else Color(0.86, 0.82, 0.74)
+			_quad(st, Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1),
+				col, Vector2(x0 * 0.85 + 0.5, float(k) * 0.18), Vector2(x1 * 0.85 + 0.5, float(k) * 0.18),
+				Vector2(x1 * 0.85 + 0.5, float(k + 1) * 0.18), Vector2(x0 * 0.85 + 0.5, float(k + 1) * 0.18))
+	st.index()
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	var m := straw.duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.uv1_scale = Vector3(1.0, 1.0, 1.0)
+	m.uv1_triplanar = false
+	mi.material_override = m
+	parent.add_child(mi)
+	# the underside of the roof, seen from below at the eave: a dark plane a little under the mesh
+	world._box(Vector3(0.0, wall_h + rise * 0.5 - 0.16, 0.0), Vector3(w + 0.80, 0.10, d * 0.86), dark, false, parent)
+
 func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 		thatch: Material, thatch_dark: Material, thatch_pale: Material, thatch_lit: Material, thatch_top: Material, thatch_ridge: Material, wood: Material) -> void:
 	var h := Node3D.new()
@@ -384,110 +523,14 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	for sj in [-1.0, 1.0]:
 		world._box(Vector3(float(sj) * (door * 0.5 + 0.07), 0.88, d * 0.5 + 0.02), Vector3(0.14, 1.78, 0.18), wood, true, h)
 	world._box(Vector3(0.0, 1.80, d * 0.5 + 0.02), Vector3(door + 0.42, 0.16, 0.20), wood, true, h)
-	# two slopes over a ridge, with the gable ends filled by a panel so no sky shows
-	# through the triangle
+	# The roof is ONE surface, not a slab with boards and a ridge roll laid on it. At this
+	# camera the roof is about 40 pixels per metre, so anything built as a separate object reads
+	# as a separate object: the courses never stepped, the ridge read as a pipe and the fringe
+	# read as a row of blocks. So the courses are steps in the surface itself, the ridge is that
+	# surface's own top, and the eave is the lowest course's edge, ragged because the mesh's own
+	# bottom edge varies along its length.
 	var rise := 1.55
-	var pitch := deg_to_rad(44.0)
-	# the eave line: where the underside of each slope meets the outside air
-	var eave_y := wall_h + rise * 0.5 - sin(pitch) * (d * 0.80 * 0.5)
-	for s2 in [-1.0, 1.0]:
-		var slab: MeshInstance3D = world._box(Vector3(0.0, wall_h + rise * 0.5, float(s2) * (d * 0.5 + 0.42) * 0.5),
-			Vector3(w + 0.9, 0.26, d * 0.80), thatch_dark, false, h)
-		slab.rotation_degrees = Vector3(float(s2) * 44.0, 0.0, 0.0)
-		# the courses, as real boards laid down the slope: each one overhangs the one below, so
-		# the sun casts a shadow under every lip and the roof steps instead of being a flat plane.
-		# One MultiMesh per slope keeps it at a single draw call.
-		var L: float = d * 0.80
-		var K := 10
-		# Each band is a real offset, not a line on a plane: the band further up the slope lies
-		# proud of the band below it and covers that band's top edge, so the sun catches each lip
-		# and the step behind it falls into shadow. i counts from the ridge end of the slope, so
-		# the proud amount grows as i falls toward the eave.
-		var bm2 := BoxMesh.new()
-		bm2.size = Vector3(w + 0.94, 0.050, L / float(K) * 1.30)
-		var mm3 := MultiMesh.new()
-		mm3.transform_format = MultiMesh.TRANSFORM_3D
-		mm3.mesh = bm2
-		mm3.instance_count = K
-		var bm5 := BoxMesh.new()
-		bm5.size = Vector3(w + 0.93, 0.055, L / float(K) * 0.20)
-		var mm5 := MultiMesh.new()
-		mm5.transform_format = MultiMesh.TRANSFORM_3D
-		mm5.mesh = bm5
-		mm5.instance_count = K
-		for i in K:
-			var zz := -L * 0.5 + (float(i) + 0.5) * (L / float(K))
-			# 3 cm of real offset per band, plus the dark step under the lip. The courses are
-			# 30 to 50 cm, so at 40 px per metre they are the strongest horizontal read on the
-			# roof; CH5EXAG=1 multiplies the offset so it can be confirmed it exists at all.
-			var proud := 0.012 + 0.026 * float(K - 1 - i)
-			if OS.get_environment("CH5EXAG") == "1":
-				proud *= 4.0
-			var bs2 := Basis().rotated(Vector3(1, 0, 0), randf_range(-0.03, 0.03))
-			bs2 = bs2.scaled(Vector3(randf_range(0.99, 1.01), 1.0, randf_range(0.97, 1.03)))
-			mm3.set_instance_transform(i, Transform3D(bs2, Vector3(randf_range(-0.04, 0.04), proud, zz)))
-			# the shadowed step under this band's lower edge
-			mm5.set_instance_transform(i, Transform3D(Basis(), Vector3(0.0, proud + 0.026, zz + L / float(K) * 0.58)))
-		var mmi3 := MultiMeshInstance3D.new()
-		mmi3.multimesh = mm3
-		mmi3.material_override = thatch_lit
-		slab.add_child(mmi3)
-		var mmi5 := MultiMeshInstance3D.new()
-		mmi5.multimesh = mm5
-		mmi5.material_override = thatch_dark
-		slab.add_child(mmi5)
-		# The eave is ragged over 10 to 20 cm, not over 2 cm: at 40 pixels per metre a 2.6 cm
-		# strand is one pixel and merges into a solid band, which is why the fringe read as a
-		# comb. So the eave is built from bunches 5 to 15 cm wide with ragged tips, and gaps of
-		# a similar size between the bunches.
-		var ez: float = float(s2) * ((d * 0.5 + 0.42) * 0.5 + cos(pitch) * (d * 0.80 * 0.5))
-		var bm := BoxMesh.new()
-		bm.size = Vector3(1.0, 1.0, 1.0)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = bm
-		var slots: Array = []
-		var bx := -(w + 0.9) * 0.5
-		while bx < (w + 0.9) * 0.5:
-			var bw := randf_range(0.045, 0.13)
-			slots.append([bx + bw * 0.5, bw])
-			bx += bw + randf_range(0.02, 0.13)
-		mm.instance_count = slots.size() * 4
-		var si := 0
-		for sl in slots:
-			var cx2: float = float(sl[0])
-			var bw2: float = float(sl[1])
-			var drop := randf_range(0.06, 0.20)
-			for k in 4:
-				# four overlapping wedges per bunch, each a slightly different length, so the
-				# tip of the bunch is ragged and the bunch still reads as one mass
-				var ww := bw2 * randf_range(0.55, 1.0)
-				var ln := drop * randf_range(0.55, 1.0)
-				var bs := Basis().scaled(Vector3(ww, ln, randf_range(0.9, 1.3)))
-				bs = bs.rotated(Vector3(0, 0, 1), randf_range(-0.12, 0.12))
-				var ox := cx2 + randf_range(-bw2 * 0.35, bw2 * 0.35)
-				mm.set_instance_transform(si, Transform3D(bs, Vector3(ox, eave_y + 0.10 - ln * 0.5, ez + randf_range(-0.05, 0.05))))
-				si += 1
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = thatch
-		h.add_child(mmi)
-		# the roof edge has thickness, so a middle-distance roof is not a paper slab ending in a
-		# clean line: this sits above the fringe and in the same straw tone
-		world._box(Vector3(0.0, eave_y + 0.14, ez), Vector3(w + 0.94, 0.12, 0.16), thatch, false, h)
-	# the ridge is a bundle pressed into the peak: it sits down on the roof plane with no gap
-	# under it, stops at the gable instead of running past it, and is made of the roof's own
-	# straw, so it cannot be brighter than the roof it caps
-	var rlen: float = w + 0.02
-	var mound: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise - 0.02, 0.0), 0.26, rlen, thatch, true, h)
-	mound.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	for bd in [[0.23, -0.02, -0.06], [0.22, -0.03, 0.06], [0.20, 0.00, 0.00], [0.18, -0.02, -0.09]]:
-		var roll: MeshInstance3D = world._cyl(Vector3(0.0, wall_h + rise - 0.02 + float(bd[1]), float(bd[2])),
-			float(bd[0]), rlen + randf_range(-0.06, 0.02), thatch, true, h)
-		roll.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	for e4 in [-1.0, 1.0]:
-		world._box(Vector3(float(e4) * (w * 0.5 - 0.06), wall_h + rise - 0.14, 0.0),
-			Vector3(0.22, 0.30, d * 0.30), thatch_lit, false, h)
+	_roof(h, w, d, wall_h, rise, thatch_lit, thatch_dark)
 	for s3 in [-1.0, 1.0]:
 		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
 			Vector3(0.12, rise * 0.66, d * 0.58), wall_mat, false, h)
@@ -561,7 +604,7 @@ func _thatch_tex() -> ImageTexture:
 		var cy := randf() * float(S)
 		var rx := randf_range(5.0, 13.0)
 		var ry := randf_range(4.0, 10.0)
-		var tone := randf_range(-0.075, 0.070)
+		var tone := randf_range(-0.105, 0.095)
 		var x0 := int(cx - rx - 2.0)
 		var x1 := int(cx + rx + 2.0)
 		var y0 := int(cy - ry - 2.0)
@@ -579,7 +622,7 @@ func _thatch_tex() -> ImageTexture:
 				var add := tone
 				# the shadow under the bunch's own lower edge
 				if dy > 0.35:
-					add -= 0.10 * (1.0 - d2)
+					add -= 0.16 * (1.0 - d2)
 				var v2: float = clamp(c.r + add, 0.0, 1.0)
 				img.set_pixel(px2, py2, Color(v2, v2 * 0.985, v2 * 0.93))
 	# a little fine grain on top, only enough to keep the clumps from looking painted
