@@ -207,8 +207,8 @@ func _build() -> void:
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not
 	# flat brown plates under the sun
 	var tt := _thatch_tex()
-	var thatch := _mat(Color(0.52, 0.42, 0.24), tt, 0.55)
-	var thatch_dark := _mat(Color(0.30, 0.23, 0.13), tt, 0.55)
+	var thatch := _mat(Color(0.52, 0.42, 0.24), tt, 0.22)
+	var thatch_dark := _mat(Color(0.30, 0.23, 0.13), tt, 0.22)
 	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
 	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
 	var wood := _mat(Color(0.29, 0.21, 0.13), null, 0.2)
@@ -328,6 +328,10 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	h.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	h.rotation_degrees = Vector3(0, yaw, 0)
 	world.level.add_child(h)
+	# the compass draws the world's map_rects, so the hut goes on the map too or the village
+	# ring comes up empty
+	if world.map_rects != null:
+		world.map_rects.append(Rect2(p.x - w * 0.5, p.z - d * 0.5, w, d))
 	var wall_h := 1.9
 	var t := 0.28
 	# three solid walls, and the fourth split either side of a doorway
@@ -361,7 +365,7 @@ func _thatch_tex() -> ImageTexture:
 	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 	for y in 128:
 		for x in 128:
-			var streak := 0.86 + 0.14 * sin(float(x) * 2.1 + float(y) * 0.17)
+			var streak := 0.80 + 0.20 * sin(float(x) * 0.9 + float(y) * 0.11 + sin(float(y) * 0.05) * 2.0)
 			var v: float = clamp((0.62 + randf() * 0.30) * streak, 0.0, 1.0)
 			img.set_pixel(x, y, Color(v, v * 0.80, v * 0.52))
 	return ImageTexture.create_from_image(img)
@@ -396,8 +400,21 @@ func _granary(p: Vector3, wood: Material, mud: Material, thatch: Material, thatc
 		for dz in [-1.25, 1.25]:
 			world._box(Vector3(dx, 0.31, dz), Vector3(0.18, 0.62, 0.18), wood, true, g)
 	world._cyl(Vector3(0.0, 1.42, 0.0), 1.25, 1.45, mud, true, g)
-	world._cyl(Vector3(0.0, 2.30, 0.0), 1.45, 0.30, thatch, true, g)
-	world._cyl(Vector3(0.0, 2.62, 0.0), 0.62, 0.36, thatch_dark, true, g)
+	_cone(Vector3(0.0, 2.55, 0.0), 1.55, 0.85, thatch, g)
+	_cone(Vector3(0.0, 2.98, 0.0), 0.45, 0.30, thatch_dark, g)
+
+func _cone(pos: Vector3, r: float, h: float, mat: Material, parent: Node3D) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.06
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 16
+	m.mesh = cm
+	m.material_override = mat
+	m.position = pos
+	parent.add_child(m)
+	return m
 
 func _boat(p: Vector3, yaw: float, wood: Material) -> void:
 	var g := Node3D.new()
@@ -415,6 +432,8 @@ func _boat(p: Vector3, yaw: float, wood: Material) -> void:
 	world._box(Vector3(0.6, 0.40, 0.0), Vector3(2.4, 0.08, 0.14), wood, false, g, 0.4)
 
 func _levy(p: Vector3, wood: Material, grain: Material) -> void:
+	if world.map_rects != null:
+		world.map_rects.append(Rect2(p.x - 1.6, p.z - 1.2, 3.2, 2.4))
 	cart_node = Node3D.new()
 	cart_node.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
 	cart_node.rotation_degrees = Vector3(0, 12.0, 0)

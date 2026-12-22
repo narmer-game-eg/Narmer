@@ -62,9 +62,9 @@ func _ready() -> void:
 	hint = Label.new()
 	hint.text = "WASD للحركة   •   Shift للجري   •   Space للقفز   •   G للتنكّر   •   الفأرة للكاميرا"
 	hint.add_theme_font_override("font", font)
-	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", Color(0.97, 0.92, 0.82, 0.92))
-	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	hint.add_theme_font_size_override("font_size", 24)
+	hint.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90, 1.0))
+	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.92))
 	hint.add_theme_constant_override("shadow_offset_y", 2)
 	hint.text_direction = Control.TEXT_DIRECTION_RTL
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -197,21 +197,21 @@ func _draw_minimap() -> void:
 		# health only shows once something has taken it off full: nothing in the chapters
 		# damages him yet, so a constant "الصحة 100" was just a label under the map
 		var hl := ("الصحة %d" % int(health)) if health < 99.5 else ""
-		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x if hl != "" else 0.0
+		var hw: float = font.get_string_size(hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x if hl != "" else 0.0
 		# say what the word is: on its own «معروف» next to the map reads as debug text
 		var dlabel := "التنكر: " + dstate
-		var tw: float = font.get_string_size(dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		var pw: float = hw + tw + (40.0 if hl != "" else 26.0)
+		var tw: float = font.get_string_size(dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var pw: float = hw + tw + (46.0 if hl != "" else 32.0)
 		var px: float = clamp(c.x - pw * 0.5, 10.0, s.x - pw - 10.0)
 		var py: float = c.y + dr + 12.0
-		var plate := Rect2(Vector2(px, py), Vector2(pw, 30.0))
-		root.draw_rect(plate, Color(0.05, 0.04, 0.03, 0.66), true)
-		root.draw_rect(plate, Color(0.90, 0.80, 0.56, 0.40), false, 1.4)
+		var plate := Rect2(Vector2(px, py), Vector2(pw, 38.0))
+		root.draw_rect(plate, Color(0.03, 0.02, 0.02, 0.86), true)
+		root.draw_rect(plate, Color(0.92, 0.82, 0.58, 0.60), false, 1.6)
 		# right to left: health, separator, disguise state
 		if hl != "":
-			root.draw_string(font, Vector2(px + pw - 13.0 - hw, py + 21.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.98, 0.94, 0.88))
-			root.draw_circle(Vector2(px + pw * 0.5, py + 15.0), 2.0, Color(0.90, 0.80, 0.56, 0.65))
-		root.draw_string(font, Vector2(px + 13.0, py + 21.0), dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, dcol.lightened(0.25))
+			root.draw_string(font, Vector2(px + pw - 15.0 - hw, py + 27.0), hl, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.97, 0.92))
+			root.draw_circle(Vector2(px + pw * 0.5, py + 19.0), 2.4, Color(0.94, 0.84, 0.60, 0.75))
+		root.draw_string(font, Vector2(px + 15.0, py + 27.0), dlabel, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, dcol.lightened(0.45))
 
 func _draw_objective() -> void:
 	# the player should never stand in the courtyard wondering what to do next
@@ -345,7 +345,7 @@ func _draw_stamina() -> void:
 	root.draw_rect(Rect2(pos + Vector2(2, 2), Vector2((w - 4.0) * clampf(stamina, 0.0, 1.0), 10)), col, true)
 	root.draw_rect(Rect2(pos, Vector2(w, 14)), Color(0.95, 0.88, 0.72, 0.6), false, 1.5)
 	if font != null:
-		root.draw_string(font, pos + Vector2(w + 10.0, 13.0), "طاقة", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.98, 0.93, 0.82))
+		root.draw_string(font, pos + Vector2(w + 11.0, 15.0), "طاقة", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(1.0, 0.96, 0.86))
 
 func _meter(pos: Vector2, value: float, col: Color, label: String) -> void:
 	var w := 190.0
