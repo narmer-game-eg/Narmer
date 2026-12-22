@@ -94,3 +94,17 @@ say so plainly instead of shipping a different-looking character.
 - The arrows and smoke bombs are the tools chapter 6 uses, so they should be handed over as
   usable items, not props.
 - scripts/chapter5.gd holds the verbatim text and the line table. Not wired into world.gd yet.
+
+## Chapter 5 - the village block-out (22 Dec, 05:15)
+- scripts/chapter5.gd builds the village at VIL=(340,0,60): a 56 m island of wet earth in
+  marsh water, reed beds on the shore and out in the water, 7 thatched mudbrick huts with a
+  door, bench and jar, a raised granary, two drying racks, a boat pulled half out, a fire pit
+  with pots, a reed fence, and the levy: a cart loaded with grain, three sacks, two soldiers
+  with spears and four villagers standing back.
+- It is scenery only. No gameplay, no dialogue scene, no بيت-حت (waiting on the rigged
+  female mesh), and chapter 4's end still shows the "قيد الإعداد" line - nothing is wired.
+- Capture: CH5SHOT=1 writes /downloads/shots/ch5_village.png, ch5_levy.png, ch5_huts.png
+  from the packed build (see NOTES.md for the export-then-main-pack recipe).
+- Known weak: the thatch is an untextured flat brown, the huts are plain boxes, the reeds are
+  sticks, the ground is bare, the figures are the shared body rig in plain kilts. It reads as
+  a village at gameplay distance; it is not at the chapter 3 court's standard yet.

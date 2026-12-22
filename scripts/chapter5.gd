@@ -14,14 +14,14 @@ extends Node
 # غداً في معبد الدلتا لجمع التبرعات للحرب ضد الجنوب. خذ هذه الأدوات، وتسلك إلى معبده. إذا
 # سقط الكاهن، سيجفّ نبع الذهب الذي يغذي جيش الملك."
 #
-# INVENTED, because the PDF gives no scene for any of it: the village layout and its houses,
-# the reeds and the water, how the levy is collected and how نعرم breaks it, every camera
-# angle, every objective line, and how the arrows and the smoke bombs behave as items.
+# INVENTED, because the PDF gives no scene for any of it: the village layout and its huts,
+# the channels and the reeds, how the levy is collected and how نعرم breaks it, the boat, the
+# granary, every camera angle, every objective line, and how the arrows and the smoke bombs
+# behave as items.
 #
 # NO VOICE: this chapter has no recordings yet, so its lines are subtitle only.
 #
-# NOT WIRED YET. world.gd does not add this node, and chapter 4's end still holds the
-# objective line. The build is untouched by this file.
+# The village sits in the deep Delta, on its own ground well east of the harbour.
 
 const TITLE := "الفصل الخامس: سيدة المستنقعات (الأدوات والخرائط)"
 
@@ -33,3 +33,316 @@ const LINES := [
 		"خذ هذه الأدوات، وتسلك إلى معبده. إذا سقط الكاهن، سيجفّ نبع الذهب الذي يغذي جيش الملك.",
 	]],
 ]
+
+# the village centre, and the levy cart where the chapter's first half happens
+const VIL := Vector3(340.0, 0.0, 60.0)
+const CART := Vector3(347.0, 0.0, 66.0)
+const ARRIVE := Vector3(340.0, 0.0, 100.0)
+
+var world: Node3D
+var hud
+var player
+var cam: Camera3D
+var sfx: AudioStreamPlayer
+var busy := false
+var started := false
+var finished := false
+var cart_node: Node3D
+var figures: Array = []
+
+func _ready() -> void:
+	world = get_parent()
+	_build()
+	if OS.get_environment("CH5SHOT") != "":
+		call_deferred("_shot_driver")
+
+# --- materials -------------------------------------------------------------
+func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.95) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	m.metallic = 0.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	if tex != null:
+		m.albedo_texture = tex
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3(uv, uv, uv)
+	return m
+
+# --- the village -----------------------------------------------------------
+func _build() -> void:
+	var mud: Texture2D = world.m_wall.albedo_texture if world.m_wall != null else null
+	var earth := _mat(Color(0.30, 0.26, 0.16), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
+	var mud_dark := _mat(Color(0.74, 0.62, 0.46), mud, 0.22)
+	var mud_light := _mat(Color(0.96, 0.87, 0.68), mud, 0.18)
+	var thatch := _mat(Color(0.40, 0.31, 0.16), null, 0.2)
+	var thatch_dark := _mat(Color(0.24, 0.18, 0.10), null, 0.2)
+	var reed := _mat(Color(0.22, 0.24, 0.11), null, 0.2)
+	var reed_light := _mat(Color(0.48, 0.40, 0.21), null, 0.2)
+	var wood := _mat(Color(0.29, 0.21, 0.13), null, 0.2)
+	var grain := _mat(Color(0.60, 0.46, 0.18), null, 0.2)
+	var wmat := _mat(Color(0.17, 0.21, 0.16), null, 0.2, 0.9)
+	wmat.albedo_color = Color(0.16, 0.20, 0.15)
+
+	# --- one island of wet earth, with the marsh water and its reed beds around it, so
+	# nothing in the village stands in water
+	world._box(Vector3(VIL.x, -0.4, VIL.z), Vector3(56.0, 0.8, 56.0), earth)
+	for dz in [-1.0, 1.0]:
+		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 40.0), Vector3(170.0, 0.20, 30.0), wmat, false)
+	for dx in [-1.0, 1.0]:
+		world._box(Vector3(VIL.x + float(dx) * 40.0, 0.10, VIL.z), Vector3(30.0, 0.20, 56.0), wmat, false)
+	# the shore lip, dark and wet, where the earth meets the water
+	var lip := _mat(Color(0.24, 0.21, 0.13))
+	for dz in [-1.0, 1.0]:
+		world._box(Vector3(VIL.x, 0.22, VIL.z + float(dz) * 27.4), Vector3(56.0, 0.30, 1.2), lip)
+	for dx in [-1.0, 1.0]:
+		world._box(Vector3(VIL.x + float(dx) * 27.4, 0.22, VIL.z), Vector3(1.2, 0.30, 56.0), lip)
+
+	# --- huts on the four banks, each with its own size and facing
+	var spots := [
+		[Vector3(-18.0, 0.0, -14.0), 4.6, 3.4, 12.0, mud_light],
+		[Vector3(-7.0, 0.0, -21.0), 3.6, 2.9, -8.0, mud_dark],
+		[Vector3(13.0, 0.0, -17.0), 4.2, 3.2, 6.0, mud_light],
+		[Vector3(21.0, 0.0, -5.0), 3.4, 2.8, -14.0, mud_dark],
+		[Vector3(-20.0, 0.0, 11.0), 4.0, 3.1, 20.0, mud_light],
+		[Vector3(-6.0, 0.0, 19.0), 3.5, 2.8, 4.0, mud_dark],
+		[Vector3(16.0, 0.0, 18.0), 4.4, 3.3, -6.0, mud_light],
+	]
+	for s in spots:
+		var p: Vector3 = VIL + Vector3(s[0].x, 0.0, s[0].z)
+		_hut(p, float(s[1]), float(s[2]), float(s[3]), s[4], thatch, thatch_dark, wood)
+
+	# --- reeds: clumps along the shore and out in the water, thick enough to read as
+	# a reed bed rather than as sticks
+	for k in 26:
+		var ang := TAU * float(k) / 26.0 + randf_range(-0.06, 0.06)
+		var rad := randf_range(28.6, 34.0)
+		var clump := Vector3(VIL.x + cos(ang) * rad, 0.12, VIL.z + sin(ang) * rad)
+		_reeds(clump, reed, reed_light, 0.55)
+	for k in 16:
+		var ang2 := TAU * float(k) / 16.0
+		_reeds(Vector3(VIL.x + cos(ang2) * 42.0, 0.12, VIL.z + sin(ang2) * 44.0), reed, reed_light, 0.7)
+
+	# --- drying racks: two posts, a bar, bundles hanging off it
+	_rack(VIL + Vector3(-17.0, 0.0, -9.0), 0.0, wood, reed_light)
+	_rack(VIL + Vector3(15.0, 0.0, -3.0), PI * 0.5, wood, reed_light)
+
+	# --- the granary, on the far bank: a raised round bin with a thatch cap
+	_granary(VIL + Vector3(-14.0, 0.0, 21.0), wood, mud_light, thatch, thatch_dark)
+
+	# --- a fire pit in the middle of the village, with pots and a woodpile beside it
+	var fire_pit := VIL + Vector3(3.0, 0.0, 12.0)
+	for k in 7:
+		var fa := TAU * float(k) / 7.0
+		world._box(fire_pit + Vector3(cos(fa) * 0.62, 0.10, sin(fa) * 0.62), Vector3(0.3, 0.22, 0.3), lip, false)
+	world._box(fire_pit + Vector3(0.0, 0.05, 0.0), Vector3(0.8, 0.10, 0.8), thatch_dark, false)
+	world._cyl(fire_pit + Vector3(1.5, 0.28, 0.4), 0.28, 0.56, mud_dark, true)
+	world._cyl(fire_pit + Vector3(1.9, 0.20, -0.5), 0.22, 0.40, mud_dark, true)
+	for k in 5:
+		world._box(VIL + Vector3(-9.0 + float(k) * 0.22, 0.12 + float(k % 2) * 0.20, 14.0),
+			Vector3(0.5, 0.16, 0.16), wood, false, null, 0.1)
+	# a low reed fence along one side of the village green
+	for k in 9:
+		world._box(VIL + Vector3(-8.0 + float(k) * 1.3, 0.55, 6.5), Vector3(0.10, 1.1, 0.10), wood, false)
+	world._box(VIL + Vector3(-2.8, 0.95, 6.5), Vector3(11.0, 0.08, 0.08), wood, false)
+
+	# --- a boat pulled half out of the channel
+	_boat(VIL + Vector3(6.0, 0.0, -6.0), PI * 0.18, wood)
+
+	# --- the levy: the cart, the sacks taken off the granary, and the soldiers
+	_levy(CART, wood, grain)
+
+	# --- the people: two soldiers at the cart, four villagers standing back from it
+	_figure(CART + Vector3(-1.6, 0.0, 2.2), Color(0.34, 0.28, 0.18), 0.78, 0.94, 168.0, "Levy_Soldier_A")
+	_figure(CART + Vector3(1.9, 0.0, 1.9), Color(0.52, 0.33, 0.18), 0.76, 0.92, 205.0, "Levy_Soldier_B")
+	_spear(CART + Vector3(-1.6, 0.0, 2.2), 168.0, wood)
+	_spear(CART + Vector3(1.9, 0.0, 1.9), 205.0, wood)
+	_figure(VIL + Vector3(-3.4, 0.0, 9.6), Color(0.94, 0.90, 0.80), 0.82, 1.02, 8.0, "Villager_A")
+	_figure(VIL + Vector3(-1.2, 0.0, 10.4), Color(0.72, 0.52, 0.34), 0.86, 1.06, -12.0, "Villager_B")
+	_figure(VIL + Vector3(2.0, 0.0, 9.2), Color(0.52, 0.44, 0.60), 0.78, 0.96, 22.0, "Villager_C")
+	_figure(VIL + Vector3(4.2, 0.0, 11.0), Color(0.88, 0.84, 0.74), 0.80, 1.00, -4.0, "Villager_D")
+
+	# the village is far enough from the court and the harbour that it is never in their
+	# frames, so its boxes are left unmerged for now; measure before batching it.
+
+func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
+		thatch: Material, thatch_dark: Material, wood: Material) -> void:
+	var h := Node3D.new()
+	h.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+	h.rotation_degrees = Vector3(0, yaw, 0)
+	world.level.add_child(h)
+	var wall_h := 1.9
+	var t := 0.28
+	# three solid walls, and the fourth split either side of a doorway
+	world._box(Vector3(0.0, wall_h * 0.5, -d * 0.5), Vector3(w, wall_h, t), wall_mat, true, h)
+	world._box(Vector3(-w * 0.5, wall_h * 0.5, 0.0), Vector3(t, wall_h, d), wall_mat, true, h)
+	world._box(Vector3(w * 0.5, wall_h * 0.5, 0.0), Vector3(t, wall_h, d), wall_mat, true, h)
+	var door := 1.0
+	var seg := (w - door) * 0.5
+	world._box(Vector3(-(door * 0.5 + seg * 0.5), wall_h * 0.5, d * 0.5), Vector3(seg, wall_h, t), wall_mat, true, h)
+	world._box(Vector3(door * 0.5 + seg * 0.5, wall_h * 0.5, d * 0.5), Vector3(seg, wall_h, t), wall_mat, true, h)
+	world._box(Vector3(0.0, wall_h - 0.28, d * 0.5), Vector3(door, 0.56, t), wall_mat, true, h)
+	# the doorway itself: a dark interior so it reads as a way in, not a painted square
+	world._box(Vector3(0.0, 0.85, d * 0.5 - 0.05), Vector3(door, 1.7, 0.06), thatch_dark, false, h)
+	# two slopes over a ridge, with the gable ends filled by a panel so no sky shows
+	# through the triangle
+	var rise := 1.55
+	for s2 in [-1.0, 1.0]:
+		var slab: MeshInstance3D = world._box(Vector3(0.0, wall_h + rise * 0.5, float(s2) * (d * 0.5 + 0.42) * 0.5),
+			Vector3(w + 0.9, 0.26, d * 0.80), thatch, false, h)
+		slab.rotation_degrees = Vector3(float(s2) * 44.0, 0.0, 0.0)
+	world._box(Vector3(0.0, wall_h + rise + 0.04, 0.0), Vector3(w + 1.0, 0.24, 0.6), thatch_dark, false, h)
+	for s3 in [-1.0, 1.0]:
+		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
+			Vector3(0.12, rise * 0.66, d * 0.58), thatch_dark, false, h)
+		panel.rotation_degrees = Vector3(0.0, 0.0, 0.0)
+	# a bench and a jar by the door, so the hut has a life
+	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
+	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
+
+func _reeds(base: Vector3, a: Material, b: Material, sc: float) -> void:
+	for i in 18:
+		var off := Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4)) * sc
+		var h := randf_range(1.0, 1.9) * sc + 0.5
+		var m: Material = a if randf() > 0.4 else b
+		world._box(base + off + Vector3(0.0, h * 0.5, 0.0), Vector3(0.05, h, 0.05), m, false, null,
+			randf_range(-0.22, 0.22))
+
+func _rack(p: Vector3, yaw: float, wood: Material, reed_m: Material) -> void:
+	var g := Node3D.new()
+	g.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+	g.rotation_degrees = Vector3(0, rad_to_deg(yaw), 0)
+	world.level.add_child(g)
+	for s in [-1.0, 1.0]:
+		world._box(Vector3(float(s) * 1.4, 0.85, 0.0), Vector3(0.12, 1.7, 0.12), wood, true, g)
+	world._box(Vector3(0.0, 1.66, 0.0), Vector3(3.1, 0.10, 0.10), wood, true, g)
+	for i in 7:
+		var x := -1.25 + float(i) * 0.42
+		world._box(Vector3(x, 1.16, 0.0), Vector3(0.16, 0.95, 0.05), reed_m, false, g)
+
+func _granary(p: Vector3, wood: Material, mud: Material, thatch: Material, thatch_dark: Material) -> void:
+	var g := Node3D.new()
+	g.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+	world.level.add_child(g)
+	# a platform on four posts, then the round bin, then the cap
+	world._box(Vector3(0.0, 0.62, 0.0), Vector3(3.0, 0.16, 3.0), wood, true, g)
+	for dx in [-1.25, 1.25]:
+		for dz in [-1.25, 1.25]:
+			world._box(Vector3(dx, 0.31, dz), Vector3(0.18, 0.62, 0.18), wood, true, g)
+	world._cyl(Vector3(0.0, 1.42, 0.0), 1.25, 1.45, mud, true, g)
+	world._cyl(Vector3(0.0, 2.30, 0.0), 1.45, 0.30, thatch, true, g)
+	world._cyl(Vector3(0.0, 2.62, 0.0), 0.62, 0.36, thatch_dark, true, g)
+
+func _boat(p: Vector3, yaw: float, wood: Material) -> void:
+	var g := Node3D.new()
+	g.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+	g.rotation_degrees = Vector3(0, rad_to_deg(yaw), 0)
+	world.level.add_child(g)
+	world._box(Vector3(0.0, 0.22, 0.0), Vector3(5.2, 0.16, 1.5), wood, true, g)
+	for s in [-1.0, 1.0]:
+		var side: MeshInstance3D = world._box(Vector3(0.0, 0.42, float(s) * 0.72), Vector3(5.2, 0.5, 0.10), wood, true, g)
+		side.rotation_degrees = Vector3(0.0, 0.0, 0.0)
+	# raised prow and stern
+	world._box(Vector3(2.5, 0.55, 0.0), Vector3(0.6, 0.5, 0.9), wood, true, g)
+	world._box(Vector3(-2.5, 0.52, 0.0), Vector3(0.5, 0.44, 0.8), wood, true, g)
+	# a paddle across the hull
+	world._box(Vector3(0.6, 0.40, 0.0), Vector3(2.4, 0.08, 0.14), wood, false, g, 0.4)
+
+func _levy(p: Vector3, wood: Material, grain: Material) -> void:
+	cart_node = Node3D.new()
+	cart_node.position = Vector3(p.x, world._ground_y(p.x, p.z), p.z)
+	cart_node.rotation_degrees = Vector3(0, 12.0, 0)
+	world.level.add_child(cart_node)
+	var g := cart_node
+	world._box(Vector3(0.0, 0.62, 0.0), Vector3(2.6, 0.22, 1.5), wood, true, g)
+	for s in [-1.0, 1.0]:
+		world._box(Vector3(0.0, 0.95, float(s) * 0.72), Vector3(2.6, 0.5, 0.10), wood, true, g)
+	world._box(Vector3(-1.30, 0.95, 0.0), Vector3(0.10, 0.5, 1.5), wood, true, g)
+	# wheels: two cylinders lying on their side
+	for s in [-1.0, 1.0]:
+		var wheel: MeshInstance3D = world._cyl(Vector3(0.0, 0.44, float(s) * 0.86), 0.44, 0.12, wood, true, g)
+		wheel.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	# the shafts, resting on the ground in front
+	for s in [-0.42, 0.42]:
+		var shaft: MeshInstance3D = world._box(Vector3(1.85, 0.40, float(s)), Vector3(1.5, 0.10, 0.10), wood, false, g)
+		shaft.rotation_degrees = Vector3(0.0, 0.0, -12.0)
+	# grain in the bed, and sacks beside it
+	world._box(Vector3(0.0, 1.02, 0.0), Vector3(2.3, 0.30, 1.25), grain, false, g)
+	for i in 3:
+		var sx := -0.6 + float(i) * 0.66
+		# sacks, not cubes: a squat cylinder with a tied neck reads as a full sack
+		var sack: MeshInstance3D = world._cyl(Vector3(sx, 0.26, 1.30), 0.26, 0.50, grain, true, g)
+		sack.scale = Vector3(1.0, 1.0, 0.85)
+		world._cyl(Vector3(sx, 0.55, 1.30), 0.09, 0.16, grain, false, g)
+	world._box(Vector3(-1.4, 0.16, -1.7), Vector3(0.9, 0.32, 0.9), grain, false, g)
+
+# --- people ----------------------------------------------------------------
+func _figure(pos: Vector3, col: Color, hem: float, klen: float, yaw: float, nm: String) -> void:
+	var f := Node3D.new()
+	f.name = nm
+	f.set_script(load("res://scripts/body_npc.gd"))
+	f.kilt_tint = col
+	f.hem = hem
+	f.kilt_len = klen
+	f.rotation_degrees = Vector3(0, yaw, 0)
+	world.level.add_child(f)
+	f.position = Vector3(pos.x, world._ground_y(pos.x, pos.z), pos.z)
+	figures.append(f)
+
+func _spear(at: Vector3, yaw: float, wood: Material) -> void:
+	var s := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = 0.035
+	m.bottom_radius = 0.035
+	m.height = 2.1
+	s.mesh = m
+	s.material_override = wood
+	s.position = Vector3(at.x + 0.34, world._ground_y(at.x, at.z) + 1.05, at.z)
+	s.rotation_degrees = Vector3(0, 0, 8)
+	world.level.add_child(s)
+
+# --- capture ---------------------------------------------------------------
+func _shot_driver() -> void:
+	hud = world.hud
+	player = world.player
+	if hud != null:
+		hud.cinematic = true
+		hud.fade = 0.0
+		hud.objective = ""
+		hud.clear_line()
+		hud.root.queue_redraw()
+	player.visible = false
+	var hud_name := ""
+	if hud != null:
+		hud_name = hud.name
+	for c in get_tree().root.get_children():
+		if c is CanvasLayer and c.name != hud_name and c.name != "HUD":
+			c.visible = false
+	cam = Camera3D.new()
+	cam.near = 0.05
+	cam.far = 900.0
+	world.add_child(cam)
+	cam.current = true
+	_cam(VIL + Vector3(0.0, 4.0, 25.0), VIL + Vector3(0.0, 1.3, -6.0), 54.0)
+	await _wait(2.5)
+	await _shot("village")
+	_cam(CART + Vector3(5.6, 2.3, 6.2), CART + Vector3(0.0, 0.9, 0.0), 48.0)
+	await _wait(1.6)
+	await _shot("levy")
+	_cam(VIL + Vector3(-15.0, 2.2, 3.0), VIL + Vector3(-20.0, 1.5, 12.0), 50.0)
+	await _wait(1.6)
+	await _shot("huts")
+	get_tree().quit()
+
+func _cam(pos: Vector3, look: Vector3, fov: float) -> void:
+	cam.fov = fov
+	cam.position = pos
+	cam.look_at(look, Vector3.UP)
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+func _shot(n: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/ch5_%s.png" % n)
+	print("CH5SHOT ", n)
