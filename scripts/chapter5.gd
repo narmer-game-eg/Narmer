@@ -90,6 +90,16 @@ func begin() -> void:
 	started = true
 	hud = world.hud
 	player = world.player
+	# Chapter 4's burning temple keeps smoking after the handover, and its soft brown puffs drift
+	# across the sky here and read as a smudge. Nothing of another chapter should still be
+	# emitting while this one plays, and on a 2 GB phone it is wasted work besides.
+	for sib in get_parent().get_children():
+		if sib == self:
+			continue
+		for p in sib.find_children("*", "CPUParticles3D", true, false):
+			(p as CPUParticles3D).emitting = false
+		for p in sib.find_children("*", "GPUParticles3D", true, false):
+			(p as GPUParticles3D).emitting = false
 	sfx = AudioStreamPlayer.new()
 	add_child(sfx)
 	hud.title.text = "نعرم — الفصل الخامس"
@@ -525,6 +535,13 @@ func _shot_driver() -> void:
 	_cam(VIL + Vector3(-8.0, 1.60, 13.0), VIL + Vector3(-14.0, 1.5, 21.0), 58.0)
 	await _wait(1.4)
 	await _shot("close_b")
+	# DIAG: what is up in the sky? list every drawable above 4 m that is not terrain
+	var cd := cam.global_position
+	for n in world.level.find_children("*", "", true, false):
+		if n is Node3D and (n is MeshInstance3D or n is Sprite3D or n is CPUParticles3D or n is GPUParticles3D):
+			var g: Vector3 = (n as Node3D).global_position
+			if g.y > 4.0 and g.distance_to(cd) < 260.0:
+				print("SKYDIAG %s %s y=%.1f dist=%.1f" % [n.get_class(), n.name, g.y, g.distance_to(cd)])
 	get_tree().quit()
 
 func _cam(pos: Vector3, look: Vector3, fov: float) -> void:
