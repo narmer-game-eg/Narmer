@@ -694,6 +694,10 @@ func _shot_driver() -> void:
 	_cam(VIL + Vector3(-8.0, 1.60, 13.0), VIL + Vector3(-14.0, 1.5, 21.0), 58.0)
 	await _wait(1.4)
 	await _shot("close_b")
+	# the sky, to judge the sun disc against the same frame with it switched off (SUN=0)
+	_cam(VIL + Vector3(-2.0, 1.65, 16.0), VIL + Vector3(9.0, 11.0, -14.0), 62.0)
+	await _wait(1.4)
+	await _shot("sun")
 	get_tree().quit()
 
 func _cam(pos: Vector3, look: Vector3, fov: float) -> void:

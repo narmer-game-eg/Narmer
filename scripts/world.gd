@@ -220,6 +220,11 @@ func _setup_env() -> void:
 	sun.shadow_bias = 0.06
 	sun.shadow_blur = 1.2
 	add_child(sun)
+	# --- the sun in the sky: a small bright disc with a soft halo, sitting exactly where the
+	# directional light comes from. The procedural sky's own disc is off (sun_angle_max = 0):
+	# at 22 degrees it rendered as a wide brown smudge across the sky.
+	if OS.get_environment("SUN") != "0":
+		_sun_disc()
 	var fill := DirectionalLight3D.new()
 	fill.name = "Fill"
 	fill.rotation_degrees = Vector3(-18.0, -58.0, 0.0)
@@ -1813,3 +1818,42 @@ func _batch_late() -> void:
 		seen[why] = int(seen.get(why, 0)) + 1
 	for why in seen:
 		print("BATCH2 kept_reason ", why, " n=", seen[why])
+
+func _sun_disc() -> void:
+	var N := 256
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var c := float(N) * 0.5
+	for y in N:
+		for x in N:
+			var d := Vector2(float(x) - c, float(y) - c).length() / c
+			var col := Color(1.0, 0.96, 0.86, 0.0)
+			if d < 0.22:
+				# the disc itself: near-white, a shade warm, with a soft edge
+				var e := clampf((0.22 - d) / 0.018, 0.0, 1.0)
+				col = Color(1.0, 0.96, 0.84, e)
+			elif d < 1.0:
+				# the halo: falls away fast, so it glows without becoming a second sky
+				var a := pow(1.0 - d, 3.0) * 0.62
+				col = Color(1.0, 0.88, 0.66, a)
+			img.set_pixel(x, y, col)
+	var tex := ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.no_depth_test = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_receive_shadows = true
+	var q := QuadMesh.new()
+	q.size = Vector2(64.0, 64.0)
+	var disc := MeshInstance3D.new()
+	disc.name = "SunDisc"
+	disc.mesh = q
+	disc.material_override = m
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# straight down the light's own axis, so the disc and the shadows agree
+	var sdir := sun.global_transform.basis.z.normalized()
+	disc.position = sdir * 620.0
+	add_child(disc)
