@@ -167,3 +167,18 @@ Still wrong, in this order:
 3. Eave fringe is a comb again: even spacing, width and length. Density alone was the wrong fix; the spacing has to break into bunches.
 4. Ridge sits with a visible gap under it at the gable ends and is 35 points brighter than the roof.
 5. Doorway is a wooden panel flush in the wall.
+
+## Clump-scale pass (Dec 23, ~1:43), commit 9aa0f61
+
+Main's rule, from the numbers: at this camera the roof is ~40 px/m, so 1 cm of straw is 0.4 px. Single strands cannot exist in the image; what reads is clumps 5-15 cm, courses 30-50 cm, eave raggedness 10-20 cm.
+
+In: 512 px straw tile built from 620 overlapping clumps with a shadow under each; 512 px plaster tile from 150 patches 20-60 cm, wall uv scale 0.20 -> 1.15; eave as irregular bunches 4.5-13 cm wide; ten course bands; doorway recessed 34 cm with returns and a soffit; exposure sun 1.22 / ambient 0.60 and the straw emission removed. Blown-out pixels 95.
+
+Still failing, and why:
+1. Courses invisible: a 2.6 cm lip is 1 px. Bands exist in geometry but the silhouette never steps. Needs 5-10 cm lips or a stepped mesh with a vertical face at each lip.
+2. Ridge is a pipe: a cylinder on the apex reads as a beam whatever its colour; ends visible against the sky. Must be built as the top of the roof surface.
+3. Fringe reads as blocks: bunches 4-13 cm are 2-5 px, hard-edged rectangles. Needs tapered tips and a darker tip tone, or no separate pieces at all.
+4. Wall patches read as grey concrete: needs a warmer albedo and more patch contrast.
+5. Ground sample 235,211,182 against 205,190,160.
+
+The pattern: the roof, courses, ridge and fringe are separate boxes and cylinders sitting on the roof, and at 40 px/m separate objects read as separate objects. Next pass builds the roof as ONE stepped mesh (slopes + course lips + ridge as its top, single material), with the eave silhouette from the lowest course's edge.
