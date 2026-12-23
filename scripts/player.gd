@@ -40,6 +40,7 @@ var s_sprint := false
 var _skel: Skeleton3D
 var _guard_ready := false
 var _guard_on := false
+var _guard_base := {}
 var wardrobe := {}
 var disguised := false
 var suspicion := 0.0
@@ -206,9 +207,11 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	ba.bone_name = skel.get_bone_name(bone)
 	skel.add_child(ba)
 	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.58, 0.38, 0.15)
-	bronze.metallic = 0.78
-	bronze.roughness = 0.30
+	# a metal this scene has no environment to reflect goes black on any face the sun misses,
+	# which is why the blade kept dying from one angle or another: less metal, more diffuse
+	bronze.albedo_color = Color(0.70, 0.48, 0.21)
+	bronze.metallic = 0.30
+	bronze.roughness = 0.55
 	var edge_mat := StandardMaterial3D.new()
 	edge_mat.albedo_color = Color(0.14, 0.10, 0.07)
 	edge_mat.roughness = 0.85
@@ -240,9 +243,8 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	# and the edges read as edges.
 	var blade := _khopesh_blade(1.0, 0.0, bronze)
 	root.add_child(blade)
-	# a slightly larger dark copy behind it draws the outline that separates it from stone
-	var outline := _khopesh_blade(1.055, -0.006, edge_mat)
-	root.add_child(outline)
+	# no dark backing copy any more: on a 4.6 cm slab it enclosed the bronze on one face and
+	# that is exactly what kept reading as a black sliver. The slab's own rim separates it.
 	var guard := MeshInstance3D.new()
 	var gm := BoxMesh.new()
 	gm.size = Vector3(0.150, 0.026, 0.030)
@@ -260,22 +262,23 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	_sword = root
 
 func _khopesh_blade(scale_w: float = 1.0, zoff: float = 0.0, mat: Material = null) -> MeshInstance3D:
+	# A khopesh built as a solid slab, not a lens. A real blade is 4 mm thick, which is a fraction
+	# of a pixel at this camera, so from any angle but square on it collapsed to a dark sliver.
+	# Here the blade is 4.6 cm through and has a flat rim, so it reads as bronze from every angle
+	# without touching the pose.
 	var n := 26
 	var L := 0.90
-	var spine_h := 0.009
+	var th := 0.023
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var pts_l: Array = []
-	var pts_m: Array = []
 	var pts_r: Array = []
 	for i in range(n + 1):
 		var t := float(i) / float(n)
 		var y := L * t
-		# straight for two thirds, then the hook
 		var cx := 0.0
 		if t > 0.66:
 			cx = 0.082 * pow((t - 0.66) / 0.34, 2.1)
-		# 6 cm at the guard, widest 9.5 cm where the hook begins, then in to the point
 		var hw := 0.030
 		if t < 0.20:
 			hw = 0.030 - 0.004 * (t / 0.20)
@@ -286,23 +289,37 @@ func _khopesh_blade(scale_w: float = 1.0, zoff: float = 0.0, mat: Material = nul
 		hw *= scale_w
 		cx *= scale_w
 		pts_l.append(Vector3(cx - hw, y, zoff))
-		pts_m.append(Vector3(cx, y, zoff + spine_h))
 		pts_r.append(Vector3(cx + hw, y, zoff))
 	for i in range(n):
 		var l0: Vector3 = pts_l[i]
 		var l1: Vector3 = pts_l[i + 1]
-		var m0: Vector3 = pts_m[i]
-		var m1: Vector3 = pts_m[i + 1]
 		var r0: Vector3 = pts_r[i]
 		var r1: Vector3 = pts_r[i + 1]
-		var m0b := m0 - Vector3(0, 0, spine_h * 2.0)
-		var m1b := m1 - Vector3(0, 0, spine_h * 2.0)
-		# front faces, counter-clockwise seen from +Z
-		_tri(st, l0, m0, m1); _tri(st, l0, m1, l1)
-		_tri(st, m0, r0, r1); _tri(st, m0, r1, m1)
-		# back faces, reversed
-		_tri(st, m1b, m0b, l0); _tri(st, l1, m1b, l0)
-		_tri(st, r1, r0, m0b); _tri(st, m1b, r1, m0b)
+		var lf0 := l0 + Vector3(0, 0, th)
+		var lf1 := l1 + Vector3(0, 0, th)
+		var rf0 := r0 + Vector3(0, 0, th)
+		var rf1 := r1 + Vector3(0, 0, th)
+		var lb0 := l0 - Vector3(0, 0, th)
+		var lb1 := l1 - Vector3(0, 0, th)
+		var rb0 := r0 - Vector3(0, 0, th)
+		var rb1 := r1 - Vector3(0, 0, th)
+		# the two flat faces
+		_tri(st, lf0, rf0, rf1); _tri(st, lf0, rf1, lf1)
+		_tri(st, lb0, rb1, rb0); _tri(st, lb0, lb1, rb1)
+		# the rim down each edge, so the blade has a side you can see
+		_tri(st, lf0, lb0, lb1); _tri(st, lf0, lb1, lf1)
+		_tri(st, rf0, rf1, rb1); _tri(st, rf0, rb1, rb0)
+	# tip and base caps
+	var lfn: Vector3 = pts_l[n] + Vector3(0, 0, th)
+	var rfn: Vector3 = pts_r[n] + Vector3(0, 0, th)
+	var lbn: Vector3 = pts_l[n] - Vector3(0, 0, th)
+	var rbn: Vector3 = pts_r[n] - Vector3(0, 0, th)
+	_tri(st, lfn, lbn, rbn); _tri(st, lfn, rbn, rfn)
+	var lfz: Vector3 = pts_l[0] + Vector3(0, 0, th)
+	var rfz: Vector3 = pts_r[0] + Vector3(0, 0, th)
+	var lbz: Vector3 = pts_l[0] - Vector3(0, 0, th)
+	var rbz: Vector3 = pts_r[0] - Vector3(0, 0, th)
+	_tri(st, lfz, rfz, rbz); _tri(st, lfz, rbz, lbz)
 	st.index()
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
@@ -843,12 +860,17 @@ func _apply_guard_pose() -> void:
 		print("GUARD arm idx R=", _skel.find_bone("mixamorig_RightArm"), " L=", _skel.find_bone("mixamorig_LeftArm"))
 	# a guard has to read as a guard: the sword arm comes up across the body and the off arm
 	# closes in front of the chest, applied on top of whatever clip is playing
+	if _guard_base.is_empty():
+		for nm in ["upperarm_r", "lowerarm_r", "upperarm_l", "lowerarm_l"]:
+			var bi := _skel.find_bone(nm)
+			if bi >= 0:
+				_guard_base[bi] = _skel.get_bone_pose_rotation(bi)
 	# the rig is UE-named (upperarm_r, lowerarm_r), with the mixamo names as a fallback
 	var offs := [
-		[["upperarm_r", "mixamorig_RightArm"], Vector3(0.0, 0.30, -0.62)],
-		[["lowerarm_r", "mixamorig_RightForeArm"], Vector3(0.0, 0.0, -1.35)],
-		[["upperarm_l", "mixamorig_LeftArm"], Vector3(0.0, -0.30, 0.55)],
-		[["lowerarm_l", "mixamorig_LeftForeArm"], Vector3(0.0, 0.0, 1.30)],
+		[["upperarm_r", "mixamorig_RightArm"], Vector3(0.0, 0.30, -0.75)],
+		[["lowerarm_r", "mixamorig_RightForeArm"], Vector3(0.0, 0.0, -1.85)],
+		[["upperarm_l", "mixamorig_LeftArm"], Vector3(0.0, -0.30, 0.70)],
+		[["lowerarm_l", "mixamorig_LeftForeArm"], Vector3(0.0, 0.0, 1.75)],
 	]
 	for pair in offs:
 		var idx := -1
@@ -858,8 +880,8 @@ func _apply_guard_pose() -> void:
 				break
 		if idx < 0:
 			continue
-		var cur: Quaternion = _skel.get_bone_pose_rotation(idx)
-		_skel.set_bone_pose_rotation(idx, cur * Quaternion.from_euler(pair[1]))
+		var base: Quaternion = _guard_base.get(idx, _skel.get_bone_pose_rotation(idx))
+		_skel.set_bone_pose_rotation(idx, base * Quaternion.from_euler(pair[1]))
 
 func _block_wanted() -> bool:
 	if scripted:
@@ -902,6 +924,12 @@ func _tick_defence(delta: float) -> void:
 		blocking = true
 		if not _guard_on:
 			_guard_on = true
+			_guard_base.clear()
+			if _skel != null:
+				for nm in ["upperarm_r", "lowerarm_r", "upperarm_l", "lowerarm_l"]:
+					var bi := _skel.find_bone(nm)
+					if bi >= 0:
+						_guard_base[bi] = _skel.get_bone_pose_rotation(bi)
 			if anim != null:
 				anim.pause()
 			# the same roll the swing is keyed through: without it the blade shows its edge,
@@ -910,7 +938,7 @@ func _tick_defence(delta: float) -> void:
 				_sword.rotation.y = PI * 0.5
 				# and pitched forward so the point sits clear of the eye line: a guard that
 				# hides the face is a guard nobody can read
-				_sword.rotation.x = -0.50
+				_sword.rotation.x = 0.0
 		return
 	if _dodge_wanted() and stamina >= DODGE_COST:
 		_start_dodge()

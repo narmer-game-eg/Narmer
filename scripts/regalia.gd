@@ -238,16 +238,19 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# Hedjet proportions against the head (head 1.585-1.810, 0.225 tall):
 		# 0.19 across at the band, pinched to 0.17 just above it, swelled to 0.26 at
 		# two thirds up, top 0.28 above the band, blunt dome
+		# narrowed: the widest point was 26 cm across, a pouf wider than the head; now 21 cm,
+		# and the first ring starts inside the gold band instead of on top of it, which is
+		# what produced the sawtooth of white teeth along the join
 		var dome := [
-			Vector2(0.092, 1.842), Vector2(0.086, 1.856), Vector2(0.085, 1.872),
-			Vector2(0.089, 1.892), Vector2(0.098, 1.916), Vector2(0.110, 1.945),
-			Vector2(0.121, 1.980), Vector2(0.128, 2.012),
-			Vector2(0.130, 2.042),
-			Vector2(0.128, 2.068), Vector2(0.121, 2.090), Vector2(0.109, 2.106),
-			Vector2(0.090, 2.116), Vector2(0.064, 2.121), Vector2(0.033, 2.123),
-			Vector2(0.0, 2.124),
+			Vector2(0.086, 1.844), Vector2(0.080, 1.862), Vector2(0.079, 1.878),
+			Vector2(0.082, 1.898), Vector2(0.089, 1.922), Vector2(0.099, 1.950),
+			Vector2(0.107, 1.982), Vector2(0.112, 2.014),
+			Vector2(0.115, 2.044),
+			Vector2(0.113, 2.070), Vector2(0.106, 2.092), Vector2(0.095, 2.108),
+			Vector2(0.078, 2.118), Vector2(0.055, 2.122), Vector2(0.028, 2.124),
+			Vector2(0.0, 2.125),
 		]
-		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.846, 0.0875), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
+		_add_mesh(crown, _lathe(dome, 0.0, TAU, 80, cloth, 1.0, 0.016, 20, 1.852, 0.080), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.94))
 		# back of the skull down to the nape, so the head reads closed from behind
 		var nape := [Vector2(0.088, 1.610), Vector2(0.096, 1.690), Vector2(0.098, 1.786)]
 		_add_mesh(crown, _lathe(nape, deg_to_rad(104.0), deg_to_rad(256.0), 40, cloth, 1.0, 0.012, 18), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.97))
@@ -266,8 +269,8 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 			var a1: float = deg_to_rad(132.0) * side
 			_add_mesh(crown, _lathe(lap, a0, a1, 14, cloth, 1.0, 0.006, 7), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
-		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.836), Vector2(0.095, 1.842)]
-		_add_mesh(crown, _lathe(band, 0.0, TAU, 72, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
+		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.838), Vector2(0.099, 1.846)]
+		_add_mesh(crown, _lathe(band, 0.0, TAU, 80, gold, 1.0, 0.006, 18), gold, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.96))
 
 		# ---- beard options, both hung on the head so they follow it
 		var hair := StandardMaterial3D.new()

@@ -30,7 +30,6 @@ var flinch := 0.0
 var atk_t := -1.0
 var atk_cd := 0.0
 var atk_hit := false
-var _spear_ba: BoneAttachment3D
 
 func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 	world = w
@@ -68,26 +67,13 @@ func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 	_attach_spear()
 	add_to_group("enemy")
 
-# An unarmed man lunging at the king reads as reaching for him, not striking. He carries a spear:
-# a wooden shaft with a bronze leaf blade and a binding under it, held in the right fist.
+# An unarmed man lunging at the king reads as reaching for him, not striking. He carries a spear,
+# and it hangs off his body rather than his hand: the hand bone turned it at the ground in the
+# strike pose, and a weapon whose direction is set by the man's facing cannot point at the floor.
+# It thrusts forward as he swings.
+var _spear_root: Node3D
+
 func _attach_spear() -> void:
-	var sk: Skeleton3D = null
-	for c in model.find_children("*", "Skeleton3D", true, false):
-		sk = c
-		break
-	if sk == null:
-		return
-	var bone := -1
-	for n in ["mixamorig_RightHand", "hand_r", "RightHand"]:
-		bone = sk.find_bone(n)
-		if bone >= 0:
-			break
-	if bone < 0:
-		return
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = sk.get_bone_name(bone)
-	_spear_ba = ba
-	sk.add_child(ba)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.36, 0.25, 0.15)
 	wood.roughness = 0.92
@@ -97,49 +83,50 @@ func _attach_spear() -> void:
 	bronze.metallic = 0.75
 	bronze.roughness = 0.34
 	var root := Node3D.new()
-	# held across the palm and standing up out of the fist, tipped forward so the point leads
-	root.rotation = Vector3(1.15, 0.0, 0.0)
-	ba.add_child(root)
+	# the shaft runs along local +Y, and the whole thing is turned to lie along his forward
+	root.position = Vector3(0.30, 1.15, 0.05)
+	root.rotation = Vector3(-PI * 0.5 + 0.10, 0.0, 0.0)
+	add_child(root)
+	_spear_root = root
 	var shaft := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.022
-	cm.bottom_radius = 0.026
-	cm.height = 1.85
-	cm.radial_segments = 10
+	cm.top_radius = 0.016
+	cm.bottom_radius = 0.019
+	cm.height = 1.90
+	cm.radial_segments = 8
 	shaft.mesh = cm
 	shaft.material_override = wood
-	shaft.position = Vector3(0, -0.42, 0)
+	shaft.position = Vector3(0, 0.35, 0)
 	root.add_child(shaft)
-	# the blade: a leaf, wide in the middle and pointed, on a short socket
+	# a bronze leaf blade on a short socket, wide in the middle and pointed
 	var blade := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.075, 0.34, 0.012)
+	bm.size = Vector3(0.070, 0.30, 0.010)
 	blade.mesh = bm
 	blade.material_override = bronze
-	blade.position = Vector3(0, -1.50, 0)
+	blade.position = Vector3(0, 1.45, 0)
 	root.add_child(blade)
 	var tip := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
 	tm.top_radius = 0.0
-	tm.bottom_radius = 0.038
-	tm.height = 0.16
+	tm.bottom_radius = 0.035
+	tm.height = 0.15
 	tm.radial_segments = 8
 	tip.mesh = tm
 	tip.material_override = bronze
-	tip.position = Vector3(0, -1.75, 0)
+	tip.position = Vector3(0, 1.67, 0)
 	root.add_child(tip)
 	var bind := MeshInstance3D.new()
 	var rm := CylinderMesh.new()
-	rm.top_radius = 0.034
-	rm.bottom_radius = 0.034
-	rm.height = 0.09
-	rm.radial_segments = 10
+	rm.top_radius = 0.024
+	rm.bottom_radius = 0.024
+	rm.height = 0.08
+	rm.radial_segments = 8
 	bind.mesh = rm
 	bind.material_override = bronze
-	bind.position = Vector3(0, -1.30, 0)
+	bind.position = Vector3(0, 1.27, 0)
 	root.add_child(bind)
 
-# the same Universal Animation Library the player uses, on the same rig
 func _build_anim() -> void:
 	var ual: Node3D = load("res://assets/hero/UAL1_Standard.glb").instantiate()
 	var src := _find_anim(ual)
@@ -230,6 +217,10 @@ func _tick_attack(delta: float) -> void:
 				print("ENEMY swing at ", snappedf(d, 0.01))
 		return
 	atk_t += delta
+	if _spear_root != null:
+		# the thrust: the point comes forward as the arm swings and draws back after
+		var th: float = sin(PI * clampf(atk_t / ATK_LEN, 0.0, 1.0))
+		_spear_root.position.z = 0.05 - 0.42 * th
 	if not atk_hit and atk_t >= ATK_HIT_AT:
 		atk_hit = true
 		if d <= ATK_RANGE + 0.5 and not pl.get("dead"):
@@ -238,6 +229,8 @@ func _tick_attack(delta: float) -> void:
 				print("ENEMY hit player hp=", pl.hp)
 	if atk_t >= ATK_LEN:
 		atk_t = -1.0
+		if _spear_root != null:
+			_spear_root.position.z = 0.05
 		atk_cd = ATK_COOLDOWN
 		_play("Sword_Idle", 0.2)
 

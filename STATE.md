@@ -529,3 +529,10 @@ Next step is to measure the hand bone basis at the hit moment or hang the spear 
 instead of the bone.
 Commoner kilt (body_npc / villager bodies) is NOT done: still a truncated cone, and the thigh pushes
 through its side wall, which is a skin-weight problem as much as a shape one.
+
+## 2:26-2:36 PM - three bugs from Main
+- blade: dark backing copy removed (on a 4.6 cm slab it enclosed the bronze and was the black sliver); bronze less metallic (0.30 / rough 0.55) so no face goes black; guard roll 0, elbow folds 1.85/1.75 bring the arms into a raised guard.
+- spear: hung off the body root, 1.90 m, shaft 0.016/0.019 r, thrust in z; points along the enemy's forward, not at the ground.
+- shoulder shards: guard pose base cache (_guard_base) - the offset was being applied on top of itself every frame.
+- crown: 26 cm -> 21 cm across, band top 0.099, dome starts inside the band at 1.844.
+- kilt: inner skin inset 1.1 -> 2.2 cm; the fold valleys were letting it show as a dark tear low right.

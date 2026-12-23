@@ -272,7 +272,9 @@ static func _skirt(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: 
 	parent.add_child(root)
 	var rings := 6
 	for layer in 2:
-		var inset: float = 0.0 if layer == 0 else -1.1
+		# the inner skin sits 2.2 cm in, not 1.1: at 1.1 the fold valleys were deep enough to
+		# let it show through the outer cloth as a dark tear low on the right
+		var inset: float = 0.0 if layer == 0 else -2.2
 		var verts := PackedVector3Array()
 		var idx := PackedInt32Array()
 		for i in rings + 1:
