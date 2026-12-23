@@ -436,12 +436,33 @@ func _build_far_land() -> void:
 		level.add_child(lmi)
 
 func _build_processional_way() -> void:
-	_box(Vector3(0, 0.062, -3.4), Vector3(3.8, 0.02, 37.2), m_granite, false)
+	# In the palace's shadow the granite measured 113,109,115 next to 141,136,112 of warm
+	# courtyard stone, and a neutral grey beside warm stone turns blue: the slab read as a navy
+	# mat dropped on the paving. Three changes, all of them about the seam rather than the slab:
+	# the granite gets a warmer tint, the edges are dusted with sand-coloured stone so the
+	# boundary is not a cut line, and the gold edging drops from 0.16 m to 0.06 m so it reads as
+	# inlay and not as a frame.
+	var warm: StandardMaterial3D = m_granite.duplicate() as StandardMaterial3D
+	warm.albedo_color = Color(0.86, 0.78, 0.63)
+	_box(Vector3(0, 0.062, -3.4), Vector3(3.8, 0.02, 37.2), warm, false)
+	# dusted edges: a sand strip just proud of the join, and loose stones scattered along it
+	var dust: StandardMaterial3D = m_sand.duplicate() as StandardMaterial3D
+	dust.albedo_color = Color(0.80, 0.76, 0.66)
 	for s2 in [-1.0, 1.0]:
-		_box(Vector3(s2 * 1.98, 0.07, -3.4), Vector3(0.16, 0.045, 37.2), m_gold, false)
+		_box(Vector3(s2 * 1.94, 0.058, -3.4), Vector3(0.30, 0.012, 37.2), dust, false)
+		var zz := -21.0
+		var n := 0
+		while zz <= 14.0:
+			var w := 0.22 + 0.16 * fmod(float(n) * 0.37, 1.0)
+			var off := 1.90 + 0.10 * fmod(float(n) * 0.61, 1.0)
+			_box(Vector3(s2 * off, 0.060, zz), Vector3(w, 0.010, w * 0.7), dust, false)
+			zz += 1.35
+			n += 1
+	for s2 in [-1.0, 1.0]:
+		_box(Vector3(s2 * 1.92, 0.070, -3.4), Vector3(0.06, 0.045, 37.2), m_gold, false)
 	var z := -21.0
 	while z <= 14.0:
-		_box(Vector3(0, 0.075, z), Vector3(3.8, 0.012, 0.12), m_gold, false)
+		_box(Vector3(0, 0.075, z), Vector3(3.8, 0.012, 0.05), m_gold, false)
 		z += 4.4
 
 func _build_walls() -> void:

@@ -317,3 +317,19 @@ the courtyard centre with 0.16 m gold edging strips and gold cross bars every 4.
 measures 113,109,115 - a neutral grey that reads blue against the warm 141,136,112 stone around
 it, and the hard edge plus the gold border is what makes it read as a mat. Not a shadow catcher,
 not a light cookie.
+
+## Khopesh second pass and processional way (Dec 23 ~11:35)
+
+Blade: the reason it read as a ribbon was not only scale. It was modelled in the hand bone's XY
+plane, which left it edge-on to the camera, so what showed was the blade's thickness. The root is
+turned a quarter about its long axis now. Widths go 11 cm at the guard to 20 cm at the widest, the
+hook sweeps 24 cm forward, a dark rim plate behind draws the outline, the bronze is darker and
+warmer (0.50,0.31,0.12) so it separates from the sand and the gold inlay, and the guard and grip
+are sized to meet the blade instead of reading as a separate pale stick.
+
+Known rough: the segments are boxes, so the edge is a staircase rather than a smooth curve. At
+four metres it reads as a hooked blade; at 3x it reads as steps.
+
+Processional way (Main approved): granite tinted warm (0.86,0.78,0.63), sand-dusted edge strips
+plus scattered stones along both sides so the join is not a cut line, gold edging 0.16 -> 0.06 m
+and the cross bars 0.12 -> 0.05 m.

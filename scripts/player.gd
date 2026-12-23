@@ -176,11 +176,15 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	ba.bone_name = skel.get_bone_name(bone)
 	skel.add_child(ba)
 	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.72, 0.55, 0.28)
-	bronze.metallic = 0.65
-	bronze.roughness = 0.42
+	bronze.albedo_color = Color(0.50, 0.31, 0.12)
+	bronze.metallic = 0.55
+	bronze.roughness = 0.48
+	var edge_mat := StandardMaterial3D.new()
+	edge_mat.albedo_color = Color(0.14, 0.10, 0.07)
+	edge_mat.roughness = 0.85
+	edge_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var spine_mat := StandardMaterial3D.new()
-	spine_mat.albedo_color = Color(0.55, 0.40, 0.19)
+	spine_mat.albedo_color = Color(0.62, 0.43, 0.18)
 	spine_mat.metallic = 0.60
 	spine_mat.roughness = 0.50
 	var grip_mat := StandardMaterial3D.new()
@@ -188,18 +192,29 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	grip_mat.roughness = 0.95
 	grip_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var root := Node3D.new()
+	# the blade was modelled in the XY plane of the hand bone, which left it edge-on to the
+	# camera: what showed was the thickness of the blade, not its face, which is why a correctly
+	# built silhouette still read as a ribbon. Turned a quarter about its long axis so the flat
+	# of the blade faces out from the body.
+	root.rotation.y = PI * 0.5
 	ba.add_child(root)
 	# A khopesh is the most recognisable object he owns, and a 3 cm rod at this camera is one
 	# pixel wide, so it has to be modelled as a silhouette rather than a line: a wide blade,
 	# straight for two thirds, then widening and hooking forward to a point, with a raised spine
 	# down the middle so the two faces catch the sun differently.
+	# The first version was modelled correctly and did not exist on screen: 5.5 to 9 cm is 2.2
+	# to 3.6 pixels at this camera, so the whole taper was smaller than one pixel. A real khopesh
+	# is about 5 cm wide; on screen this one is 11 cm at the guard, 20 cm at the widest, and the
+	# hook sweeps 24 cm forward, because a silhouette you cannot recognise at the size it appears
+	# is not a silhouette. The dark rim plate behind it draws the outline against the stone.
 	var segs := [
 		# y0,    y1,    width, thick, lean(deg), x drift
-		[0.00, 0.30, 0.055, 0.016, 0.0, 0.000],
-		[0.30, 0.46, 0.062, 0.015, 2.0, 0.004],
-		[0.46, 0.58, 0.074, 0.014, 6.0, 0.012],
-		[0.58, 0.68, 0.090, 0.013, 13.0, 0.026],
-		[0.68, 0.76, 0.062, 0.011, 26.0, 0.052],
+		[0.00, 0.26, 0.110, 0.020, 0.0, 0.000],
+		[0.26, 0.42, 0.135, 0.019, 3.0, 0.006],
+		[0.42, 0.54, 0.170, 0.018, 9.0, 0.022],
+		[0.54, 0.64, 0.200, 0.017, 19.0, 0.058],
+		[0.64, 0.72, 0.150, 0.014, 33.0, 0.118],
+		[0.72, 0.78, 0.090, 0.011, 48.0, 0.180],
 	]
 	for sg in segs:
 		var y0: float = sg[0]
@@ -216,6 +231,14 @@ func _attach_sword(skel: Skeleton3D) -> void:
 		seg.position = Vector3(xd, (y0 + y1) * 0.5, 0.0)
 		seg.rotation.z = lean
 		root.add_child(seg)
+		var rim := MeshInstance3D.new()
+		var rm2 := BoxMesh.new()
+		rm2.size = Vector3(wd + 0.012, y1 - y0 + 0.014, th * 0.45)
+		rim.mesh = rm2
+		rim.material_override = edge_mat
+		rim.position = Vector3(xd, (y0 + y1) * 0.5, -th * 0.55)
+		rim.rotation.z = lean
+		root.add_child(rim)
 		# the raised spine, a shade darker so the blade has a ridge and not a flat plate
 		var spn := MeshInstance3D.new()
 		var pm := BoxMesh.new()
@@ -236,16 +259,16 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	root.add_child(tip)
 	var guard := MeshInstance3D.new()
 	var gm := BoxMesh.new()
-	gm.size = Vector3(0.155, 0.026, 0.030)
+	gm.size = Vector3(0.190, 0.030, 0.034)
 	guard.mesh = gm
-	guard.position = Vector3(0, 0.010, 0)
+	guard.position = Vector3(0, -0.012, 0)
 	guard.material_override = bronze
 	root.add_child(guard)
 	var grip := MeshInstance3D.new()
 	var rm := BoxMesh.new()
-	rm.size = Vector3(0.032, 0.150, 0.028)
+	rm.size = Vector3(0.040, 0.145, 0.036)
 	grip.mesh = rm
-	grip.position = Vector3(0, -0.075, 0)
+	grip.position = Vector3(0, -0.098, 0)
 	grip.material_override = grip_mat
 	root.add_child(grip)
 	_sword = root
