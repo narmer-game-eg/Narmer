@@ -432,3 +432,13 @@ of the neck, in warm off-white (0.86,0.80,0.68) and no specular. The face is cle
 clean, and it reaches the whole cast, not just the enemy. Frame: shots/enemy_dress.png.
 
 Still owed: darker fill on the HUD buttons; then the chapter-1 street capture mode and stills.
+
+## Stills for the user (Dec 23 13:13)
+
+YARDSTILL=1 STORY=0 NOBOOTLOG=1: one frame from the player's own follow camera at walking height,
+HUD hidden, no bootlog. Saved shots/yard_still.png -> sent as ch1_yard.png.
+Fight still: COMBATTEST=1 STORY=0 NOBOOTLOG=1, side camera at the moment the player is struck,
+saved shots/combat_hit.png -> sent as ch1_fight.png.
+
+Known weakness in the courtyard frame, not fixed: a large untextured brown panel sits above the
+palace gate and reads as a blank billboard in the middle of the shot.

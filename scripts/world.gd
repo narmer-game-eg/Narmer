@@ -79,6 +79,8 @@ func _ready() -> void:
 		call_deferred("_combat_test")
 	if OS.get_environment("BLADETEST") != "":
 		call_deferred("_blade_test")
+	if OS.get_environment("YARDSTILL") != "":
+		call_deferred("_yard_still")
 	if OS.get_environment("YARDFIGHT") != "" or OS.get_environment("FIGHTTEST") != "":
 		call_deferred("_yard_fight_later")
 	_setup_hud()
@@ -2166,4 +2168,20 @@ func _fight_test() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/fight_test.png")
 	print("FIGHT shot saved")
+	get_tree().quit()
+
+
+# YARDSTILL=1 STORY=0 NOBOOTLOG=1: one clean frame of what chapter 1 looks like standing in the
+# courtyard, from the player's own follow camera at walking height, with no HUD.
+func _yard_still() -> void:
+	await get_tree().create_timer(1.8).timeout
+	player.scripted = true
+	if hud != null:
+		hud.visible = false
+	player.cam_yaw = 0.0
+	player.cam_pitch = -0.05
+	await get_tree().create_timer(1.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/yard_still.png")
+	print("YARDSTILL saved")
 	get_tree().quit()
