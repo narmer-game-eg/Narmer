@@ -79,6 +79,8 @@ func _ready() -> void:
 		call_deferred("_combat_test")
 	if OS.get_environment("BLADETEST") != "":
 		call_deferred("_blade_test")
+	if OS.get_environment("YARDFIGHT") != "" or OS.get_environment("FIGHTTEST") != "":
+		call_deferred("_yard_fight_later")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
 	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "" and OS.get_environment("CH5SHOT") == "" and OS.get_environment("CH5TEST") == "":
@@ -2092,4 +2094,69 @@ func _blade_test() -> void:
 		get_viewport().get_texture().get_image().save_png("/downloads/shots/blade_swing_%d.png" % int(rad_to_deg(roll)))
 		print("BLADE swing roll=", int(rad_to_deg(roll)))
 		await get_tree().create_timer(1.0).timeout
+	get_tree().quit()
+
+
+# --- the chapter-1 yard fight ------------------------------------------------
+var encounter: Node
+
+func _yard_fight_later() -> void:
+	await get_tree().create_timer(1.6).timeout
+	start_yard_fight()
+	if OS.get_environment("FIGHTTEST") != "":
+		_fight_test()
+
+func start_yard_fight() -> void:
+	if encounter != null:
+		return
+	encounter = Node.new()
+	encounter.name = "Encounter"
+	encounter.set_script(load("res://scripts/encounter.gd"))
+	add_child(encounter)
+	var fwd: Vector3 = -player.pitch_node.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var right: Vector3 = player.global_transform.basis.x
+	right.y = 0.0
+	right = right.normalized()
+	var spots := [
+		player.global_position + fwd * 3.2,
+		player.global_position + fwd * 3.6 + right * 2.6,
+	]
+	encounter.setup(self, spots)
+
+func on_enemy_died(e) -> void:
+	if encounter != null:
+		encounter.on_enemy_died(e)
+
+func on_player_died(p) -> void:
+	if encounter != null:
+		encounter.on_player_died(p)
+
+# FIGHTTEST=1 STORY=0: two enemies, kill one, then lose to the other and check the restart.
+func _fight_test() -> void:
+	await get_tree().create_timer(1.0).timeout
+	player.scripted = true
+	var list: Array = encounter.enemies
+	print("FIGHT start enemies=", list.size(), " player=", player.hp)
+	# kill the first one with three swings, aimed by standing in front of him
+	var e0 = list[0]
+	player.global_position = e0.global_position - (e0.global_position - player.global_position).normalized() * 1.6
+	await get_tree().create_timer(0.4).timeout
+	for i in range(3):
+		player.s_attack = true
+		await get_tree().create_timer(0.15).timeout
+		player.s_attack = false
+		await get_tree().create_timer(0.85).timeout
+	print("FIGHT after three swings: alive=", encounter.alive, " won=", encounter.won)
+	# now lose: low health, stand still beside the second one
+	player.hp = 12.0
+	if player.hud != null:
+		player.hud.health = 12.0
+	await get_tree().create_timer(6.0).timeout
+	print("FIGHT player dead=", player.dead, " hp=", player.hp)
+	await get_tree().create_timer(4.0).timeout
+	print("FIGHT after restart: enemies=", encounter.enemies.size(), " alive=", encounter.alive, " player=", player.hp)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/fight_test.png")
 	get_tree().quit()
