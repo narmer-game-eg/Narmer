@@ -16,6 +16,7 @@ var head_scale := 1.0
 var hem_lift := 0.0
 var hem := 0.80
 var kilt_len := 1.0
+var hair_tint := Color(0.86, 0.80, 0.68)
 
 func _ready() -> void:
 	body = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
@@ -93,20 +94,18 @@ func _tint_cloth(w: Dictionary) -> void:
 			print("TINT ", name, " ", m2.get_parent().name, "/", m2.name, " col=", d2.albedo_color)
 
 func _add_hair() -> void:
-	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.
-	# the head bone's own units are not metres (the body is imported at centimetre scale), so
-	# the size and the offset come from the neck-to-head distance instead of a fixed number
-	# this body names its bones Head and Neck; the mixamorig names are the other rig. Looking
-	# only for the mixamorig names returned -1 here and the hair was never built, which is why
-	# the cast in the yard has been standing about bald.
+	# Not hair: a headcloth. A linen cap sitting close on the skull with a clean edge. Modelling
+	# strands at this size gave a dark mass that drifted over the eyes, and a cloth cap is both
+	# what the period wears and one shape that cannot go wrong. Warm off-white for most, dark
+	# brown for the ones who should read darker.
 	var hi: int = skel.find_bone("mixamorig_Head")
 	if hi < 0:
 		hi = skel.find_bone("Head")
+	if hi < 0:
+		return
 	var ni: int = skel.find_bone("mixamorig_Neck")
 	if ni < 0:
 		ni = skel.find_bone("Neck")
-	if hi < 0:
-		return
 	var head: Vector3 = skel.get_bone_global_rest(hi).origin
 	var unit := 0.16
 	var up := Vector3(0, 1, 0)
@@ -122,31 +121,28 @@ func _add_hair() -> void:
 	var holder := Node3D.new()
 	ba.add_child(holder)
 	var rest: Transform3D = skel.get_bone_global_rest(hi)
-	# the hair sat across the eyes at 0.55: the head bone's origin is at the base of the skull,
-	# so the mass has to sit a full unit up from it to reach the crown
-	var centre: Vector3 = head + up * unit * 1.05
+	var centre: Vector3 = head + up * unit * 1.02
 	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, centre)
 	var mat := StandardMaterial3D.new()
-	# warm dark brown, not black: at black the hair was the darkest thing in every frame and
-	# read as a hood rather than as hair
-	mat.albedo_color = Color(0.17, 0.12, 0.08)
-	mat.roughness = 0.95
-	var sm := SphereMesh.new()
-	# in to sit on the skull: at 0.72 of the head unit it was a mass the size of the skull and
-	# it swallowed the face
-	sm.radius = unit * 0.52
-	sm.height = unit * 0.98
+	mat.albedo_color = hair_tint
+	mat.roughness = 0.92
+	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	# a cap, not a ball: a squashed sphere cut off above the brow, so the face is clear
+	var cap := SphereMesh.new()
+	cap.radius = unit * 0.56
+	cap.height = unit * 0.62
 	var mi := MeshInstance3D.new()
-	mi.mesh = sm
+	mi.mesh = cap
 	mi.material_override = mat
 	holder.add_child(mi)
+	# the fold that hangs at the back of the neck
 	var back := MeshInstance3D.new()
 	var bm := SphereMesh.new()
-	bm.radius = unit * 0.40
-	bm.height = unit * 1.10
+	bm.radius = unit * 0.34
+	bm.height = unit * 0.86
 	back.mesh = bm
 	back.material_override = mat
-	back.position = Vector3(0, -unit * 0.10, -unit * 0.50)
+	back.position = Vector3(0, -unit * 0.42, -unit * 0.40)
 	holder.add_child(back)
 
 func _find_skel(n: Node) -> Skeleton3D:
