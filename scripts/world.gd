@@ -246,7 +246,7 @@ func _setup_env() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	# a little more sky light: the shaded side of a thatch roof was going to dark brown, and
 	# straw in shade is a pale grey-brown, not mud
-	env.ambient_light_energy = 0.60
+	env.ambient_light_energy = 0.74
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.88
 	env.tonemap_white = 1.15
@@ -276,7 +276,7 @@ func _setup_env() -> void:
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-47.0, 122.0, 0.0)
 	sun.light_color = Color(1.0, 0.87, 0.68)
-	sun.light_energy = 1.22
+	sun.light_energy = 1.10
 	sun.shadow_enabled = not lite
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 80.0

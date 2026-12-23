@@ -387,7 +387,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 	for i in N:
 		run += float(ws[i]) / acc
 		cuts.append(minf(run, 1.0))
-	var lip_h := 0.055             # how far each course's butt end stands proud: 2.2 px
+	var lip_h := 0.042             # how far each course's butt end stands proud
 	var ridge_bulge := 0.19        # the apex bundle: the surface thickens into the ridge
 	var lip_w := 0.030             # how wide that proud band is, as a fraction of the slope
 	var M := 18                    # columns across the roof
@@ -404,7 +404,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 	var drop: Array = []
 	for j in M + 1:
 		ov.append(randf_range(0.06, 0.20))
-		drop.append(randf_range(0.015, 0.065))
+		drop.append(randf_range(0.06, 0.13))
 	for s2 in [-1.0, 1.0]:
 		var ridge := Vector3(0.0, ridge_y, 0.0)
 		var eave := Vector3(0.0, eave_y, float(s2) * eave_z)
@@ -416,7 +416,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 			var bulge: float = ridge_bulge * clampf(1.0 - t / 0.16, 0.0, 1.0)
 			return ridge + dvec * t + nrm * (proud + bulge) + Vector3(x, 0.0, 0.0)
 		var uvof := func(x: float, t: float) -> Vector2:
-			return Vector2(x * 0.85 + 0.5, t * 2.30)
+			return Vector2(x * 1.70 + 0.5, t * 2.30)
 		# the ridge bulge: the surface thickens toward the apex and thins down the slope, so the
 		# ridge is the top of this surface rather than a roll laid on it
 		for i in N:
@@ -446,7 +446,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var col := Color(tint, tint, tint)
 					var qn: Vector3 = nrm
 					if p0 > p1 + 0.001 or (absf(t0 - t1) < 0.0001 and p1 > p0):
-						col = Color(0.94, 0.92, 0.88)
+						col = Color(0.98, 0.96, 0.93)
 						qn = (-nrm * 0.16 + Vector3.UP * 0.84).normalized()
 					_quad(st, at.call(t0, p0, x0), at.call(t0, p0, x1), at.call(t1, p1, x1), at.call(t1, p1, x0),
 						col, uvof.call(x0, t0), uvof.call(x1, t0), uvof.call(x1, t1), uvof.call(x0, t1), qn)
@@ -457,17 +457,17 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var t_o: float = 1.0 + float(ov[j]) / eave_z
 					var p_o: float = p_e + 0.02
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_o, p_o, x1), at.call(t_o, p_o, x0),
-						Color(0.62, 0.59, 0.53), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o), nrm)
+						Color(0.44, 0.41, 0.36), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o), nrm)
 					# the ragged underside of the eave: how deep it falls varies column to column
 					var dd: float = float(drop[j])
 					var pb: Vector3 = at.call(t_o, p_o, x0) - nrm * dd
 					var pb1: Vector3 = at.call(t_o, p_o, x1) - nrm * dd
 					_quad(st, at.call(t_o, p_o, x0), at.call(t_o, p_o, x1), pb1, pb,
-						Color(0.72, 0.69, 0.62), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
+						Color(0.44, 0.41, 0.36), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
 				else:
 					var p_b: float = 0.0
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_e, p_b, x1), at.call(t_e, p_b, x0),
-						Color(0.86, 0.84, 0.80), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e), -nrm)
+						Color(0.72, 0.70, 0.66), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_e), uvof.call(x0, t_e), -nrm)
 		# the gable end: the roof's own end face closes over the triangle so nothing shows through
 		for ex in [0, M]:
 			var xg: float = float(cols[ex])
@@ -551,6 +551,13 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	# bottom edge varies along its length.
 	var rise := 1.55
 	_roof(h, w, d, wall_h, rise, thatch_lit, thatch_dark)
+	# the damp at the foot of the wall: the last thirty centimetres are darker and greener where
+	# the ground holds water, and it is what stops a wall reading as a flat panel
+	var damp: StandardMaterial3D = (wall_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+	damp.albedo_color = Color(0.72, 0.70, 0.64)
+	for dj in [Vector3(0.0, 0.15, -d * 0.5), Vector3(-w * 0.5, 0.15, 0.0), Vector3(w * 0.5, 0.15, 0.0)]:
+		var sz := Vector3(w + 0.02, 0.30, 0.02) if dj.z != 0.0 else Vector3(0.02, 0.30, d + 0.02)
+		world._box(dj, sz, damp, false, h)
 	# a bench and a jar by the door, so the hut has a life
 	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
 	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
@@ -568,12 +575,12 @@ func _plaster_tex() -> ImageTexture:
 		for x in S:
 			var m := 0.020 * sin(float(x) * 0.010 + float(y) * 0.014) + 0.012 * sin(float(x) * 0.023 - float(y) * 0.009)
 			var v := 0.72 + m + randf_range(-0.012, 0.012)
-			img.set_pixel(x, y, Color(v, v * 0.945, v * 0.845))
-	for i in 150:
+			img.set_pixel(x, y, Color(v, v * 0.930, v * 0.815))
+	for i in 110:
 		var cx := randf() * float(S)
 		var cy := randf() * float(S)
-		var rr := randf_range(12.0, 46.0)
-		var tone := randf_range(-0.055, 0.045)
+		var rr := randf_range(34.0, 104.0)
+		var tone := randf_range(-0.085, 0.055)
 		var x0 := int(cx - rr - 2.0)
 		var x1 := int(cx + rr + 2.0)
 		var y0 := int(cy - rr - 2.0)
@@ -590,14 +597,14 @@ func _plaster_tex() -> ImageTexture:
 				var py3 := posmod(yy, S)
 				var c := img.get_pixel(px3, py3)
 				var v2: float = clamp(c.r + tone * f * f, 0.0, 1.0)
-				img.set_pixel(px3, py3, Color(v2, v2 * 0.945, v2 * 0.845))
+				img.set_pixel(px3, py3, Color(v2, v2 * 0.930, v2 * 0.815))
 	# a few dark pits and a few pale scuffs, so the patches are not the only structure
 	for i in 900:
 		var gx := randi() % S
 		var gy := randi() % S
 		var c2 := img.get_pixel(gx, gy)
 		var v3: float = clamp(c2.r + randf_range(-0.030, 0.024), 0.0, 1.0)
-		img.set_pixel(gx, gy, Color(v3, v3 * 0.945, v3 * 0.845))
+		img.set_pixel(gx, gy, Color(v3, v3 * 0.930, v3 * 0.815))
 	return ImageTexture.create_from_image(img)
 
 func _thatch_tex() -> ImageTexture:
@@ -618,8 +625,10 @@ func _thatch_tex() -> ImageTexture:
 	for i in 620:
 		var cx := randf() * float(S)
 		var cy := randf() * float(S)
-		var rx := randf_range(5.0, 13.0)
-		var ry := randf_range(4.0, 10.0)
+		# elongated down the slope (the tile's y axis): a clump spans from one course's lip down
+		# past the next, which is what makes the lips read as straw catching on the course below
+		var rx := randf_range(4.0, 9.0)
+		var ry := randf_range(9.0, 22.0)
 		var tone := randf_range(-0.135, 0.115)
 		var x0 := int(cx - rx - 2.0)
 		var x1 := int(cx + rx + 2.0)
@@ -641,13 +650,19 @@ func _thatch_tex() -> ImageTexture:
 					add -= 0.16 * (1.0 - d2)
 				var v2: float = clamp(c.r + add, 0.0, 1.0)
 				img.set_pixel(px2, py2, Color(v2, v2 * 0.985, v2 * 0.93))
-	# a little fine grain on top, only enough to keep the clumps from looking painted
-	for i in 9000:
-		var gx := randi() % S
-		var gy := randi() % S
-		var c2 := img.get_pixel(gx, gy)
-		var v3: float = clamp(c2.r + randf_range(-0.022, 0.022), 0.0, 1.0)
-		img.set_pixel(gx, gy, Color(v3, v3 * 0.985, v3 * 0.93))
+	# fibrous, not speckled: short soft lines running down the slope, not scattered dots. Dots
+	# read as grit on sandpaper, which is what the strips looked like.
+	for i in 7000:
+		var sx := randf() * float(S)
+		var sy := randf() * float(S)
+		var ln := randf_range(5.0, 16.0)
+		var br := randf_range(-0.030, 0.030)
+		var xc := posmod(int(sx), S)
+		for k in int(ln):
+			var yy := posmod(int(sy + float(k)), S)
+			var c2 := img.get_pixel(xc, yy)
+			var v3: float = clamp(c2.r + br * (1.0 - float(k) / ln), 0.0, 1.0)
+			img.set_pixel(xc, yy, Color(v3, v3 * 0.985, v3 * 0.93))
 	return ImageTexture.create_from_image(img)
 
 func _thatch_normal() -> ImageTexture:
