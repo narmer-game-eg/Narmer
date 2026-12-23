@@ -500,3 +500,16 @@ open vs closed) and saves shots/def_block.png and shots/def_dodge.png.
 Measured: unguarded 2 blows x 12 = 24 hp in 3.4 s; guard 2 blows absorbed, 0 hp, stamina 1.0 ->
 0.84; dodge fired at atk_t 0.517 (blow lands 0.52), hp 100 -> 100, moved 2.42 m, range 1.73 -> 3.10;
 a 12 blow with the window open does 0, with it closed 12.
+
+## HUD consolidation and guard blade roll (Dec 23 14:06, commit b8bd378)
+
+Four touch buttons in a 2x2 block, bottom-right, clear of the minimap:
+attack (w-118, h-118) large, block (w-118, h-250), dodge (w-252, h-118), jump (w-252, h-250).
+The sprint button is gone: `is_sprinting()` returns true when the stick is past 0.92 of its travel.
+The disguise button is gone from touch (the story sets disguise in ch3 and ch4; G still toggles it on
+desktop). `_sprint_center` and the disguise drawing are removed; `_disguise_center` remains unused.
+The guard rolls the blade PI/2 about its long axis while held, the same roll the swing is keyed through,
+and resets it when the guard drops, so it reads bronze instead of edge-on black.
+
+Regression checks after this: COMBATTEST kills the enemy in 3 swings (100 -> 66 -> 32 -> 0), player hit;
+DEFENCETEST unchanged; STORYTEST=death TS=8 reaches LOOP step=9. The APK on disk predates all of it.
