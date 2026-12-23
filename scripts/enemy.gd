@@ -44,11 +44,25 @@ func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 	cs.shape = cap
 	cs.position = Vector3(0, 0.875, 0)
 	add_child(cs)
-	model = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
-	model.rotation.y = PI
-	add_child(model)
-	_build_anim()
-	_wrap()
+	# the enemy is built on the same body as the villagers rather than as a flat linen lump:
+	# body_npc dresses this rig the way the crowd in the yard is dressed (tunic, kilt, hair) and
+	# brings the same animation library, so he reads as a man from this world instead of a
+	# mannequin lunging at the king.
+	var bn := Node3D.new()
+	bn.set_script(load("res://scripts/body_npc.gd"))
+	bn.play_clip = "Idle"
+	# a linen kilt in a different tone from the king's, so in a fight the two men are not two
+	# white kilts at a glance
+	bn.kilt_tint = Color(0.86, 0.74, 0.52)
+	add_child(bn)
+	model = bn.body
+	if model == null:
+		model = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
+		model.rotation.y = PI
+		add_child(model)
+		_build_anim()
+		_wrap_skin()
+	anim = bn.anim if bn.anim != null else _find_anim(model)
 	_play("Sword_Idle", 0.0)
 	add_to_group("enemy")
 
@@ -86,8 +100,8 @@ func _find_anim(n: Node) -> AnimationPlayer:
 			return r
 	return null
 
-# a plain linen wrap, so the man he spars with is not a second copy of the king
-func _wrap() -> void:
+# only for the fallback body: a plain linen wrap so it is not a bare mesh
+func _wrap_skin() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.66, 0.58, 0.44)
 	m.roughness = 1.0

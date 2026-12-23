@@ -96,8 +96,15 @@ func _add_hair() -> void:
 	# a shaved head reads as a man from behind; a dark mass at the crown reads as a woman.
 	# the head bone's own units are not metres (the body is imported at centimetre scale), so
 	# the size and the offset come from the neck-to-head distance instead of a fixed number
+	# this body names its bones Head and Neck; the mixamorig names are the other rig. Looking
+	# only for the mixamorig names returned -1 here and the hair was never built, which is why
+	# the cast in the yard has been standing about bald.
 	var hi: int = skel.find_bone("mixamorig_Head")
+	if hi < 0:
+		hi = skel.find_bone("Head")
 	var ni: int = skel.find_bone("mixamorig_Neck")
+	if ni < 0:
+		ni = skel.find_bone("Neck")
 	if hi < 0:
 		return
 	var head: Vector3 = skel.get_bone_global_rest(hi).origin
@@ -115,7 +122,9 @@ func _add_hair() -> void:
 	var holder := Node3D.new()
 	ba.add_child(holder)
 	var rest: Transform3D = skel.get_bone_global_rest(hi)
-	var centre: Vector3 = head + up * unit * 0.55
+	# the hair sat across the eyes at 0.55: the head bone's origin is at the base of the skull,
+	# so the mass has to sit a full unit up from it to reach the crown
+	var centre: Vector3 = head + up * unit * 1.05
 	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, centre)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.10, 0.07, 0.05)
@@ -133,7 +142,7 @@ func _add_hair() -> void:
 	bm.height = unit * 1.55
 	back.mesh = bm
 	back.material_override = mat
-	back.position = Vector3(0, -unit * 0.35, -unit * 0.42)
+	back.position = Vector3(0, -unit * 0.18, -unit * 0.60)
 	holder.add_child(back)
 
 func _find_skel(n: Node) -> Skeleton3D:

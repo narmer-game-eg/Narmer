@@ -374,3 +374,20 @@ Frame: shots/combat_hit.png, side camera, taken at the moment the player is stru
 
 NOT built: block, dodge, enemy variety, the HUD attack button, and the enemy is still a bare
 placeholder body.
+
+## Enemy dressed, HUD attack button (Dec 23 12:25)
+
+enemy.gd no longer builds a bare body with a flat linen override. It builds a body_npc (the same
+body and wardrobe the villagers use: tunic, kilt, hair, gold armbands) with kilt_tint
+(0.86,0.74,0.52) so the two fighters are not two white kilts. The flat wrap survives only as the
+fallback path.
+
+Side fix found on the way: body_npc._add_hair looked only for mixamorig_Head, and this rig names
+its bones Head/Neck, so it returned -1 and no hair was ever built - the whole cast in the yard has
+been standing about bald. It falls back to Head/Neck now, and the hair mass moved from 0.55 to 1.05
+units above the head bone, because at 0.55 it sat across the eyes like a visor.
+
+hud.gd: attack button at (w-236, h-120), radius BTN_R+6, red-brown when held, "ض" glyph, queues
+attack_queued; player.gd _attack_wanted already consumes it.
+
+Frame: shots/enemy_dress.png (3x crop of the side-camera proof frame).
