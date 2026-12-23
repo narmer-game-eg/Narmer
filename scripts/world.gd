@@ -78,6 +78,8 @@ func _ready() -> void:
 	Boot.mark("_spawn_player done")
 	if OS.get_environment("COMBATTEST") != "":
 		call_deferred("_combat_test")
+	if OS.get_environment("DEFENCETEST") != "":
+		call_deferred("_defence_test")
 	if OS.get_environment("BLADETEST") != "":
 		call_deferred("_blade_test")
 	if OS.get_environment("YARDSTILL") != "":
@@ -2077,6 +2079,95 @@ func _combat_test() -> void:
 	print("COMBAT after C player=", player.hp, " dead=", player.dead)
 	await get_tree().create_timer(3.0).timeout
 	print("COMBAT end player=", player.hp, " dead=", player.dead, " pos=", player.global_position)
+	get_tree().quit()
+
+# DEFENCETEST=1 STORY=0 ATKLOG=1: the same enemy, three answers, printed as numbers.
+#   A: no defence, the blow lands and takes health
+#   B: the guard held, the same blow is absorbed and costs stamina instead
+#   C: a dodge timed inside the enemy's swing, the blow passes through and the player is out of reach
+func _defence_test() -> void:
+	await get_tree().create_timer(1.4).timeout
+	player.scripted = true
+	var e: Node = _spawn_enemy(2.2)
+	e.engaged = true
+	await get_tree().create_timer(1.0).timeout
+	var cam := Camera3D.new()
+	cam.fov = 42.0
+	cam.near = 0.05
+	cam.far = 2000.0
+	add_child(cam)
+	var mid: Vector3 = (player.global_position + e.global_position) * 0.5
+	var side: Vector3 = mid + player.global_transform.basis.x * -4.4
+	side.y = player.global_position.y + 1.7
+	cam.position = side
+	cam.look_at(mid + Vector3(0, 1.0, 0), Vector3.UP)
+	cam.current = true
+	await get_tree().create_timer(0.4).timeout
+	print("DEF start player=", player.hp, " enemy=", e.hp, " range=", player.global_position.distance_to(e.global_position))
+	# A: nothing
+	var hp0: float = player.hp
+	var t := 0.0
+	while t < 3.4:
+		await get_tree().create_timer(0.1).timeout
+		t += 0.1
+	print("DEF A unguarded hp ", hp0, " -> ", player.hp, " lost=", hp0 - player.hp)
+	# B: the guard held, and a frame of it
+	player.hp = 100.0
+	player.stamina = 1.0
+	if player.hud != null:
+		player.hud.health = 100.0
+	player.s_block = true
+	var b0: float = player.hp
+	var shot := false
+	t = 0.0
+	while t < 4.0:
+		await get_tree().create_timer(0.1).timeout
+		t += 0.1
+		if not shot and player.blocking and float(e.get("atk_t")) > 0.20:
+			shot = true
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/def_block.png")
+			print("DEF B frame at player hp=", player.hp)
+	print("DEF B guard held hp ", b0, " -> ", player.hp, " blocks=", player.blocks_made, " stamina=", player.stamina, " guard_breaks=", player.guard_breaks)
+	player.s_block = false
+	# C1: a dodge inside a swing that is already in flight
+	player.hp = 100.0
+	player.stamina = 1.0
+	if player.hud != null:
+		player.hud.health = 100.0
+	await get_tree().create_timer(1.4).timeout
+	var p0: Vector3 = player.global_position
+	var fired := false
+	var hp_at_fire := 0.0
+	var shot2 := false
+	t = 0.0
+	while t < 3.0 and not fired:
+		await get_tree().create_timer(0.04).timeout
+		t += 0.04
+		var at: float = float(e.get("atk_t"))
+		if at > 0.36:
+			fired = true
+			hp_at_fire = player.hp
+			player.s_dodge = true
+			print("DEF C dodge fired at enemy atk_t=", at, " range=", player.global_position.distance_to(e.global_position))
+	await get_tree().create_timer(0.14).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/def_dodge.png")
+	shot2 = true
+	await get_tree().create_timer(0.40).timeout
+	var hp_after: float = player.hp
+	e.set("engaged", false)
+	print("DEF C the swing in flight: hp ", hp_at_fire, " -> ", hp_after, " moved=", p0.distance_to(player.global_position), " range now=", player.global_position.distance_to(e.global_position), " dodges=", player.dodges_made)
+	# C2: a blow that lands while the window is open, with nothing else in play
+	player.hp = 100.0
+	player._iframe = 0.30
+	player.hurt(12.0, player.global_position + Vector3(0, 0, 1))
+	print("DEF C2 window open: hp after a 12 blow = ", player.hp, " avoided=", player.dodges_avoided)
+	player._iframe = 0.0
+	player.hurt(12.0, player.global_position + Vector3(0, 0, 1))
+	print("DEF C2 window closed: hp after a 12 blow = ", player.hp)
+	await get_tree().create_timer(0.5).timeout
+	print("DEF end player=", player.hp, " dead=", player.dead)
 	get_tree().quit()
 
 # BLADETEST=1 STORY=0: four frames of the sword from the side, idle and at the moment the blow

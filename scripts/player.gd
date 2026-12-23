@@ -38,6 +38,8 @@ var s_jump := false
 var s_sprint := false
 
 var _skel: Skeleton3D
+var _guard_ready := false
+var _guard_on := false
 var wardrobe := {}
 var disguised := false
 var suspicion := 0.0
@@ -71,6 +73,24 @@ const ATK_HIT_AT := 0.26
 const ATK_RANGE := 2.4
 const ATK_DAMAGE := 34.0
 const ATK_ARC := 0.10
+# defence: a guard you hold, and a dodge with a short window where a blow passes through you.
+# both cost stamina, so a fight is not a free exchange of hits.
+const DODGE_LEN := 0.40
+const DODGE_SPEED := 9.0
+const DODGE_IFRAME := 0.30
+const DODGE_COST := 0.28
+const BLOCK_COST := 0.16
+const BLOCK_ARC := 0.30
+var blocking := false
+var _iframe := 0.0
+var _dodge_t := -1.0
+var _dodge_dir := Vector3.ZERO
+var s_block := false
+var s_dodge := false
+var blocks_made := 0
+var dodges_made := 0
+var dodges_avoided := 0
+var guard_breaks := 0
 var hp := 100.0
 var max_hp := 100.0
 var dead := false
@@ -129,6 +149,10 @@ func setup(w: Node3D) -> void:
 	_attach_ual(model)
 	_attach_sword(skel)
 	anim = _find_anim(model)
+	if anim != null:
+		# the clip and the guard pose both write the arm bones; running the clip in physics
+		# means the pose written after it in the same physics frame is the one that survives
+		anim.playback_process_mode = AnimationPlayer.ANIMATION_PROCESS_PHYSICS
 	if anim:
 		for n in anim.get_animation_list():
 			if n == "TPose":
@@ -488,6 +512,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_stamina_tick(delta)
 	_tick_look()
+	_tick_defence(delta)
 	_tick_attack(delta)
 	_tick_disguise(delta)
 	if state != St.FREE:
@@ -499,8 +524,13 @@ func _physics_process(delta: float) -> void:
 	var dir := _dir_from_input(input_dir)
 	var sprint := _sprint()
 	var target_speed := RUN_SPEED if sprint else WALK_SPEED
+	if blocking:
+		target_speed = WALK_SPEED * 0.45
 	var horiz := Vector3(velocity.x, 0.0, velocity.z)
-	if dir.length() < 0.05:
+	if _dodge_t >= 0.0:
+		var f: float = 1.0 - clampf(_dodge_t / DODGE_LEN, 0.0, 1.0)
+		horiz = _dodge_dir * DODGE_SPEED * (0.25 + 0.75 * f)
+	elif dir.length() < 0.05:
 		horiz = horiz.move_toward(Vector3.ZERO, DECEL * delta)
 	else:
 		horiz = horiz.move_toward(dir * target_speed, (ACCEL if is_on_floor() else AIR_ACCEL) * delta)
@@ -531,6 +561,9 @@ func _physics_process(delta: float) -> void:
 		_land_t = 0.26
 		_land_power = clamp((-_prev_vy - 3.0) / 7.0, 0.0, 1.0)
 	_was_floor = is_on_floor()
+	if blocking:
+		var bf := -pitch_node.global_transform.basis.z
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(bf.x, bf.z), clamp(10.0 * delta, 0.0, 1.0))
 	if dir.length() > 0.05:
 		# the model's own forward is +Z, so the yaw is the heading itself; adding
 		# MODEL_YAW here turned him round to face the camera while walking away
@@ -538,6 +571,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clamp(14.0 * delta, 0.0, 1.0))
 	_update_camera(delta)
 	_update_anim(delta, horiz.length())
+	_apply_guard_pose()
 
 var _slip_foot := -1
 var _slip_prev := Vector3.ZERO
@@ -724,6 +758,32 @@ func snap_camera() -> void:
 func hurt(dmg: float, from: Vector3) -> void:
 	if dead:
 		return
+	if OS.get_environment("ATKLOG") != "":
+		print("HURT dmg=", dmg, " iframe=", _iframe, " blocking=", blocking, " dodge_t=", _dodge_t)
+	if _iframe > 0.0:
+		dodges_avoided += 1
+		if OS.get_environment("ATKLOG") != "":
+			print("DODGE the blow passed through, hp=", hp)
+		return
+	if blocking:
+		var to_att := from - global_position
+		to_att.y = 0.0
+		var fwd := -pitch_node.global_transform.basis.z
+		fwd.y = 0.0
+		if to_att.length() > 0.01 and fwd.normalized().dot(to_att.normalized()) > BLOCK_ARC:
+			if stamina > 0.10:
+				stamina = maxf(stamina - BLOCK_COST, 0.0)
+				blocks_made += 1
+				velocity -= to_att.normalized() * 0.9
+				if hud != null:
+					hud.block_flash = 0.22
+				if OS.get_environment("ATKLOG") != "":
+					print("BLOCK absorbed ", dmg, " hp=", hp, " stamina=", stamina)
+				return
+			guard_breaks += 1
+			dmg *= 0.5
+			if OS.get_environment("ATKLOG") != "":
+				print("GUARD BROKEN, half damage ", dmg)
 	hp = maxf(hp - dmg, 0.0)
 	hurt_t = 0.30
 	var d := global_position - from
@@ -770,6 +830,94 @@ func _respawn() -> void:
 		anim.play("Idle", 0.2)
 		_cur_anim = "Idle"
 	print("PLAYER RESPAWN hp=", hp)
+
+func _apply_guard_pose() -> void:
+	if _skel == null or not blocking:
+		return
+	if OS.get_environment("GUARDLOG") != "" and not _guard_ready:
+		_guard_ready = true
+		var names := []
+		for i in _skel.get_bone_count():
+			names.append(_skel.get_bone_name(i))
+		print("GUARD bones=", names.slice(0, 24))
+		print("GUARD arm idx R=", _skel.find_bone("mixamorig_RightArm"), " L=", _skel.find_bone("mixamorig_LeftArm"))
+	# a guard has to read as a guard: the sword arm comes up across the body and the off arm
+	# closes in front of the chest, applied on top of whatever clip is playing
+	# the rig is UE-named (upperarm_r, lowerarm_r), with the mixamo names as a fallback
+	var offs := [
+		[["upperarm_r", "mixamorig_RightArm"], Vector3(0.0, 0.30, -0.62)],
+		[["lowerarm_r", "mixamorig_RightForeArm"], Vector3(0.0, 0.0, -1.35)],
+		[["upperarm_l", "mixamorig_LeftArm"], Vector3(0.0, -0.30, 0.55)],
+		[["lowerarm_l", "mixamorig_LeftForeArm"], Vector3(0.0, 0.0, 1.30)],
+	]
+	for pair in offs:
+		var idx := -1
+		for nm in pair[0]:
+			idx = _skel.find_bone(nm)
+			if idx >= 0:
+				break
+		if idx < 0:
+			continue
+		var cur: Quaternion = _skel.get_bone_pose_rotation(idx)
+		_skel.set_bone_pose_rotation(idx, cur * Quaternion.from_euler(pair[1]))
+
+func _block_wanted() -> bool:
+	if scripted:
+		return s_block
+	if Input.is_physical_key_pressed(KEY_K) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		return true
+	if hud != null and hud.has_method("is_blocking"):
+		return hud.is_blocking()
+	return false
+
+func _dodge_wanted() -> bool:
+	if scripted:
+		var w := s_dodge
+		s_dodge = false
+		return w
+	if Input.is_physical_key_pressed(KEY_L):
+		return true
+	if hud != null and hud.has_method("consume_dodge"):
+		return hud.consume_dodge()
+	return false
+
+func _tick_defence(delta: float) -> void:
+	if _iframe > 0.0:
+		_iframe = maxf(_iframe - delta, 0.0)
+	if _dodge_t >= 0.0:
+		_dodge_t += delta
+		if _dodge_t >= DODGE_LEN:
+			_dodge_t = -1.0
+	blocking = false
+	if _guard_on and (dead or state != St.FREE or attacking or _dodge_t >= 0.0 or not _block_wanted()):
+		_guard_on = false
+		if anim != null:
+			anim.play(_cur_anim, 0.15)
+	if dead or state != St.FREE or attacking or _dodge_t >= 0.0:
+		return
+	if _block_wanted() and stamina > 0.02:
+		blocking = true
+		if not _guard_on:
+			_guard_on = true
+			if anim != null:
+				anim.pause()
+		return
+	if _dodge_wanted() and stamina >= DODGE_COST:
+		_start_dodge()
+
+func _start_dodge() -> void:
+	var dir := _dir_from_input(_input_dir())
+	if dir.length() < 0.1:
+		dir = global_transform.basis.z
+	dir.y = 0.0
+	_dodge_dir = dir.normalized()
+	_dodge_t = 0.0
+	_iframe = DODGE_IFRAME
+	stamina = maxf(stamina - DODGE_COST, 0.0)
+	dodges_made += 1
+	velocity = _dodge_dir * DODGE_SPEED
+	if OS.get_environment("ATKLOG") != "":
+		print("DODGE start dir=", _dodge_dir, " stamina=", stamina)
 
 func _attack_wanted() -> bool:
 	if scripted:
@@ -836,6 +984,8 @@ func _swing_hits() -> void:
 
 func _update_anim(delta: float, speed: float) -> void:
 	if anim == null:
+		return
+	if _guard_on or blocking:
 		return
 	if attacking:
 		return

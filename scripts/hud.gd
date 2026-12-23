@@ -5,6 +5,12 @@ var look_acc := Vector2.ZERO
 var jump_queued := false
 var attack_queued := false
 var sprint_held := false
+var block_held := false
+var dodge_queued := false
+var block_flash := 0.0
+var _block_down := false
+var _dodge_down := false
+var _block_id := -1
 var touch_ui := false
 var font: Font
 var root: Control
@@ -29,11 +35,16 @@ var objective := ""  # chapter 1 sets the real first task; no objective before t
 var _jump_down := false
 var _attack_down := false
 var _sprint_down := false
+var _dodge_t := 0.0
 
 const JOY_R := 86.0
 const BTN_R := 44.0
 
 func _process(_d: float) -> void:
+	if block_flash > 0.0:
+		block_flash = maxf(block_flash - _d, 0.0)
+	if _dodge_down and not dodge_queued:
+		_dodge_down = false
 	root.queue_redraw()
 
 func _ready() -> void:
@@ -103,6 +114,14 @@ func _sprint_center() -> Vector2:
 func _attack_center() -> Vector2:
 	var s := _vp()
 	return Vector2(s.x - 236.0, s.y - 120.0)
+
+func _block_center() -> Vector2:
+	var s := _vp()
+	return Vector2(s.x - 236.0, s.y - 232.0)
+
+func _dodge_center() -> Vector2:
+	var s := _vp()
+	return Vector2(s.x - 364.0, s.y - 120.0)
 
 func _disguise_center() -> Vector2:
 	var s := _vp()
@@ -276,6 +295,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_attack_down = true
 				root.queue_redraw()
 				return
+			if p.distance_to(_block_center()) < BTN_R + 22.0:
+				block_held = true
+				_block_down = true
+				_block_id = event.index
+				root.queue_redraw()
+				return
+			if p.distance_to(_dodge_center()) < BTN_R + 22.0:
+				dodge_queued = true
+				_dodge_down = true
+				root.queue_redraw()
+				return
 			if p.distance_to(_jump_center()) < BTN_R + 22.0:
 				jump_queued = true
 				_jump_down = true
@@ -323,6 +353,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				d = d.normalized() * JOY_R
 			joy = d / JOY_R
 			root.queue_redraw()
+		elif event.index == _block_id:
+			block_held = false
+			_block_down = false
+			_block_id = -1
+			root.queue_redraw()
 		elif event.index == _look_id:
 			look_acc += event.position - _look_last
 			_look_last = event.position
@@ -332,6 +367,15 @@ func get_joy() -> Vector2:
 
 func is_sprinting() -> bool:
 	return sprint_held
+
+func is_blocking() -> bool:
+	return block_held
+
+func consume_dodge() -> bool:
+	if dodge_queued:
+		dodge_queued = false
+		return true
+	return false
 
 func consume_attack() -> bool:
 	if attack_queued:
@@ -472,8 +516,18 @@ func _on_draw_main() -> void:
 	var db := _disguise_center()
 	root.draw_circle(db, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not disguised_ui else Color(0.35, 0.45, 0.30, 0.85))
 	root.draw_arc(db, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
+	var bb := _block_center()
+	root.draw_circle(bb, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not _block_down else Color(0.30, 0.36, 0.52, 0.88))
+	root.draw_arc(bb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
+	if block_flash > 0.0:
+		root.draw_arc(bb, BTN_R + 8.0, 0.0, TAU, 40, Color(0.95, 0.90, 0.60, 0.55 + 0.4 * block_flash), 4.0, true)
+	var gb := _dodge_center()
+	root.draw_circle(gb, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not _dodge_down else Color(0.30, 0.42, 0.34, 0.88))
+	root.draw_arc(gb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
 	if font != null:
 		root.draw_string(font, jb + Vector2(-9, 12), "⤒", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, sb + Vector2(-13, 11), "»", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, db + Vector2(-11, 13), "ز", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, ab + Vector2(-12, 14), "ض", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(0.98, 0.93, 0.82))
+		root.draw_string(font, bb + Vector2(-11, 13), "د", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
+		root.draw_string(font, gb + Vector2(-11, 13), "ت", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
