@@ -23,6 +23,13 @@ var qual_opt: OptionButton
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# RES=1560x720 lets a harness run at the phone's aspect ratio instead of the 16:9 the
+	# game was tuned on; without it nothing changes
+	var rs := OS.get_environment("RES")
+	if rs.contains("x"):
+		var rp := rs.split("x")
+		get_window().size = Vector2i(int(rp[0]), int(rp[1]))
+		await get_tree().process_frame
 	layer = 50
 	world = get_parent()
 	# the combat harness drives the player itself, so the title screen stays out of the frame

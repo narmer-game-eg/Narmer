@@ -536,3 +536,8 @@ through its side wall, which is a skin-weight problem as much as a shape one.
 - shoulder shards: guard pose base cache (_guard_base) - the offset was being applied on top of itself every frame.
 - crown: 26 cm -> 21 cm across, band top 0.099, dome starts inside the band at 1.844.
 - kilt: inner skin inset 1.1 -> 2.2 cm; the fold valleys were letting it show as a dark tear low right.
+
+## 2:41 PM - phone aspect ratio
+- stretch aspect was the default "keep": at 1560x720 (his OPPO, 19.5:9) the game letterboxed to 1280x720 with 140 px black bars each side.
+- now window/stretch/aspect="expand": the view widens to the screen, HUD anchors to the real edges.
+- RES=1560x720 env flag in menu.gd lets the harness run at any aspect; combat_hit.png is now 1560x720 with the four buttons and the stick inside the frame.
