@@ -284,24 +284,14 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	shade.albedo_color = warm.albedo_color.darkened(0.14)
 
 	var hw := w * 0.5
-	# each side is a few segments bowed outward, so the cloth curves instead of being a flat board
+	# each side is real cloth, not a board: a grid that sags between the ridge and the eave and
+	# again between the two end poles, with a rolled hem along the bottom and a darker inside
 	var ridge := Vector3(0, h, 0)
 	for sx in [-1.0, 1.0]:
-		var base := Vector3(sx * hw, 0, 0)
-		var segs := 5
-		var prev := ridge
-		for k in range(1, segs + 1):
-			var tt := float(k) / float(segs)
-			var pt := ridge.lerp(base, tt)
-			var bow := sin(PI * tt) * 0.10
-			pt.x += sx * bow * 0.85
-			pt.y += bow * 0.35
-			_seg(root, prev, pt, d + 0.08, warm)
-			# a soft fold shadow under every other seam
-			if k % 2 == 0:
-				var mid := (prev + pt) * 0.5
-				_seg(root, prev, pt, d + 0.09, shade, 0.045)
-			prev = pt
+		_cloth_panel(root, ridge, Vector3(sx * (hw + 0.05), 0.03, 0), d, warm, shade, sx)
+		# the hem: a rolled edge with real thickness, so the sheet has an edge and not a cut
+		_seg(root, Vector3(sx * (hw + 0.05), 0.05, -d * 0.5),
+			Vector3(sx * (hw + 0.05), 0.05, d * 0.5), 0.07, shade)
 	# the gable ends, built as real triangles so the tent is closed
 	var ends := ArrayMesh.new()
 	var arr := []
@@ -339,6 +329,53 @@ func _tent(c: Vector3, w: float, d: float, h: float, cloth: Material, stripe: Ma
 	# the doorway: a dark opening with a cloth flap folded back beside it
 	world._box(Vector3(0, 0.60, d * 0.5 + 0.02), Vector3(0.72, 1.16, 0.03), world.m_dark, false, root)
 	world._box(Vector3(0.55, 0.62, d * 0.5 + 0.06), Vector3(0.42, 1.20, 0.05), shade, false, root)
+
+func _cloth_panel(parent: Node3D, ridge: Vector3, eave: Vector3, d: float, out_mat: Material,
+		in_mat: Material, sx: float) -> void:
+	# a cloth sheet over the frame: it sags under its own weight down the slope and between the
+	# poles, and it is built twice, an outer skin and a darker skin 5 cm under it, so the tent
+	# has an inside you can see from below.
+	var ns := 6
+	var nd := 10
+	for layer in 2:
+		var off: float = 0.0 if layer == 0 else -0.05
+		var verts := PackedVector3Array()
+		var idx := PackedInt32Array()
+		var grid := []
+		for i in ns + 1:
+			var t := float(i) / float(ns)
+			var row := []
+			for j in nd + 1:
+				var u := float(j) / float(nd)
+				var p := ridge.lerp(eave, t)
+				p.z = (u - 0.5) * d
+				var sag: float = 0.11 * sin(PI * t) + 0.17 * sin(PI * u) * (0.30 + 0.70 * t)
+				p.y -= sag
+				p.x += sx * 0.025 * sin(PI * u) * t
+				p.y += off
+				row.append(verts.size())
+				verts.append(p)
+			grid.append(row)
+		for i in ns:
+			for j in nd:
+				var a: int = grid[i][j]
+				var b: int = grid[i][j + 1]
+				var c: int = grid[i + 1][j + 1]
+				var e: int = grid[i + 1][j]
+				if layer == 0:
+					idx.append_array([a, b, c, a, c, e])
+				else:
+					idx.append_array([a, c, b, a, e, c])
+		var mesh := ArrayMesh.new()
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_INDEX] = idx
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = out_mat if layer == 0 else in_mat
+		parent.add_child(mi)
 
 func _make_weave() -> ImageTexture:
 	# a coarse woven cloth, drawn once: warp and weft threads with a little unevenness
