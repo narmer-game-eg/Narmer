@@ -217,6 +217,7 @@ func _mark(m: String) -> void:
 
 func _deathbed() -> void:
 	Boot.mark("story: deathbed start")
+	world.set_room_visible(true)
 	voice = AudioStreamPlayer.new()
 	voice.volume_db = 2.0
 	add_child(voice)

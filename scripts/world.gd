@@ -74,6 +74,7 @@ func _ready() -> void:
 	# pass runs once they exist, with the movers kept out and listed
 	_batch_late.call_deferred()
 	_spawn_player()
+	set_room_visible(false)
 	Boot.mark("_spawn_player done")
 	if OS.get_environment("COMBATTEST") != "":
 		call_deferred("_combat_test")
@@ -213,7 +214,9 @@ func _make_materials() -> void:
 	m_blue.albedo_color = Color(0.09, 0.20, 0.36)
 	m_blue.roughness = 0.65
 	m_red = StandardMaterial3D.new()
-	m_red.albedo_color = Color(0.42, 0.10, 0.09)
+	# a pillar-box red read as painted metal next to ochre mudbrick and gold; the reds are
+	# pulled toward terracotta so they sit in the same family as everything around them
+	m_red.albedo_color = Color(0.48, 0.27, 0.16)
 	m_red.roughness = 0.85
 	m_pave = _std_mat(_tex("stone_tiles_diff"), _tex("stone_tiles_nor_gl"), _tex("stone_tiles_rough"), 0.30, Color(1.0, 0.90, 0.73))
 	m_mortar = StandardMaterial3D.new()
@@ -481,7 +484,7 @@ func _build_walls() -> void:
 	# gate pylons
 	_box(Vector3(-7.6, 5.0, -COURT - 0.6), Vector3(7.0, 10.0, 3.4), m_wall)
 	_box(Vector3(7.6, 5.0, -COURT - 0.6), Vector3(7.0, 10.0, 3.4), m_wall)
-	_box(Vector3(0, 7.2, -COURT - 0.6), Vector3(8.2, 2.4, 3.4), m_wall)
+	_box(Vector3(0, 7.2, -COURT - 0.6), Vector3(8.2, 0.2, 3.4), m_wall)  # PROBE thin
 	# gate gold band
 	_box(Vector3(0, 8.5, -COURT - 0.6), Vector3(8.4, 0.18, 3.5), m_gold, false)
 	# crenellations
@@ -1359,7 +1362,7 @@ func _build_tower() -> void:
 	lapis.albedo_color = Color(0.10, 0.20, 0.55)
 	lapis.roughness = 0.5
 	var red := StandardMaterial3D.new()
-	red.albedo_color = Color(0.62, 0.10, 0.08)
+	red.albedo_color = Color(0.50, 0.29, 0.17)
 	red.roughness = 0.95
 	red.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_box(Vector3(0, 2.4, 0), Vector3(6.3, 4.8, 6.3), m_wall)
@@ -1917,6 +1920,18 @@ func _build_map_data() -> void:
 		while z <= 14.0:
 			map_cols.append(Vector3(side * 17.0, 0.0, z))
 			z += 5.6
+
+# the deathbed chamber is built at the courtyard centre, four metres up, and it used to be
+# visible from the moment the world loaded: a dark 5.8 m wall hanging over the gate in every
+# courtyard frame, and an invisible collider standing in the middle of the yard. It is hidden
+# until chapter 1's deathbed scene asks for it.
+func set_room_visible(on: bool) -> void:
+	var room: Node = level.get_node_or_null("Deathbed")
+	if room == null:
+		return
+	(room as Node3D).visible = on
+	for b in room.find_children("*", "StaticBody3D", true, false):
+		(b as StaticBody3D).collision_layer = 1 if on else 0
 
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()

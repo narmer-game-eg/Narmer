@@ -442,3 +442,19 @@ saved shots/combat_hit.png -> sent as ch1_fight.png.
 
 Known weakness in the courtyard frame, not fixed: a large untextured brown panel sits above the
 palace gate and reads as a blank billboard in the middle of the shot.
+
+## The brown panel was the deathbed room (Dec 23 13:26)
+
+Found by unprojecting meshes and then by a raycast through the panel: the ray hit a StaticBody3D at
+z=+3, y 5.7-7.2, facing the camera. That is the deathbed chamber, which deathbed.gd builds at the
+courtyard centre four metres up, and which nothing ever hid - so a 5.8 m dark wall hung over the
+gate in every courtyard frame, with an invisible collider standing in the middle of the yard.
+
+Fix: world.set_room_visible(false) after the player spawns, which hides the room and zeroes its
+StaticBody3D collision layer; story._deathbed() calls set_room_visible(true) when chapter 1 reaches
+the scene. Deathbed is also added to batch.gd's SKIP_PREFIX so the room can never be baked into the
+static batch again (baking made it permanent and unhideable).
+
+Doors: m_red 0.42,0.10,0.09 -> 0.48,0.27,0.16 and the dais door red 0.62,0.10,0.08 -> 0.50,0.29,0.17,
+so they read as warm wood/terracotta (measured 133,69,39) instead of pillar-box red.
+Re-shot the yard from the same camera: shots/yard_still.png -> ch1_yard.png.

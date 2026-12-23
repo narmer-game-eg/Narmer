@@ -3,7 +3,11 @@ extends RefCounted
 # one is a draw call. This merges every static, plain-material mesh into one mesh per
 # material, so the architecture costs a handful of calls instead of a thousand.
 
-const SKIP_PREFIX := ["Walker_", "RigNpc_", "RigCast_", "Cast_", "Rig_", "Player", "HUD", "Camera"]
+const SKIP_PREFIX := ["Walker_", "RigNpc_", "RigCast_", "Cast_", "Rig_", "Player", "HUD", "Camera",
+	# the deathbed chamber is built above the palace gate and hidden until chapter 1 calls for
+	# it. Baking it into the static batch made it permanent: a 5.8 m dark brown wall stood over
+	# the gate in every courtyard frame, and no amount of hiding the node could remove it
+	"Deathbed"]
 # a late pass runs once the chapter props exist. anything that has to keep moving stays out of
 # it: a door that opens, a flame, a swinging cloth, a cart wheel, a marker that is placed later
 const MOVER_PREFIX := ["Door", "Gate", "Flame", "Fire", "Torch", "Brazier", "Sway", "Cloth",
