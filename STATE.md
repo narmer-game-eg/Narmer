@@ -303,3 +303,17 @@ DEAD printed, fourth swing lands on nothing. Frame: shots/combat_kill.png.
 
 NOT built: the enemy does not attack back, there is no player damage or death, no block or
 dodge, no encounter state machine, and no hud touch button for the attack yet.
+
+## Khopesh and the navy rectangle (Dec 23 ~11:32)
+
+Blade rebuilt as a silhouette instead of a rod: five tapering segments (width 0.055 -> 0.090 then
+narrowing), each leaning forward 2-16 degrees so the last third hooks toward the point, a raised
+darker spine down the middle, a 0.155 m crossguard and a wrapped grip. In the frame it now reads
+as a hooked blade at 4 m, not a gold line.
+
+The navy rectangle Main saw in the yard is the processional way: a 3.8 m x 37 m granite slab down
+the courtyard centre with 0.16 m gold edging strips and gold cross bars every 4.4 m
+(world.gd::_build_processional_way, m_granite tint 0.76,0.74,0.70). In the palace's shadow it
+measures 113,109,115 - a neutral grey that reads blue against the warm 141,136,112 stone around
+it, and the hard edge plus the gold border is what makes it read as a mat. Not a shadow catcher,
+not a light cookie.

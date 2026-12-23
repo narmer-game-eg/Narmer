@@ -179,39 +179,73 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	bronze.albedo_color = Color(0.72, 0.55, 0.28)
 	bronze.metallic = 0.65
 	bronze.roughness = 0.42
+	var spine_mat := StandardMaterial3D.new()
+	spine_mat.albedo_color = Color(0.55, 0.40, 0.19)
+	spine_mat.metallic = 0.60
+	spine_mat.roughness = 0.50
 	var grip_mat := StandardMaterial3D.new()
 	grip_mat.albedo_color = Color(0.24, 0.17, 0.12)
 	grip_mat.roughness = 0.95
 	grip_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	var root := Node3D.new()
 	ba.add_child(root)
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.038, 0.62, 0.010)
-	blade.mesh = bm
-	blade.position = Vector3(0, 0.40, 0)
-	blade.material_override = bronze
-	root.add_child(blade)
+	# A khopesh is the most recognisable object he owns, and a 3 cm rod at this camera is one
+	# pixel wide, so it has to be modelled as a silhouette rather than a line: a wide blade,
+	# straight for two thirds, then widening and hooking forward to a point, with a raised spine
+	# down the middle so the two faces catch the sun differently.
+	var segs := [
+		# y0,    y1,    width, thick, lean(deg), x drift
+		[0.00, 0.30, 0.055, 0.016, 0.0, 0.000],
+		[0.30, 0.46, 0.062, 0.015, 2.0, 0.004],
+		[0.46, 0.58, 0.074, 0.014, 6.0, 0.012],
+		[0.58, 0.68, 0.090, 0.013, 13.0, 0.026],
+		[0.68, 0.76, 0.062, 0.011, 26.0, 0.052],
+	]
+	for sg in segs:
+		var y0: float = sg[0]
+		var y1: float = sg[1]
+		var wd: float = sg[2]
+		var th: float = sg[3]
+		var lean: float = deg_to_rad(float(sg[4]))
+		var xd: float = sg[5]
+		var seg := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(wd, y1 - y0 + 0.012, th)
+		seg.mesh = sm
+		seg.material_override = bronze
+		seg.position = Vector3(xd, (y0 + y1) * 0.5, 0.0)
+		seg.rotation.z = lean
+		root.add_child(seg)
+		# the raised spine, a shade darker so the blade has a ridge and not a flat plate
+		var spn := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(wd * 0.20, y1 - y0 + 0.012, th + 0.006)
+		spn.mesh = pm
+		spn.material_override = spine_mat
+		spn.position = Vector3(xd, (y0 + y1) * 0.5, 0.0)
+		spn.rotation.z = lean
+		root.add_child(spn)
+	# the point, a wedge rather than a square end
 	var tip := MeshInstance3D.new()
 	var tm := BoxMesh.new()
-	tm.size = Vector3(0.030, 0.10, 0.009)
+	tm.size = Vector3(0.040, 0.070, 0.010)
 	tip.mesh = tm
-	tip.position = Vector3(0, 0.75, 0)
-	tip.rotation.z = 0.0
 	tip.material_override = bronze
+	tip.position = Vector3(0.082, 0.795, 0.0)
+	tip.rotation.z = deg_to_rad(42.0)
 	root.add_child(tip)
 	var guard := MeshInstance3D.new()
 	var gm := BoxMesh.new()
-	gm.size = Vector3(0.14, 0.022, 0.020)
+	gm.size = Vector3(0.155, 0.026, 0.030)
 	guard.mesh = gm
-	guard.position = Vector3(0, 0.085, 0)
+	guard.position = Vector3(0, 0.010, 0)
 	guard.material_override = bronze
 	root.add_child(guard)
 	var grip := MeshInstance3D.new()
 	var rm := BoxMesh.new()
-	rm.size = Vector3(0.030, 0.16, 0.026)
+	rm.size = Vector3(0.032, 0.150, 0.028)
 	grip.mesh = rm
-	grip.position = Vector3(0, 0.0, 0)
+	grip.position = Vector3(0, -0.075, 0)
 	grip.material_override = grip_mat
 	root.add_child(grip)
 	_sword = root
