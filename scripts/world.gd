@@ -397,6 +397,35 @@ func _build_far_land() -> void:
 		mi.scale = Vector3(1.0, sy, 1.0)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		level.add_child(mi)
+		# a dune is not a dome: it has a crest line and a leeward face that falls away in shadow.
+		# A narrow crest ridge on top and a darker leeward shoulder give it both, without a new
+		# mesh generator.
+		var crest := SphereMesh.new()
+		crest.radius = rad * 0.62
+		crest.height = rad * 1.24
+		crest.radial_segments = 14
+		crest.rings = 6
+		var cmi := MeshInstance3D.new()
+		cmi.mesh = crest
+		cmi.material_override = mat
+		cmi.position = Vector3(cos(ang) * dist - cos(ang) * rad * 0.22,
+			0.12 * top + top * 0.30, sin(ang) * dist - sin(ang) * rad * 0.22)
+		cmi.scale = Vector3(0.55, sy * 0.80, 0.55)
+		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		level.add_child(cmi)
+		var lee := SphereMesh.new()
+		lee.radius = rad * 0.80
+		lee.height = rad * 1.60
+		lee.radial_segments = 12
+		lee.rings = 5
+		var lmi := MeshInstance3D.new()
+		lmi.mesh = lee
+		lmi.material_override = _sand_shader(0.30, 0.10, Color(0.62, 0.54, 0.44), 0.7)
+		lmi.position = Vector3(cos(ang) * (dist + rad * 0.34), 0.12 * top - top * 0.10,
+			sin(ang) * (dist + rad * 0.34))
+		lmi.scale = Vector3(0.9, sy * 0.92, 0.9)
+		lmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		level.add_child(lmi)
 
 func _build_processional_way() -> void:
 	_box(Vector3(0, 0.062, -3.4), Vector3(3.8, 0.02, 37.2), m_granite, false)

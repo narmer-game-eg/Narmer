@@ -281,7 +281,8 @@ func _build() -> void:
 
 	# --- foreground by the street: a trough, a stub of fallen wall and a boat pulled up, so the
 	# near third of a wide frame is not an empty field of sand
-	var fg := VIL + Vector3(-13.4, 0.0, -4.6)
+	# the trough belongs against a hut wall, not half in the corner of the frame
+	var fg := VIL + Vector3(-15.2, 0.0, -12.6)
 	world._box(fg + Vector3(0.0, 0.22, 0.0), Vector3(1.45, 0.44, 0.55), mud_dark, true)
 	world._box(fg + Vector3(0.0, 0.37, 0.0), Vector3(1.20, 0.18, 0.34), lip, false)
 	for fw in [-0.8, 0.8]:
