@@ -127,22 +127,26 @@ func _add_hair() -> void:
 	var centre: Vector3 = head + up * unit * 1.05
 	holder.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, centre)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.10, 0.07, 0.05)
+	# warm dark brown, not black: at black the hair was the darkest thing in every frame and
+	# read as a hood rather than as hair
+	mat.albedo_color = Color(0.17, 0.12, 0.08)
 	mat.roughness = 0.95
 	var sm := SphereMesh.new()
-	sm.radius = unit * 0.72
-	sm.height = unit * 1.30
+	# in to sit on the skull: at 0.72 of the head unit it was a mass the size of the skull and
+	# it swallowed the face
+	sm.radius = unit * 0.52
+	sm.height = unit * 0.98
 	var mi := MeshInstance3D.new()
 	mi.mesh = sm
 	mi.material_override = mat
 	holder.add_child(mi)
 	var back := MeshInstance3D.new()
 	var bm := SphereMesh.new()
-	bm.radius = unit * 0.52
-	bm.height = unit * 1.55
+	bm.radius = unit * 0.40
+	bm.height = unit * 1.10
 	back.mesh = bm
 	back.material_override = mat
-	back.position = Vector3(0, -unit * 0.18, -unit * 0.60)
+	back.position = Vector3(0, -unit * 0.10, -unit * 0.50)
 	holder.add_child(back)
 
 func _find_skel(n: Node) -> Skeleton3D:

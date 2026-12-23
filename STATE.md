@@ -391,3 +391,19 @@ hud.gd: attack button at (w-236, h-120), radius BTN_R+6, red-brown when held, "Ø
 attack_queued; player.gd _attack_wanted already consumes it.
 
 Frame: shots/enemy_dress.png (3x crop of the side-camera proof frame).
+
+## Hair tamed, touch button proven (Dec 23 12:29)
+
+Hair: radius 0.72 -> 0.52 of the head unit, height 1.30 -> 0.98, back mass 0.52/1.55 -> 0.40/1.10,
+colour 0.10,0.07,0.05 -> 0.17,0.12,0.08 (warm dark brown). It sits on the skull now instead of
+being a hood, but it still comes down over the brow and hides the eyes. Next nudge: raise the centre
+from 1.05 to about 1.25 head units.
+
+Touch attack button: it does draw. The earlier frame was taken with the desktop touch UI off -
+hud.touch_ui is only true when a touchscreen is present, and the test build has none. Run with
+SHOW_TOUCH=1 and the button is there: a ring with Ø¶, left of the jump ring and larger than it.
+Frame: shots/buttons_zoom.png.
+
+Encounter: scripts/encounter.gd + world.start_yard_fight() spawns two enemies and forwards
+on_enemy_died / on_player_died. FIGHTTEST=1 STORY=0 ran as far as ENCOUNTER spawn=2 and
+ENCOUNTER alive=1 before the run's time ran out, so the loss and restart path is still unproven.
