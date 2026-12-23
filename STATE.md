@@ -255,3 +255,14 @@ Leftmost hut: 0 pixels >= 250 in the left third; 42 in the whole frame, all on t
 Two frames sent to Main: village_mesh6.png (working camera) and village_street1.png (lower angle across the village, from ch5_close_a).
 
 Known and stated, not fixed: ground is the weakest surface in a wide shot, the granary is a plain white drum, the marsh water is a flat sheet with no wind on it.
+
+## Wall flattened, wide-frame items (Dec 23 ~6:27), commit 400a15f
+
+Wall: 13 patches (was 26), tone 0.013-0.017 (3-5 points, was 8-10). Lit face 220,195,158, shaded 167,144,113 against 190,175,150. Reads even at 1x.
+
+Wide frame: the framing Main liked is restored (moving the camera shrank the huts). Foreground geometry added: a stone trough with a dark water line and timber feet at VIL + (-13.4, 0, -4.6), a fallen wall stub at VIL + (-6.2, 0, -4.2), a boat pulled up at VIL + (-17.2, 0, 0.6). Only the trough is in frame at this angle; the stub and boat are behind the camera.
+Marsh: generated ripple normal (_ripple_tex, two crossing wave sets) with a slow uv drift in _process, which runs even in testing mode. Reads as slight unevenness at distance: half done.
+Granary: two darker banding rings and a shadow line under the platform.
+Dunes: NOT done. No crest line, no leeward face, no shadow.
+
+Two frames sent: village_mesh7.png (working camera) and village_street2.png (wide).
