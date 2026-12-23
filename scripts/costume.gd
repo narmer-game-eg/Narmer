@@ -262,6 +262,49 @@ static func _cyl(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: fl
 	parent.add_child(mi)
 	return mi
 
+static func _skirt(parent: Node3D, pos: Vector3, r_top: float, r_bot: float, h: float,
+		mat: Material, in_mat: Material, segs: int = 36, folds: int = 18, amp: float = 1.8) -> Node3D:
+	# a kilt that hangs like cloth: the radius ripples into folds that deepen toward the hem, the
+	# hem itself dips between the folds instead of cutting a clean circle, and a second skin sits
+	# just inside so the cloth has a thickness and an inside.
+	var root := Node3D.new()
+	root.position = pos
+	parent.add_child(root)
+	var rings := 6
+	for layer in 2:
+		var inset: float = 0.0 if layer == 0 else -1.1
+		var verts := PackedVector3Array()
+		var idx := PackedInt32Array()
+		for i in rings + 1:
+			var t := float(i) / float(rings)
+			for j in segs:
+				var th := TAU * float(j) / float(segs)
+				var r: float = lerpf(r_top, r_bot, t) + amp * sin(folds * th) * pow(t, 1.25) + inset
+				var droop: float = amp * 0.85 * maxf(0.0, sin(folds * th + 0.7)) * t * t
+				var y: float = h * 0.5 - h * t - droop + (0.0 if layer == 0 else 0.35)
+				verts.append(Vector3(r * cos(th), y, r * sin(th)))
+		for i in rings:
+			for j in segs:
+				var a := i * segs + j
+				var b := i * segs + (j + 1) % segs
+				var c := (i + 1) * segs + (j + 1) % segs
+				var e := (i + 1) * segs + j
+				if layer == 0:
+					idx.append_array([a, b, c, a, c, e])
+				else:
+					idx.append_array([a, c, b, a, e, c])
+		var mesh := ArrayMesh.new()
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_INDEX] = idx
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat if layer == 0 else in_mat
+		root.add_child(mi)
+	return root
+
 static func _hide_meshes(n: Node) -> void:
 	if n is MeshInstance3D:
 		(n as MeshInstance3D).visible = false
@@ -391,10 +434,9 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	if _attach(skel, "mixamorig_Hips", hips):
 		# the kilt is a rigid cone on the hips, so it has to be wide enough that a
 		# swinging thigh never breaks through the cloth
-		_cyl(hips, Vector3(0, -14.5, 0), 17.8, 28.0, 35.0, pleat, 36)
+		_skirt(hips, Vector3(0, -14.5, 0), 17.8, 28.0, 35.0, pleat, linen_dark, 36, 18, 1.9)
 		_cyl(hips, Vector3(0, 2.0, 0.0), 19.6, 19.6, 9.0, gold, 24)
 		_box(hips, Vector3(0, -2.0, -17.5), Vector3(12.0, 14.0, 4.0), gold)
-		_cyl(hips, Vector3(0, -32.5, 0), 28.6, 28.0, 4.0, linen_dark, 22)
 		# pleated apron panel down the front of the kilt
 		var apron := _box(hips, Vector3(0, -16.0, -22.0), Vector3(15.0, 32.0, 4.0), pleat_apron)
 		apron.rotation.x = 0.16
@@ -416,9 +458,8 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 	# commoner kilt: plain undyed linen, shorter, no gold
 	var ck := Node3D.new()
 	if _attach(skel, "mixamorig_Hips", ck):
-		_cyl(ck, Vector3(0, -21.0, 0), 21.5, 29.0, 42.0, coarse, 20)
+		_skirt(ck, Vector3(0, -21.0, 0), 21.5, 29.0, 42.0, coarse, coarse_dark, 28, 14, 1.7)
 		_cyl(ck, Vector3(0, -1.5, 0), 22.8, 22.8, 5.0, coarse_dark, 20)
-		_cyl(ck, Vector3(0, -40.0, 0), 29.6, 29.0, 3.5, coarse_dark, 20)
 		wardrobe["common"].append(ck)
 
 	var chest := Node3D.new()
