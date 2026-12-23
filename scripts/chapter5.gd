@@ -457,13 +457,13 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 					var t_o: float = 1.0 + float(ov[j]) / eave_z
 					var p_o: float = p_e + 0.02
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_o, p_o, x1), at.call(t_o, p_o, x0),
-						Color(0.44, 0.41, 0.36), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o), nrm)
+						Color(0.74, 0.71, 0.65), uvof.call(x0, t_e), uvof.call(x1, t_e), uvof.call(x1, t_o), uvof.call(x0, t_o), nrm)
 					# the ragged underside of the eave: how deep it falls varies column to column
 					var dd: float = float(drop[j])
 					var pb: Vector3 = at.call(t_o, p_o, x0) - nrm * dd
 					var pb1: Vector3 = at.call(t_o, p_o, x1) - nrm * dd
 					_quad(st, at.call(t_o, p_o, x0), at.call(t_o, p_o, x1), pb1, pb,
-						Color(0.44, 0.41, 0.36), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
+						Color(0.74, 0.71, 0.65), uvof.call(x0, t_o), uvof.call(x1, t_o), uvof.call(x1, t_o + 0.05), uvof.call(x0, t_o + 0.05), -nrm)
 				else:
 					var p_b: float = 0.0
 					_quad(st, at.call(t_e, p_e, x0), at.call(t_e, p_e, x1), at.call(t_e, p_b, x1), at.call(t_e, p_b, x0),
@@ -534,7 +534,8 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	world._box(Vector3(door * 0.5 + seg * 0.5, wall_h * 0.5, d * 0.5), Vector3(seg, wall_h, t), wall_mat, true, h)
 	world._box(Vector3(0.0, wall_h - 0.28, d * 0.5), Vector3(door, 0.56, t), wall_mat, true, h)
 	# the doorway itself: a dark interior so it reads as a way in, not a painted square
-	world._box(Vector3(0.0, 0.85, d * 0.5 - 0.34), Vector3(door, 1.7, 0.06), thatch_dark, false, h)
+	var planks := _mat(Color(0.62, 0.60, 0.56), _plank_tex(), 1.0, 0.95, false)
+	world._box(Vector3(0.0, 0.85, d * 0.5 - 0.34), Vector3(door, 1.7, 0.06), planks, false, h)
 	# the reveal: two returns set back into the wall, so the opening has depth
 	for sj2 in [-1.0, 1.0]:
 		world._box(Vector3(float(sj2) * door * 0.5, 0.85, d * 0.5 - 0.17), Vector3(0.06, 1.7, 0.36), thatch_dark, false, h)
@@ -566,21 +567,24 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 # dry mudbrick plaster: a desaturated tan with soft uneven patching, generated here rather than
 # tinted from the orange dirt map, which no tint could turn into plaster
 func _plaster_tex() -> ImageTexture:
-	# The same rule as the straw: a mudbrick wall at this distance is a field of weathered
-	# patches 20 to 60 cm across with soft edges, not a fine speckle. A fine speckle averages to
-	# flat grey, which is what the wall has been reading as.
+	# A plastered mudbrick wall at this distance is mostly one tone. What variation it has is
+	# repairs and uneven rendering: a few large, slightly warmer patches with a soft but definite
+	# edge, ten to fifteen points off the base, and a couple of them overlapping. Even, cooler,
+	# higher-contrast blotching reads as damp and mould, which is what this looked like.
 	var S := 512
 	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
 	for y in S:
 		for x in S:
-			var m := 0.020 * sin(float(x) * 0.010 + float(y) * 0.014) + 0.012 * sin(float(x) * 0.023 - float(y) * 0.009)
-			var v := 0.72 + m + randf_range(-0.012, 0.012)
+			# periodic in both axes, so the tile has no seam where it repeats across the wall
+			var m := 0.010 * sin(TAU * float(x) / float(S) * 2.0 + TAU * float(y) / float(S))
+			m += 0.008 * sin(TAU * float(x) / float(S) * 3.0 - TAU * float(y) / float(S) * 2.0)
+			var v := 0.72 + m + randf_range(-0.006, 0.006)
 			img.set_pixel(x, y, Color(v, v * 0.930, v * 0.815))
-	for i in 110:
+	for i in 42:
 		var cx := randf() * float(S)
 		var cy := randf() * float(S)
-		var rr := randf_range(34.0, 104.0)
-		var tone := randf_range(-0.085, 0.055)
+		var rr := randf_range(60.0, 150.0)
+		var tone := randf_range(-0.040, 0.030)
 		var x0 := int(cx - rr - 2.0)
 		var x1 := int(cx + rr + 2.0)
 		var y0 := int(cy - rr - 2.0)
@@ -592,19 +596,29 @@ func _plaster_tex() -> ImageTexture:
 				var d := sqrt(dx * dx + dy * dy)
 				if d > rr:
 					continue
-				var f := 1.0 - d / rr
+				# a harder edge than a pure gradient: it reads as a patch of rendering, not a stain
+				var f: float = clampf((1.0 - d / rr) * 3.2, 0.0, 1.0)
 				var px3 := posmod(xx, S)
 				var py3 := posmod(yy, S)
 				var c := img.get_pixel(px3, py3)
-				var v2: float = clamp(c.r + tone * f * f, 0.0, 1.0)
+				var v2: float = clamp(c.r + tone * f, 0.0, 1.0)
 				img.set_pixel(px3, py3, Color(v2, v2 * 0.930, v2 * 0.815))
-	# a few dark pits and a few pale scuffs, so the patches are not the only structure
-	for i in 900:
-		var gx := randi() % S
-		var gy := randi() % S
-		var c2 := img.get_pixel(gx, gy)
-		var v3: float = clamp(c2.r + randf_range(-0.030, 0.024), 0.0, 1.0)
-		img.set_pixel(gx, gy, Color(v3, v3 * 0.930, v3 * 0.815))
+	return ImageTexture.create_from_image(img)
+
+func _plank_tex() -> ImageTexture:
+	# plain vertical planks for the door: mid-tone, a seam between planks, no speckle
+	var S := 256
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+	var planks := 6
+	for y in S:
+		for x in S:
+			var pi := int(float(x) / float(S) * float(planks))
+			var tone := 0.33 + 0.030 * float(pi % 3)
+			var fx := float(x) - float(pi) * float(S) / float(planks)
+			if fx < 3.0:
+				tone -= 0.10
+			tone += randf_range(-0.010, 0.010)
+			img.set_pixel(x, y, Color(tone, tone * 0.84, tone * 0.68))
 	return ImageTexture.create_from_image(img)
 
 func _thatch_tex() -> ImageTexture:
