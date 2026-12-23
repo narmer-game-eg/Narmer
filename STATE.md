@@ -236,3 +236,12 @@ Also: every eave piece straw-toned and darker than the body, deeper drops; wall 
 Measured: roof strips p90 221,194,143, roof median 163,139,110, darkest roof pixels 88,67,32 (those are eave undersides; the course shadow lines are about 150,130,95). Lit wall 220,195,158, shaded 149,125,97 against 190,175,150. Ground median 212,182,143.
 
 Still short: wall patches read like watermarks at this distance; sunlit wall face over target; ground ~15 warm. Then ground repeat, chapter 1.
+
+## Eave tone and plaster (Dec 23 ~6:20), commit 71dbf72
+
+Eave tips off black to mid-tone: 152,129,100 measured on the tips, shadow under them 48,35,25, widths and drops uneven.
+Wall rebuilt: 42 patches at 60-150 px with tone 0.030-0.040 (8-10 points) instead of 110 at 34-104 px with up to 25 points; warm rather than cool; harder edge. Seam fixed: the base mottle was built from sines that were not periodic across the tile, so every repeat left a step; both axes periodic now, patch centres wrap. Checked a row across the wall: the only jump left is the hut's corner.
+Door: plain vertical planks, mid-tone, no speckle.
+Measured: lit wall 220,195,158, shaded 163,138,110 against 190,175,150 (spread 57).
+
+Still short: patches read slightly as soft clouds; sunlit wall 30 over; ground ~15 warm. Then ground repeat, chapter 1.
