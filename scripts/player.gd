@@ -276,16 +276,21 @@ func _khopesh_blade(scale_w: float = 1.0, zoff: float = 0.0, mat: Material = nul
 	for i in range(n + 1):
 		var t := float(i) / float(n)
 		var y := L * t
+		# a khopesh is a straight bar out of the grip, then a sickle that swells into a belly
+		# and comes to a point. the old curve started at two thirds and only bent 8 cm, and the
+		# width barely changed, so from behind - where he sees it every second - it was a bent
+		# rod. the hook now starts at a third of the length, bends 17 cm, and the width nearly
+		# triples before the point
 		var cx := 0.0
-		if t > 0.66:
-			cx = 0.082 * pow((t - 0.66) / 0.34, 2.1)
-		var hw := 0.030
-		if t < 0.20:
-			hw = 0.030 - 0.004 * (t / 0.20)
-		elif t < 0.72:
-			hw = 0.026 + 0.021 * ((t - 0.20) / 0.52)
+		if t > 0.33:
+			cx = 0.170 * pow((t - 0.33) / 0.67, 1.9)
+		var hw := 0.020
+		if t < 0.14:
+			hw = 0.020 - 0.003 * (t / 0.14)
+		elif t < 0.70:
+			hw = 0.017 + 0.040 * pow((t - 0.14) / 0.56, 0.85)
 		else:
-			hw = 0.047 * (1.0 - pow((t - 0.72) / 0.28, 1.7)) + 0.001
+			hw = 0.057 * (1.0 - pow((t - 0.70) / 0.30, 1.35)) + 0.0008
 		hw *= scale_w
 		cx *= scale_w
 		pts_l.append(Vector3(cx - hw, y, zoff))

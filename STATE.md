@@ -541,3 +541,7 @@ through its side wall, which is a skin-weight problem as much as a shape one.
 - stretch aspect was the default "keep": at 1560x720 (his OPPO, 19.5:9) the game letterboxed to 1280x720 with 140 px black bars each side.
 - now window/stretch/aspect="expand": the view widens to the screen, HUD anchors to the real edges.
 - RES=1560x720 env flag in menu.gd lets the harness run at any aspect; combat_hit.png is now 1560x720 with the four buttons and the stick inside the frame.
+
+## 2:44-2:51 PM - khopesh silhouette, spear held
+- khopesh: hook starts at a third of the length and bends 17 cm (was 8 cm at two thirds); half-width goes 0.020 at the grip to 0.057 at the belly then a point. Straight out of the grip, then sickle, then point.
+- spear: butt at his hand, 0.8 scale, 1.44 m beyond the grip, and aimed at the player every frame with an explicit basis (local +Y -> target) instead of a baked rotation guessed from the rig axes. The two baked guesses each sent 1.8 m of pole out across the yard; the second left him looking empty-handed.

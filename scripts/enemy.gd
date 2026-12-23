@@ -83,9 +83,15 @@ func _attach_spear() -> void:
 	bronze.metallic = 0.75
 	bronze.roughness = 0.34
 	var root := Node3D.new()
-	# the shaft runs along local +Y, and the whole thing is turned to lie along his forward
-	root.position = Vector3(0.30, 1.15, 0.05)
-	root.rotation = Vector3(-PI * 0.5 + 0.10, 0.0, 0.0)
+	# the shaft runs along local +Y, and the whole thing is turned to lie along his forward.
+	# it is scaled to 0.8 and its butt is put at his hand: unscaled and centred on his body it
+	# was 1.9 m of pole with 0.6 m of it behind him, which on screen read as a beam lying
+	# across the yard with nobody holding it. Now it runs 1.8 m forward from the hand.
+	# the butt sits at his hand and the point is aimed every frame at the man he is fighting,
+	# instead of being turned by a baked-in rotation guessed from the rig's axes. Two attempts
+	# at that guess sent 1.8 m of pole out sideways across the yard.
+	root.position = Vector3(0.30, 1.06, 0.06)
+	root.scale = Vector3(0.80, 0.80, 0.80)
 	add_child(root)
 	_spear_root = root
 	var shaft := MeshInstance3D.new()
@@ -96,7 +102,7 @@ func _attach_spear() -> void:
 	cm.radial_segments = 8
 	shaft.mesh = cm
 	shaft.material_override = wood
-	shaft.position = Vector3(0, 0.35, 0)
+	shaft.position = Vector3(0, 0.85, 0)
 	root.add_child(shaft)
 	# a bronze leaf blade on a short socket, wide in the middle and pointed
 	var blade := MeshInstance3D.new()
@@ -104,7 +110,7 @@ func _attach_spear() -> void:
 	bm.size = Vector3(0.070, 0.30, 0.010)
 	blade.mesh = bm
 	blade.material_override = bronze
-	blade.position = Vector3(0, 1.45, 0)
+	blade.position = Vector3(0, 1.58, 0)
 	root.add_child(blade)
 	var tip := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
@@ -114,7 +120,7 @@ func _attach_spear() -> void:
 	tm.radial_segments = 8
 	tip.mesh = tm
 	tip.material_override = bronze
-	tip.position = Vector3(0, 1.67, 0)
+	tip.position = Vector3(0, 1.79, 0)
 	root.add_child(tip)
 	var bind := MeshInstance3D.new()
 	var rm := CylinderMesh.new()
@@ -124,7 +130,7 @@ func _attach_spear() -> void:
 	rm.radial_segments = 8
 	bind.mesh = rm
 	bind.material_override = bronze
-	bind.position = Vector3(0, 1.27, 0)
+	bind.position = Vector3(0, 1.40, 0)
 	root.add_child(bind)
 
 func _build_anim() -> void:
@@ -220,7 +226,15 @@ func _tick_attack(delta: float) -> void:
 	if _spear_root != null:
 		# the thrust: the point comes forward as the arm swings and draws back after
 		var th: float = sin(PI * clampf(atk_t / ATK_LEN, 0.0, 1.0))
-		_spear_root.position.z = 0.05 - 0.42 * th
+		_spear_root.position.z = 0.06 + 0.30 * th
+		if pl != null and is_instance_valid(pl):
+			var aim: Vector3 = (pl.global_position + Vector3.UP * 1.10 - _spear_root.global_position)
+			if aim.length() > 0.1:
+				aim = aim.normalized()
+				var upv := Vector3.UP if absf(aim.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+				var bx := aim.cross(upv).normalized()
+				var bz := bx.cross(aim).normalized()
+				_spear_root.global_transform.basis = Basis(bx, aim, bz).scaled(Vector3(0.80, 0.80, 0.80))
 	if not atk_hit and atk_t >= ATK_HIT_AT:
 		atk_hit = true
 		if d <= ATK_RANGE + 0.5 and not pl.get("dead"):
@@ -230,7 +244,7 @@ func _tick_attack(delta: float) -> void:
 	if atk_t >= ATK_LEN:
 		atk_t = -1.0
 		if _spear_root != null:
-			_spear_root.position.z = 0.05
+			_spear_root.position.z = 0.06
 		atk_cd = ATK_COOLDOWN
 		_play("Sword_Idle", 0.2)
 
