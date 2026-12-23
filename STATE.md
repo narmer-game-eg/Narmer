@@ -423,3 +423,12 @@ every capture.
 Owed from Main, not done: headcloth instead of hair for the enemy and the villagers (a linen cap
 or wig shape close to the skull, warm off-white or dark brown, clean edge); darker fill on the HUD
 buttons so they read against stone outdoors; raise/lower nothing else on the hair - it is replaced.
+
+## Headcloth (Dec 23 12:37)
+
+body_npc._add_hair replaced with a headcloth: a linen cap (squashed sphere, radius 0.56 and height
+0.62 of the head unit) sitting at 1.02 units above the head bone, plus a fold hanging at the back
+of the neck, in warm off-white (0.86,0.80,0.68) and no specular. The face is clear, the edge is
+clean, and it reaches the whole cast, not just the enemy. Frame: shots/enemy_dress.png.
+
+Still owed: darker fill on the HUD buttons; then the chapter-1 street capture mode and stills.
