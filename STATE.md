@@ -484,3 +484,19 @@ Takes about 13 s. Never run on a real phone here.
 
 Tents: panels are now ArrayMesh cloth grids (sag down the slope and between the poles,
 5 cm darker inner skin, rolled hem) instead of thin boxes.
+
+## Block and dodge (Dec 23 14:00, commit 1072ada)
+
+Player: `blocking`, `_iframe`, `_dodge_t`, constants DODGE_LEN 0.40, DODGE_SPEED 9.0,
+DODGE_IFRAME 0.30, DODGE_COST 0.28, BLOCK_COST 0.16, BLOCK_ARC 0.30.
+Keys: K or right mouse holds the guard, L dodges. HUD: guard button `د` at (w-236, h-232),
+dodge `ت` at (w-364, h-120), `is_blocking()`, `consume_dodge()`, `block_flash`.
+The guard pose is a procedural arm offset (`_apply_guard_pose`) on upperarm_r/lowerarm_r/l/r;
+the rig is UE-named (upperarm_r), not mixamorig. The clip is paused while guarding so the pose
+survives, and `_update_anim` returns early during a guard.
+
+Harness: DEFENCETEST=1 STORY=0 ATKLOG=1 -> prints A (unguarded), B (guard), C (dodge), C2 (window
+open vs closed) and saves shots/def_block.png and shots/def_dodge.png.
+Measured: unguarded 2 blows x 12 = 24 hp in 3.4 s; guard 2 blows absorbed, 0 hp, stamina 1.0 ->
+0.84; dodge fired at atk_t 0.517 (blow lands 0.52), hp 100 -> 100, moved 2.42 m, range 1.73 -> 3.10;
+a 12 blow with the window open does 0, with it closed 12.
