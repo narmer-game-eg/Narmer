@@ -208,7 +208,7 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	# only in the last quarter, and it comes to an actual point. The cross-section is a lens: two
 	# flat faces meeting at a raised spine, so a metallic material puts a highlight down the middle
 	# and the edges read as edges.
-	var blade := _khopesh_blade()
+	var blade := _khopesh_blade(1.0, 0.0, bronze)
 	root.add_child(blade)
 	# a slightly larger dark copy behind it draws the outline that separates it from stone
 	var outline := _khopesh_blade(1.055, -0.006, edge_mat)
@@ -277,7 +277,8 @@ func _khopesh_blade(scale_w: float = 1.0, zoff: float = 0.0, mat: Material = nul
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = mat if mat != null else bronze
+	if mat != null:
+		mi.material_override = mat
 	return mi
 
 func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
