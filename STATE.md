@@ -266,3 +266,12 @@ Granary: two darker banding rings and a shadow line under the platform.
 Dunes: NOT done. No crest line, no leeward face, no shadow.
 
 Two frames sent: village_mesh7.png (working camera) and village_street2.png (wide).
+
+## Trough and dunes (Dec 23 ~6:29), commit 7c228c1
+
+Trough moved out of the frame corner to stand against the hut wall at VIL + (-15.2, 0, -12.6), fully in frame.
+Dunes: each far dune now has a narrower crest ridge set slightly windward of centre and a darker leeward shoulder (a separate darker sand material), so there is a crest line and a shadow under it instead of a smooth dome. Geometry in world.gd::_build_far_land.
+
+Wide frame sent: village_street3.png. Honest note given: the near third is plain sand with the trough in it and the sand texture is thin when it fills that much of the frame.
+
+Main's verdict so far: frame one (the hut at the working camera, village_mesh7.png) is the one to show the user.
