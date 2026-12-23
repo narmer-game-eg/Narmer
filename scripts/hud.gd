@@ -3,6 +3,7 @@ extends CanvasLayer
 var joy := Vector2.ZERO
 var look_acc := Vector2.ZERO
 var jump_queued := false
+var attack_queued := false
 var sprint_held := false
 var touch_ui := false
 var font: Font
@@ -26,6 +27,7 @@ var disguise_queued := false
 var title_card := 0.0
 var objective := ""  # chapter 1 sets the real first task; no objective before that
 var _jump_down := false
+var _attack_down := false
 var _sprint_down := false
 
 const JOY_R := 86.0
@@ -97,6 +99,10 @@ func _jump_center() -> Vector2:
 func _sprint_center() -> Vector2:
 	var s := _vp()
 	return Vector2(s.x - 108.0, s.y - 216.0)
+
+func _attack_center() -> Vector2:
+	var s := _vp()
+	return Vector2(s.x - 236.0, s.y - 120.0)
 
 func _disguise_center() -> Vector2:
 	var s := _vp()
@@ -265,6 +271,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var p: Vector2 = event.position
 		if event.pressed:
+			if p.distance_to(_attack_center()) < BTN_R + 26.0:
+				attack_queued = true
+				_attack_down = true
+				root.queue_redraw()
+				return
 			if p.distance_to(_jump_center()) < BTN_R + 22.0:
 				jump_queued = true
 				_jump_down = true
@@ -295,6 +306,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				root.queue_redraw()
 			if event.index == _look_id:
 				_look_id = -1
+			if _attack_down:
+				_attack_down = false
+				root.queue_redraw()
 			if _jump_down and p.distance_to(_jump_center()) < BTN_R + 40.0:
 				_jump_down = false
 			if _sprint_down and p.distance_to(_sprint_center()) < BTN_R + 40.0:
@@ -318,6 +332,12 @@ func get_joy() -> Vector2:
 
 func is_sprinting() -> bool:
 	return sprint_held
+
+func consume_attack() -> bool:
+	if attack_queued:
+		attack_queued = false
+		return true
+	return false
 
 func consume_jump() -> bool:
 	if jump_queued:
@@ -446,6 +466,9 @@ func _on_draw_main() -> void:
 	var sb := _sprint_center()
 	root.draw_circle(sb, BTN_R, Color(0.10, 0.08, 0.06, 0.42) if not _sprint_down else Color(0.75, 0.55, 0.25, 0.65))
 	root.draw_arc(sb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
+	var ab := _attack_center()
+	root.draw_circle(ab, BTN_R + 6.0, Color(0.10, 0.08, 0.06, 0.42) if not _attack_down else Color(0.72, 0.30, 0.16, 0.70))
+	root.draw_arc(ab, BTN_R + 6.0, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.65), 3.0, true)
 	var db := _disguise_center()
 	root.draw_circle(db, BTN_R, Color(0.10, 0.08, 0.06, 0.42) if not disguised_ui else Color(0.35, 0.45, 0.30, 0.65))
 	root.draw_arc(db, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
@@ -453,3 +476,4 @@ func _on_draw_main() -> void:
 		root.draw_string(font, jb + Vector2(-9, 12), "⤒", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, sb + Vector2(-13, 11), "»", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, db + Vector2(-11, 13), "ز", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.98, 0.93, 0.82))
+		root.draw_string(font, ab + Vector2(-12, 14), "ض", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(0.98, 0.93, 0.82))
