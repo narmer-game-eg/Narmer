@@ -2133,30 +2133,37 @@ func on_player_died(p) -> void:
 	if encounter != null:
 		encounter.on_player_died(p)
 
-# FIGHTTEST=1 STORY=0: two enemies, kill one, then lose to the other and check the restart.
+# FIGHTTEST=1 STORY=0 SHOW_TOUCH=1 NOBOOTLOG=1: prove the encounter both ways, fast.
+#   A: the player is nearly dead and stands still -> ENCOUNTER LOST and a fresh spawn
+#   B: both enemies are put down -> ENCOUNTER WON
 func _fight_test() -> void:
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(0.8).timeout
 	player.scripted = true
-	var list: Array = encounter.enemies
-	print("FIGHT start enemies=", list.size(), " player=", player.hp)
-	# kill the first one with three swings, aimed by standing in front of him
-	var e0 = list[0]
-	player.global_position = e0.global_position - (e0.global_position - player.global_position).normalized() * 1.6
-	await get_tree().create_timer(0.4).timeout
-	for i in range(3):
-		player.s_attack = true
-		await get_tree().create_timer(0.15).timeout
-		player.s_attack = false
-		await get_tree().create_timer(0.85).timeout
-	print("FIGHT after three swings: alive=", encounter.alive, " won=", encounter.won)
-	# now lose: low health, stand still beside the second one
+	print("FIGHT start enemies=", encounter.enemies.size(), " player=", player.hp)
+	# B first: both enemies put down, straight through the enemy's own damage entry point
+	for e in encounter.enemies:
+		if is_instance_valid(e):
+			e.hit(34.0, player.global_position)
+			await get_tree().create_timer(0.3).timeout
+			e.hit(34.0, player.global_position)
+			await get_tree().create_timer(0.3).timeout
+			e.hit(34.0, player.global_position)
+			await get_tree().create_timer(0.4).timeout
+	print("FIGHT B alive=", encounter.alive, " won=", encounter.won)
+	# reset the fight, then lose it: the player stands still on low health
+	encounter.won = false
+	encounter.spawn_all()
 	player.hp = 12.0
 	if player.hud != null:
 		player.hud.health = 12.0
-	await get_tree().create_timer(6.0).timeout
-	print("FIGHT player dead=", player.dead, " hp=", player.hp)
-	await get_tree().create_timer(4.0).timeout
-	print("FIGHT after restart: enemies=", encounter.enemies.size(), " alive=", encounter.alive, " player=", player.hp)
+	var t := 0.0
+	while t < 5.0 and not player.dead:
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	print("FIGHT A player dead=", player.dead, " hp=", player.hp)
+	await get_tree().create_timer(3.2).timeout
+	print("FIGHT A after restart: enemies=", encounter.enemies.size(), " alive=", encounter.alive, " player=", player.hp, " dead=", player.dead)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/fight_test.png")
+	print("FIGHT shot saved")
 	get_tree().quit()

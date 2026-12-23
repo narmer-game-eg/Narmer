@@ -407,3 +407,19 @@ Frame: shots/buttons_zoom.png.
 Encounter: scripts/encounter.gd + world.start_yard_fight() spawns two enemies and forwards
 on_enemy_died / on_player_died. FIGHTTEST=1 STORY=0 ran as far as ENCOUNTER spawn=2 and
 ENCOUNTER alive=1 before the run's time ran out, so the loss and restart path is still unproven.
+
+## Encounter proven both ways (Dec 23 12:34)
+
+FIGHTTEST=1 STORY=0 SHOW_TOUCH=1 NOBOOTLOG=1, two runs:
+  WIN:  ENCOUNTER spawn=2, alive=1, alive=0, ENCOUNTER WON, won=true
+  LOSS: PLAYER DEAD, ENCOUNTER LOST restarting, PLAYER RESPAWN hp=100, ENCOUNTER spawn=2,
+        alive=2, player 100, dead=false
+So both down is a win, and the player dying puts both enemies back on their feet and the player
+back at full health. That is a fight that can be lost.
+
+bootlog.gd: NOBOOTLOG=1 suppresses the build log overlay, which was printing across the top of
+every capture.
+
+Owed from Main, not done: headcloth instead of hair for the enemy and the villagers (a linen cap
+or wig shape close to the skull, warm off-white or dark brown, clean edge); darker fill on the HUD
+buttons so they read against stone outdoors; raise/lower nothing else on the hair - it is replaced.

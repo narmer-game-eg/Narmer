@@ -12,7 +12,9 @@ var shown_prev := ""
 var prev_failed := false
 
 func _ready() -> void:
-	if OS.get_environment("STORYTEST") != "" or OS.get_environment("CAPTURE") != "" or OS.get_environment("CH2TEST") != "" or OS.get_environment("CH2SHOT") != "" or OS.get_environment("CH5TEST") != "" or OS.get_environment("CH5SHOT") != "":
+	# the build log is a boot diagnostic, and it was printing across the top of every capture.
+	# any harness sets NOBOOTLOG, and the older test flags still suppress it as before.
+	if OS.get_environment("NOBOOTLOG") != "" or OS.get_environment("STORYTEST") != "" or OS.get_environment("CAPTURE") != "" or OS.get_environment("CH2TEST") != "" or OS.get_environment("CH2SHOT") != "" or OS.get_environment("CH5TEST") != "" or OS.get_environment("CH5SHOT") != "":
 		return
 	layer = 200
 	t0 = Time.get_ticks_msec()
