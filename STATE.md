@@ -226,3 +226,13 @@ Ground: median 217,187,146 against 205,190,160.
 Marsh: the green rule is gone. The four water boxes ended at 820 m and their far edge was the stripe; water is now a ring around the island out past 3000 m, dissolving in fog, with the shore as the only line.
 
 Still short: a few pale blocks left in the eave among the ragged drops; wall patch contrast too low (reads smooth); ground ~15 points warm. Then ground repeat at 2x, plaster repeat, chapter 1.
+
+## Straw direction (Dec 23 ~6:16), commit b160c11
+
+Main: the straw ran along each course, which is what made the roof read as planks. Cause: the roof uv scale was 0.85 across the width and 2.30 down the slope, stretching every tile feature 2:1 along the course. Fixed by squaring the scale (1.70 across, 2.30 down) and by elongating the clumps down-slope in the tile (rx 4-9, ry 9-22). The grit dots are replaced by 7000 short soft lines running down the slope.
+
+Also: every eave piece straw-toned and darker than the body, deeper drops; wall patches 34-104 px (20-60 cm), warmer albedo, damp band 30 cm at the foot; light softened (sun 1.10, ambient 0.74).
+
+Measured: roof strips p90 221,194,143, roof median 163,139,110, darkest roof pixels 88,67,32 (those are eave undersides; the course shadow lines are about 150,130,95). Lit wall 220,195,158, shaded 149,125,97 against 190,175,150. Ground median 212,182,143.
+
+Still short: wall patches read like watermarks at this distance; sunlit wall face over target; ground ~15 warm. Then ground repeat, chapter 1.
