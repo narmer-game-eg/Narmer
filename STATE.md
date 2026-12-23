@@ -245,3 +245,13 @@ Door: plain vertical planks, mid-tone, no speckle.
 Measured: lit wall 220,195,158, shaded 163,138,110 against 190,175,150 (spread 57).
 
 Still short: patches read slightly as soft clouds; sunlit wall 30 over; ground ~15 warm. Then ground repeat, chapter 1.
+
+## Plaster shape and door (Dec 23 ~6:22), commit 994ba84
+
+Plaster patches irregular: the round blobs were a radial falloff on evenly spread centres. Now five cluster centres, 26 patches around them, each three overlapping lobes of different radius, 38-120 px, so outlines are irregular, several merge, and coverage is uneven.
+Door: mid-tone plank timber with a seam, timber jambs and lintel, recess shadow on the wall beside it.
+Leftmost hut: 0 pixels >= 250 in the left third; 42 in the whole frame, all on the sun disc and rim.
+
+Two frames sent to Main: village_mesh6.png (working camera) and village_street1.png (lower angle across the village, from ch5_close_a).
+
+Known and stated, not fixed: ground is the weakest surface in a wide shot, the granary is a plain white drum, the marsh water is a flat sheet with no wind on it.
