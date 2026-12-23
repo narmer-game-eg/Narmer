@@ -30,6 +30,7 @@ var flinch := 0.0
 var atk_t := -1.0
 var atk_cd := 0.0
 var atk_hit := false
+var _spear_ba: BoneAttachment3D
 
 func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 	world = w
@@ -85,6 +86,7 @@ func _attach_spear() -> void:
 		return
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = sk.get_bone_name(bone)
+	_spear_ba = ba
 	sk.add_child(ba)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.36, 0.25, 0.15)
@@ -96,7 +98,7 @@ func _attach_spear() -> void:
 	bronze.roughness = 0.34
 	var root := Node3D.new()
 	# held across the palm and standing up out of the fist, tipped forward so the point leads
-	root.rotation = Vector3(-0.35, 0.0, 0.0)
+	root.rotation = Vector3(1.15, 0.0, 0.0)
 	ba.add_child(root)
 	var shaft := MeshInstance3D.new()
 	var cm := CylinderMesh.new()

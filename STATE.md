@@ -513,3 +513,19 @@ and resets it when the guard drops, so it reads bronze instead of edge-on black.
 
 Regression checks after this: COMBATTEST kills the enemy in 3 swings (100 -> 66 -> 32 -> 0), player hit;
 DEFENCETEST unchanged; STORYTEST=death TS=8 reaches LOOP step=9. The APK on disk predates all of it.
+
+## Face, lappets, guard blade, enemy spear (Dec 23 14:23)
+
+FACETEST=1 STORY=0 -> _face_test(): front, three-quarter, hand and guard frames of the player from
+the front (shots/face_*.png). The camera must be at -basis.z: the model's forward is -Z here, and
++basis.z puts the camera behind him.
+Lappets: angles 76..132 deg and stopping at the jaw (y 1.845 -> 1.684) instead of hanging to 1.636,
+so they frame the face. Guard blade: rolled PI/2 AND pitched -0.50 about X, which drops the point to
+chest height and clears the eye line; both reset when the guard drops.
+Enemy spear: _attach_spear() on the hand bone, shaft 1.85 m, bronze leaf blade and binding.
+STILL WRONG: the aim follows the hand bone and does not point at the player during the strike; the
+hand bone axes were never measured (the ATKLOG print added at 14:22 did not fire, so it is unverified).
+Next step is to measure the hand bone basis at the hit moment or hang the spear off the enemy root
+instead of the bone.
+Commoner kilt (body_npc / villager bodies) is NOT done: still a truncated cone, and the thigh pushes
+through its side wall, which is a skin-weight problem as much as a shape one.
