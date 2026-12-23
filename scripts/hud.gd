@@ -476,7 +476,8 @@ func _on_draw_main() -> void:
 			title.visible = false
 		return
 	if hint != null:
-		hint.visible = line_text == ""
+		# the desktop key bar is meaningless on a phone, and it sits under the thumb buttons
+		hint.visible = line_text == "" and not touch_ui
 	if title != null:
 		title.visible = true
 	_draw_minimap()
