@@ -534,7 +534,7 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	world._box(Vector3(door * 0.5 + seg * 0.5, wall_h * 0.5, d * 0.5), Vector3(seg, wall_h, t), wall_mat, true, h)
 	world._box(Vector3(0.0, wall_h - 0.28, d * 0.5), Vector3(door, 0.56, t), wall_mat, true, h)
 	# the doorway itself: a dark interior so it reads as a way in, not a painted square
-	var planks := _mat(Color(0.62, 0.60, 0.56), _plank_tex(), 1.0, 0.95, false)
+	var planks := _mat(Color(0.86, 0.84, 0.80), _plank_tex(), 1.0, 0.95, false)
 	world._box(Vector3(0.0, 0.85, d * 0.5 - 0.34), Vector3(door, 1.7, 0.06), planks, false, h)
 	# the reveal: two returns set back into the wall, so the opening has depth
 	for sj2 in [-1.0, 1.0]:
@@ -580,29 +580,43 @@ func _plaster_tex() -> ImageTexture:
 			m += 0.008 * sin(TAU * float(x) / float(S) * 3.0 - TAU * float(y) / float(S) * 2.0)
 			var v := 0.72 + m + randf_range(-0.006, 0.006)
 			img.set_pixel(x, y, Color(v, v * 0.930, v * 0.815))
-	for i in 42:
-		var cx := randf() * float(S)
-		var cy := randf() * float(S)
-		var rr := randf_range(60.0, 150.0)
-		var tone := randf_range(-0.040, 0.030)
-		var x0 := int(cx - rr - 2.0)
-		var x1 := int(cx + rr + 2.0)
-		var y0 := int(cy - rr - 2.0)
-		var y1 := int(cy + rr + 2.0)
-		for yy in range(y0, y1):
-			for xx in range(x0, x1):
-				var dx := float(xx) - cx
-				var dy := float(yy) - cy
-				var d := sqrt(dx * dx + dy * dy)
-				if d > rr:
-					continue
-				# a harder edge than a pure gradient: it reads as a patch of rendering, not a stain
-				var f: float = clampf((1.0 - d / rr) * 3.2, 0.0, 1.0)
-				var px3 := posmod(xx, S)
-				var py3 := posmod(yy, S)
-				var c := img.get_pixel(px3, py3)
-				var v2: float = clamp(c.r + tone * f, 0.0, 1.0)
-				img.set_pixel(px3, py3, Color(v2, v2 * 0.930, v2 * 0.815))
+	# The patches are irregular and clustered, not round and evenly spread: a radial falloff on
+	# evenly spaced centres is exactly what a field of soft circular blobs looks like. Each patch
+	# is three overlapping lobes, patches cluster around a few centres, and the sizes vary.
+	var centres: Array = []
+	for c in 5:
+		centres.append([randf() * float(S), randf() * float(S)])
+	for i in 26:
+		var ce: Array = centres[i % centres.size()]
+		var cx: float = float(ce[0]) + randf_range(-110.0, 110.0)
+		var cy: float = float(ce[1]) + randf_range(-110.0, 110.0)
+		var rr := randf_range(38.0, 120.0)
+		var tone := randf_range(-0.038, 0.026)
+		var lobes: Array = []
+		for l in 3:
+			lobes.append([cx + randf_range(-0.55, 0.55) * rr, cy + randf_range(-0.55, 0.55) * rr,
+				rr * randf_range(0.55, 1.0)])
+		for lo in lobes:
+			var lx: float = float(lo[0])
+			var ly: float = float(lo[1])
+			var lr: float = float(lo[2])
+			var x0 := int(lx - lr - 1.0)
+			var x1 := int(lx + lr + 1.0)
+			var y0 := int(ly - lr - 1.0)
+			var y1 := int(ly + lr + 1.0)
+			for yy in range(y0, y1):
+				for xx in range(x0, x1):
+					var dx := float(xx) - lx
+					var dy := float(yy) - ly
+					var d := sqrt(dx * dx + dy * dy)
+					if d > lr:
+						continue
+					var f: float = clampf((1.0 - d / lr) * 3.4, 0.0, 1.0)
+					var px3 := posmod(xx, S)
+					var py3 := posmod(yy, S)
+					var c := img.get_pixel(px3, py3)
+					var v2: float = clamp(c.r + tone * f, 0.0, 1.0)
+					img.set_pixel(px3, py3, Color(v2, v2 * 0.930, v2 * 0.815))
 	return ImageTexture.create_from_image(img)
 
 func _plank_tex() -> ImageTexture:
@@ -613,10 +627,10 @@ func _plank_tex() -> ImageTexture:
 	for y in S:
 		for x in S:
 			var pi := int(float(x) / float(S) * float(planks))
-			var tone := 0.33 + 0.030 * float(pi % 3)
+			var tone := 0.42 + 0.035 * float(pi % 3)
 			var fx := float(x) - float(pi) * float(S) / float(planks)
-			if fx < 3.0:
-				tone -= 0.10
+			if fx < 4.0:
+				tone -= 0.13
 			tone += randf_range(-0.010, 0.010)
 			img.set_pixel(x, y, Color(tone, tone * 0.84, tone * 0.68))
 	return ImageTexture.create_from_image(img)
