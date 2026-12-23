@@ -458,3 +458,15 @@ static batch again (baking made it permanent and unhideable).
 Doors: m_red 0.42,0.10,0.09 -> 0.48,0.27,0.16 and the dais door red 0.62,0.10,0.08 -> 0.50,0.29,0.17,
 so they read as warm wood/terracotta (measured 133,69,39) instead of pillar-box red.
 Re-shot the yard from the same camera: shots/yard_still.png -> ch1_yard.png.
+
+## Fresh chapter-2 still (Dec 23 13:33)
+
+The chapter-2 capture needs BOTH flags: CH2TEST=1 starts the driver and CH2SHOT=1 lets _shot()
+write (chapter2.gd::_shot returns early unless CH2SHOT is set). CH2SHOTS=1 picks the beat list.
+Command that works:
+  CH2TEST=1 CH2SHOT=1 CH2SHOTS=1 STORY=0 NOBOOTLOG=1
+It writes shots/ch2_00_camp_top.png, ch2_01_army, ch2_02_line2, ch2_03_line4, ch2_04_after_lines,
+ch2_05_camp, ch2_06_permit and the ch2_beat_* frames. Fresh still sent as ch2_camp_fresh.png.
+
+Also verified after the room-visibility change: STORYTEST=death TS=8 runs the deathbed scene
+through to LOOP step=9 with no errors, so the chapter-1 scene still finds its room.
