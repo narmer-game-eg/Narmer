@@ -224,8 +224,19 @@ func _mat(col: Color, tex: Texture2D = null, uv: float = 0.2, rough: float = 0.9
 func _build() -> void:
 	var mud: Texture2D = world.m_wall.albedo_texture if world.m_wall != null else null
 	# the village floor is the largest surface in the frame; at 0.30 it was the darkest thing in it
-	var earth := _mat(Color(1.00, 0.96, 0.88), world.m_sand.albedo_texture if world.m_sand != null else null, 0.08)
+	# the floor was albedo only: no normal map, one tile every twelve metres, so in the near
+	# third of a wide frame the sand had colour variation and no relief at all, which is what
+	# read as thin. It takes the same sand material as the world ground, at 0.16 (a tile every
+	# six metres) with the normals softened, and the tint pulled off red toward the 205,190,160
+	# target from the 212,184,148 it was measuring.
+	var earth: StandardMaterial3D = world.m_sand.duplicate() as StandardMaterial3D
+	earth.albedo_color = Color(0.967, 0.981, 0.930)
+	earth.uv1_scale = Vector3(0.16, 0.16, 0.16)
+	earth.normal_scale = 0.45
 	var plaster := _plaster_tex()
+	# the wall is left exactly as it was when it was signed off: darkening the albedo toward the
+	# 190,175,150 palette target took the shaded front face from 166 to 144 as well as the lit
+	# face, and the hut went dark against the sand in the frame that already held
 	var mud_light := _mat(Color(1.00, 0.99, 0.96), plaster, 1.15)
 	var mud_dark := _mat(Color(0.86, 0.85, 0.82), plaster, 1.15)
 	# a thatch texture made here rather than loaded: straw streaks, so the roofs are not

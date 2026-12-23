@@ -185,7 +185,13 @@ func _make_materials() -> void:
 	# so the ground stopped dissolving into the haze and its far edge drew a hard line at the
 	# horizon. The ground goes back to a standard material; the tile break has to come from a
 	# detail layer instead.
-	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(0.84, 0.83, 0.81))
+	# the sand tiles every ten metres, which is right at village distance and far too coarse
+	# when the near third of a wide frame is all ground: the grain smeared into soft bands.
+	# 0.20 puts a tile every five metres, so the near sand carries grain at the size the eye
+	# expects, and the fog hides the finer repeat before it can read as static.
+	# tint: the sand was reading 212,184,148 where it should read 205,190,160, so the multiplier
+	# is pulled back on red and lifted on green and blue rather than lightened overall.
+	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.20, Color(0.812, 0.857, 0.876))
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75

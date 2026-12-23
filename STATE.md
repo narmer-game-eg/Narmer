@@ -275,3 +275,13 @@ Dunes: each far dune now has a narrower crest ridge set slightly windward of cen
 Wide frame sent: village_street3.png. Honest note given: the near third is plain sand with the trough in it and the sand texture is thin when it fills that much of the frame.
 
 Main's verdict so far: frame one (the hut at the working camera, village_mesh7.png) is the one to show the user.
+
+## Ground relief (Dec 23 ~11:17)
+
+The village floor was albedo only: no normal map, one tile every twelve metres. That is why the near third of a wide frame read as flat paper with speckles. It now uses the same sand material as the world ground (albedo + normal + roughness) at 0.16, a tile every six metres, normals softened to 0.45, tint pulled off red toward the 205,190,160 target.
+
+Measured, near ground in the working-camera frame: 215,187,151 -> 203,181,149. Wide frame ground mid: 213,183,143 -> 208,187,155 (target 205,190,160). Blown pixels >= 250: 0 in the wide frame.
+
+Wall: the palette-target darkening was reverted. Main's 6:27 message says the wall is right, and darkening the albedo moved the shaded front face 166 -> 144 as well as the lit one. Wall is byte-identical to the approved frame now (166,141,112 left face, 163,138,108 above the door).
+
+World ground (outside the village island) also went to 0.20 repeat and a cooler tint, which affects the far ground only.
