@@ -75,6 +75,8 @@ func _ready() -> void:
 	_batch_late.call_deferred()
 	_spawn_player()
 	Boot.mark("_spawn_player done")
+	if OS.get_environment("COMBATTEST") != "":
+		call_deferred("_combat_test")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
 	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "" and OS.get_environment("CH5SHOT") == "" and OS.get_environment("CH5TEST") == "":
@@ -1964,3 +1966,36 @@ func _sun_disc() -> void:
 	var sdir := sun.global_transform.basis.z.normalized()
 	disc.position = sdir * 620.0
 	add_child(disc)
+
+
+# --- combat harness ---------------------------------------------------------
+# COMBATTEST=1 STORY=0 ATKLOG=1: spawn one enemy in front of the player, swing four times
+# through the real attack path, print the health after each swing, and save a frame.
+func _combat_test() -> void:
+	await get_tree().create_timer(1.4).timeout
+	var fwd: Vector3 = -player.pitch_node.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var at: Vector3 = player.global_position + fwd * 2.0
+	at.y = player.global_position.y
+	var e := CharacterBody3D.new()
+	e.name = "TestEnemy"
+	e.set_script(load("res://scripts/enemy.gd"))
+	add_child(e)
+	e.setup(self, at, 0.0)
+	player.scripted = true
+	await get_tree().create_timer(1.0).timeout
+	print("COMBAT start hp=", e.hp, " dist=", snappedf(player.global_position.distance_to(e.global_position), 0.01))
+	for i in range(4):
+		player.s_attack = true
+		await get_tree().create_timer(0.15).timeout
+		player.s_attack = false
+		await get_tree().create_timer(0.85).timeout
+		print("COMBAT after swing ", i + 1, " hp=", e.hp, " dead=", e.dead)
+	# swing the camera round so the man on the ground is not hidden behind the player
+	player.cam_yaw += 1.15
+	await get_tree().create_timer(1.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/combat_test.png")
+	print("COMBAT shot saved")
+	get_tree().quit()

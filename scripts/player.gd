@@ -32,6 +32,7 @@ var spring: SpringArm3D
 var cam: Camera3D
 
 var scripted := false
+var s_attack := false
 var s_dir := Vector2.ZERO
 var s_jump := false
 var s_sprint := false
@@ -61,6 +62,19 @@ var _st_dur := 0.5
 var _st_from := Vector3.ZERO
 var _st_to := Vector3.ZERO
 var _jump_latch := false
+
+# --- melee ------------------------------------------------------------------
+# one swing at a time, with the hit resolved partway through the clip rather than on the
+# button press: the blade has to reach the enemy before anything happens
+const ATK_LEN := 0.72
+const ATK_HIT_AT := 0.26
+const ATK_RANGE := 2.4
+const ATK_DAMAGE := 34.0
+const ATK_ARC := 0.10
+var attacking := false
+var _atk_t := 0.0
+var _atk_hit := false
+var _sword: Node3D
 
 func setup(w: Node3D) -> void:
 	world = w
@@ -107,6 +121,7 @@ func setup(w: Node3D) -> void:
 			wardrobe = load("res://scripts/costume.gd").build(skel, model)
 		process_priority = 100
 	_attach_ual(model)
+	_attach_sword(skel)
 	anim = _find_anim(model)
 	if anim:
 		for n in anim.get_animation_list():
@@ -143,6 +158,63 @@ func setup(w: Node3D) -> void:
 	if sv != "":
 		suspicion = clampf(float(sv), 0.0, 1.0)
 		_susp_env = true
+
+# the weapon has to be in his hand while he swings, or the clip reads as a mime. It is built
+# here rather than imported because it only has to sit in this rig's hand and read as bronze
+# at a metre and a half: a straight blade, a short crossguard and a wrapped grip.
+func _attach_sword(skel: Skeleton3D) -> void:
+	if skel == null:
+		return
+	var bone := -1
+	for n in ["mixamorig_RightHand", "hand_r", "RightHand"]:
+		bone = skel.find_bone(n)
+		if bone >= 0:
+			break
+	if bone < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = skel.get_bone_name(bone)
+	skel.add_child(ba)
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.72, 0.55, 0.28)
+	bronze.metallic = 0.65
+	bronze.roughness = 0.42
+	var grip_mat := StandardMaterial3D.new()
+	grip_mat.albedo_color = Color(0.24, 0.17, 0.12)
+	grip_mat.roughness = 0.95
+	grip_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var root := Node3D.new()
+	ba.add_child(root)
+	var blade := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.038, 0.62, 0.010)
+	blade.mesh = bm
+	blade.position = Vector3(0, 0.40, 0)
+	blade.material_override = bronze
+	root.add_child(blade)
+	var tip := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.030, 0.10, 0.009)
+	tip.mesh = tm
+	tip.position = Vector3(0, 0.75, 0)
+	tip.rotation.z = 0.0
+	tip.material_override = bronze
+	root.add_child(tip)
+	var guard := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.14, 0.022, 0.020)
+	guard.mesh = gm
+	guard.position = Vector3(0, 0.085, 0)
+	guard.material_override = bronze
+	root.add_child(guard)
+	var grip := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(0.030, 0.16, 0.026)
+	grip.mesh = rm
+	grip.position = Vector3(0, 0.0, 0)
+	grip.material_override = grip_mat
+	root.add_child(grip)
+	_sword = root
 
 func _attach_ual(host: Node3D) -> void:
 	# the Universal Animation Library carries the same rig, so its clips drive this body
@@ -332,6 +404,7 @@ func _tick_disguise(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_stamina_tick(delta)
 	_tick_look()
+	_tick_attack(delta)
 	_tick_disguise(delta)
 	if state != St.FREE:
 		_tick_action(delta)
@@ -561,8 +634,66 @@ func snap_camera() -> void:
 	pivot.rotation.y = cam_yaw
 	pitch_node.rotation.x = cam_pitch
 
+func _attack_wanted() -> bool:
+	if scripted:
+		return s_attack
+	if Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_F):
+		return true
+	if hud != null and hud.has_method("consume_attack"):
+		return hud.consume_attack()
+	return false
+
+func _tick_attack(delta: float) -> void:
+	if attacking:
+		_atk_t += delta
+		if not _atk_hit and _atk_t >= ATK_HIT_AT:
+			_atk_hit = true
+			_swing_hits()
+		if _atk_t >= ATK_LEN:
+			attacking = false
+			_cur_anim = ""
+		return
+	if state != St.FREE:
+		return
+	if _attack_wanted():
+		attacking = true
+		_atk_t = 0.0
+		_atk_hit = false
+		_cur_anim = "Sword_Attack"
+		if anim != null and anim.has_animation("Sword_Attack"):
+			anim.speed_scale = 1.30
+			anim.play("Sword_Attack", 0.06)
+		if OS.get_environment("ATKLOG") != "":
+			print("ATK swing")
+
+# the swing goes where the camera looks, which is what a third-person melee expects: the body
+# turns toward movement, so the body's own forward is the wrong frame to test against
+func _swing_hits() -> void:
+	var f := -pitch_node.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized()
+	var landed := 0
+	var list := get_tree().get_nodes_in_group("enemy")
+	for e in list:
+		if e == null or not is_instance_valid(e):
+			continue
+		if e.get("dead") == true:
+			continue
+		var d: Vector3 = e.global_position - global_position
+		d.y = 0.0
+		if d.length() > ATK_RANGE:
+			continue
+		if d.length() > 0.05 and f.dot(d.normalized()) < ATK_ARC:
+			continue
+		landed += 1
+		e.hit(ATK_DAMAGE, global_position)
+	if OS.get_environment("ATKLOG") != "":
+		print("ATK landed=", landed, " of ", list.size())
+
 func _update_anim(delta: float, speed: float) -> void:
 	if anim == null:
+		return
+	if attacking:
 		return
 	var target := "Idle"
 	if state != St.FREE:

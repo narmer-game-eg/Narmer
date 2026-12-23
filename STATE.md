@@ -285,3 +285,21 @@ Measured, near ground in the working-camera frame: 215,187,151 -> 203,181,149. W
 Wall: the palette-target darkening was reverted. Main's 6:27 message says the wall is right, and darkening the albedo moved the shaded front face 166 -> 144 as well as the lit one. Wall is byte-identical to the approved frame now (166,141,112 left face, 163,138,108 above the door).
 
 World ground (outside the village island) also went to 0.20 repeat and a cooler tint, which affects the far ground only.
+
+## Combat core (Dec 23 ~11:28)
+
+New: scripts/enemy.gd. A fighter with health (100), a Hit_Chest flinch, a knockback, a physical
+flinch tilt between clips, and Death01 on zero health, after which it leaves the enemy group's
+usable set (collision off, further swings do nothing). It closes in once engaged, because the
+knockback otherwise pushed it out of reach and the fight stalled at arm's length.
+
+Player: attack on J or F (or hud.consume_attack() when that exists), Sword_Attack clip, hit
+resolved 0.26 s into the swing, 2.4 m reach, 34 damage, arc tested against the camera forward
+rather than the body forward. A khopesh-like blade is attached to hand_r so the swing has a
+weapon in it.
+
+Measured by the harness (COMBATTEST=1 STORY=0): hp 100 -> 66 -> 32 -> 0 in three swings, ENEMY
+DEAD printed, fourth swing lands on nothing. Frame: shots/combat_kill.png.
+
+NOT built: the enemy does not attack back, there is no player damage or death, no block or
+dodge, no encounter state machine, and no hud touch button for the attack yet.

@@ -1,0 +1,157 @@
+extends CharacterBody3D
+# A fighter that can be hit.
+#
+# The point of this file is the reaction, not the intelligence. An enemy that plays its idle
+# through a sword hit makes the attack feel like nothing happened, so every hit here has to be
+# visible in three ways: the body takes the Hit_Chest clip, it is pushed back, and the health
+# goes down. When the health runs out it plays Death01 and stays down, and that is what ends an
+# encounter.
+#
+# Not built here yet: it does not chase, block, or hit back.
+
+const GRAVITY := 22.0
+const WALK_SPEED := 1.45
+
+var world: Node3D
+var model: Node3D
+var anim: AnimationPlayer
+var hp := 100.0
+var max_hp := 100.0
+var dead := false
+var engaged := false
+var flinch := 0.0
+
+func setup(w: Node3D, at: Vector3, yaw: float) -> void:
+	world = w
+	position = at
+	rotation.y = yaw
+	collision_layer = 4
+	collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.75
+	cs.shape = cap
+	cs.position = Vector3(0, 0.875, 0)
+	add_child(cs)
+	model = load("res://assets/hero/Superhero_Male_FullBody.gltf").instantiate()
+	model.rotation.y = PI
+	add_child(model)
+	_build_anim()
+	_wrap()
+	_play("Sword_Idle", 0.0)
+	add_to_group("enemy")
+
+# the same Universal Animation Library the player uses, on the same rig
+func _build_anim() -> void:
+	var ual: Node3D = load("res://assets/hero/UAL1_Standard.glb").instantiate()
+	var src := _find_anim(ual)
+	if src == null:
+		ual.free()
+		return
+	var ap := AnimationPlayer.new()
+	ap.name = "EnemyAnim"
+	model.add_child(ap)
+	ap.root_node = ap.get_path_to(model)
+	var lib := AnimationLibrary.new()
+	for n in src.get_animation_list():
+		if n == "A_TPose":
+			continue
+		var a: Animation = src.get_animation(n).duplicate(true)
+		for i in range(a.get_track_count() - 1, -1, -1):
+			var tp := str(a.track_get_path(i))
+			if tp.ends_with(":Head") or tp.ends_with(":neck_01"):
+				a.remove_track(i)
+		lib.add_animation(n, a)
+	ap.add_animation_library("", lib)
+	anim = ap
+	ual.free()
+
+func _find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n as AnimationPlayer
+	for c in n.get_children():
+		var r := _find_anim(c)
+		if r != null:
+			return r
+	return null
+
+# a plain linen wrap, so the man he spars with is not a second copy of the king
+func _wrap() -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.66, 0.58, 0.44)
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.material_override = m
+
+func _play(n: String, blend: float) -> void:
+	if anim != null and anim.has_animation(n):
+		anim.play(n, blend)
+
+func _play_once(n: String) -> void:
+	if anim == null or not anim.has_animation(n):
+		return
+	var a: Animation = anim.get_animation(n)
+	a.loop_mode = Animation.LOOP_NONE
+	anim.play(n, 0.05)
+
+# returns true when the hit landed, so the caller can count them
+func hit(dmg: float, from: Vector3) -> bool:
+	if dead:
+		return false
+	hp = maxf(hp - dmg, 0.0)
+	engaged = true
+	flinch = 0.22
+	var d := global_position - from
+	d.y = 0.0
+	if d.length() > 0.01:
+		velocity += d.normalized() * 0.9
+		_face(from)
+	if hp <= 0.0:
+		_die()
+	else:
+		_play_once("Hit_Chest")
+		await get_tree().create_timer(0.5).timeout
+		if not dead:
+			_play("Sword_Idle", 0.2)
+	return true
+
+func _face(at: Vector3) -> void:
+	var d := at - global_position
+	d.y = 0.0
+	if d.length() > 0.05:
+		rotation.y = atan2(d.x, d.z)
+
+func _die() -> void:
+	dead = true
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	_play_once("Death01")
+	print("ENEMY DEAD hp=", hp)
+	if world != null and world.has_method("on_enemy_died"):
+		world.on_enemy_died(self)
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = 0.0
+	# once he has been hit he closes in. Without this a swing pushes him out of reach and the
+	# fight stalls at arm's length with both of them standing still
+	var want := Vector3.ZERO
+	if not dead and engaged and world != null and world.player != null:
+		var d: Vector3 = world.player.global_position - global_position
+		d.y = 0.0
+		_face(world.player.global_position)
+		if d.length() > 1.75:
+			want = d.normalized() * WALK_SPEED
+	velocity.x = move_toward(velocity.x, want.x, 9.0 * delta)
+	velocity.z = move_toward(velocity.z, want.z, 9.0 * delta)
+	move_and_slide()
+	# the flinch is a physical tilt, so the reaction reads even between two animation clips
+	if model != null:
+		flinch = maxf(flinch - delta, 0.0)
+		var t := flinch / 0.22
+		model.rotation.x = -0.16 * t

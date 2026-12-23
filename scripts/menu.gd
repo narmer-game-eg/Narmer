@@ -25,6 +25,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 50
 	world = get_parent()
+	# the combat harness drives the player itself, so the title screen stays out of the frame
+	if OS.get_environment("COMBATTEST") != "":
+		visible = false
+		return
 	font = load("res://assets/Amiri-Regular.ttf")
 	_build()
 	_load_settings()
