@@ -120,7 +120,16 @@ func begin() -> void:
 	hud.caption = ""
 	hud.root.queue_redraw()
 
+var wmat_water: StandardMaterial3D = null
+
 func _process(_d: float) -> void:
+	# the marsh drifts, even while a still is being captured: a sheet of water with no motion in
+	# it reads as painted board
+	if wmat_water != null:
+		var off: Vector3 = wmat_water.uv1_offset
+		off.y += _d * 0.010
+		off.x += _d * 0.003
+		wmat_water.uv1_offset = off
 	if testing:
 		return
 	if not started or busy or finished or step != 0 or hud == null:
@@ -242,6 +251,11 @@ func _build() -> void:
 	var wood := _mat(Color(0.23, 0.165, 0.105), null, 0.2)
 	var grain := _mat(Color(0.60, 0.46, 0.18), null, 0.2)
 	var wmat := _mat(Color(0.17, 0.21, 0.16), null, 0.2, 0.9)
+	wmat.normal_enabled = true
+	wmat.normal_texture = _ripple_tex()
+	wmat.normal_scale = 0.55
+	wmat.uv1_scale = Vector3(700.0, 700.0, 700.0)
+	wmat_water = wmat
 	wmat.albedo_color = Color(0.16, 0.20, 0.15)
 
 	# --- one island of wet earth, with the marsh water and its reed beds around it, so
@@ -264,6 +278,19 @@ func _build() -> void:
 		world._box(Vector3(VIL.x, 0.22, VIL.z + float(dz) * 27.4), Vector3(56.0, 0.30, 1.2), lip)
 	for dx in [-1.0, 1.0]:
 		world._box(Vector3(VIL.x + float(dx) * 27.4, 0.22, VIL.z), Vector3(1.2, 0.30, 56.0), lip)
+
+	# --- foreground by the street: a trough, a stub of fallen wall and a boat pulled up, so the
+	# near third of a wide frame is not an empty field of sand
+	var fg := VIL + Vector3(-13.4, 0.0, -4.6)
+	world._box(fg + Vector3(0.0, 0.22, 0.0), Vector3(1.45, 0.44, 0.55), mud_dark, true)
+	world._box(fg + Vector3(0.0, 0.37, 0.0), Vector3(1.20, 0.18, 0.34), lip, false)
+	for fw in [-0.8, 0.8]:
+		world._box(fg + Vector3(fw, 0.18, 0.0), Vector3(0.12, 0.34, 0.50), wood, true)
+	var wallstub := VIL + Vector3(-6.2, 0.0, -4.2)
+	for wi in 4:
+		world._box(wallstub + Vector3(0.0, 0.22 + 0.05 * float(wi % 2), float(wi) * 0.62),
+			Vector3(0.34, 0.44 + 0.08 * float(wi % 2), 0.58), mud_light, true, null, randf_range(-3.0, 3.0))
+	_boat(VIL + Vector3(-17.2, 0.0, 0.6), 34.0, wood)
 
 	# --- huts on the four banks, each with its own size and facing
 	var spots := [
@@ -586,12 +613,12 @@ func _plaster_tex() -> ImageTexture:
 	var centres: Array = []
 	for c in 5:
 		centres.append([randf() * float(S), randf() * float(S)])
-	for i in 26:
+	for i in 13:
 		var ce: Array = centres[i % centres.size()]
 		var cx: float = float(ce[0]) + randf_range(-110.0, 110.0)
 		var cy: float = float(ce[1]) + randf_range(-110.0, 110.0)
 		var rr := randf_range(38.0, 120.0)
-		var tone := randf_range(-0.038, 0.026)
+		var tone := randf_range(-0.017, 0.013)
 		var lobes: Array = []
 		for l in 3:
 			lobes.append([cx + randf_range(-0.55, 0.55) * rr, cy + randf_range(-0.55, 0.55) * rr,
@@ -617,6 +644,27 @@ func _plaster_tex() -> ImageTexture:
 					var c := img.get_pixel(px3, py3)
 					var v2: float = clamp(c.r + tone * f, 0.0, 1.0)
 					img.set_pixel(px3, py3, Color(v2, v2 * 0.930, v2 * 0.815))
+	return ImageTexture.create_from_image(img)
+
+func _ripple_tex() -> ImageTexture:
+	# a low, wide ripple: two crossing wave sets, shallow enough that it reads as wind on water
+	# rather than as waves
+	var S := 256
+	var hgt := PackedFloat32Array()
+	hgt.resize(S * S)
+	for y in S:
+		for x in S:
+			var fx := TAU * float(x) / float(S)
+			var fy := TAU * float(y) / float(S)
+			var h := 0.55 * sin(fx * 3.0 + fy * 1.0) + 0.30 * sin(fx * 5.0 - fy * 2.0) + 0.15 * sin(fx * 9.0 + fy * 7.0)
+			hgt[y * S + x] = h
+	var img := Image.create(S, S, false, Image.FORMAT_RGB8)
+	for y in S:
+		for x in S:
+			var hx := hgt[y * S + posmod(x + 1, S)] - hgt[y * S + posmod(x - 1, S)]
+			var hy := hgt[posmod(y + 1, S) * S + x] - hgt[posmod(y - 1, S) * S + x]
+			var n := Vector3(-hx * 1.6, -hy * 1.6, 1.0).normalized()
+			img.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
 	return ImageTexture.create_from_image(img)
 
 func _plank_tex() -> ImageTexture:
@@ -759,6 +807,10 @@ func _granary(p: Vector3, wood: Material, mud: Material, thatch: Material, thatc
 		for dz in [-1.25, 1.25]:
 			world._box(Vector3(dx, 0.31, dz), Vector3(0.18, 0.62, 0.18), wood, true, g)
 	world._cyl(Vector3(0.0, 1.42, 0.0), 1.25, 1.45, mud, true, g)
+	# banding: two darker rings and a shadow line under the platform, so the drum is not one
+	# pale cylinder pulling the eye off the village
+	for by in [0.95, 1.62]:
+		world._cyl(Vector3(0.0, by, 0.0), 1.27, 0.10, thatch_dark, true, g)
 	_cone(Vector3(0.0, 2.55, 0.0), 1.55, 0.85, thatch, g)
 	_cone(Vector3(0.0, 2.98, 0.0), 0.45, 0.30, thatch_dark, g)
 
