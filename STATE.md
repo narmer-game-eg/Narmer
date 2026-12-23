@@ -356,3 +356,21 @@ Roll 0 shows the bronze face at rest; roll 90 shows the wide face and the hook a
 roll is keyed through the swing (player.gd _tick_attack): 0 at rest, PI/2 by the moment the hit
 lands, back to 0 at the end. Judge it in those two poses; the in-between frames are ignored by
 design. Blade is now closed.
+
+## The enemy hits back (Dec 23 12:19)
+
+enemy.gd: he engages when the player is within 4 m (not only when hit), winds up for 0.52 s with
+the Sword_Attack clip, deals 12 at the blow if the player is within 2.5 m, then a 1.5 s cooldown.
+player.gd: hp/max_hp 100, hurt() takes the Hit_Chest clip and a shove, hud.health drives the ring,
+_die() plays Death01 and respawns at full health 2.2 s later at the spawn point (the encounter
+restarts rather than freezing).
+
+Harness (COMBATTEST=1 STORY=0 ATKLOG=1), one run, both directions:
+  enemy -> player: 100 -> 88 -> 76 -> 64 -> 52, one hit per swing
+  player -> enemy: 100 -> 66 -> 32 -> 0
+  at 10 hp: PLAYER DEAD, then PLAYER RESPAWN hp=100
+Frame: shots/combat_hit.png, side camera, taken at the moment the player is struck (HUD shows
+الصحة 76).
+
+NOT built: block, dodge, enemy variety, the HUD attack button, and the enemy is still a bare
+placeholder body.

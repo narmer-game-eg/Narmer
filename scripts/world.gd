@@ -1992,42 +1992,73 @@ func _sun_disc() -> void:
 
 
 # --- combat harness ---------------------------------------------------------
-# COMBATTEST=1 STORY=0 ATKLOG=1: spawn one enemy in front of the player, swing four times
-# through the real attack path, print the health after each swing, and save a frame.
-func _combat_test() -> void:
-	await get_tree().create_timer(1.4).timeout
+# COMBATTEST=1 STORY=0 ATKLOG=1: one full encounter, both directions, printed as numbers.
+#   A: the enemy attacks a player who does nothing, and takes his health down
+#   B: the player kills him
+#   C: a second enemy kills the player at low health, and the encounter restarts
+# A frame is saved the moment the player is struck, so the enemy's swing is in the shot.
+func _spawn_enemy(ahead: float) -> Node:
 	var fwd: Vector3 = -player.pitch_node.global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var at: Vector3 = player.global_position + fwd * 2.0
+	var at: Vector3 = player.global_position + fwd * ahead
 	at.y = player.global_position.y
 	var e := CharacterBody3D.new()
-	e.name = "TestEnemy"
 	e.set_script(load("res://scripts/enemy.gd"))
 	add_child(e)
 	e.setup(self, at, 0.0)
+	return e
+
+func _combat_test() -> void:
+	await get_tree().create_timer(1.4).timeout
 	player.scripted = true
+	var e: Node = _spawn_enemy(2.0)
 	await get_tree().create_timer(1.0).timeout
-	print("COMBAT start hp=", e.hp, " dist=", snappedf(player.global_position.distance_to(e.global_position), 0.01))
-	for i in range(4):
+	# a side camera on the pair: from behind the player the two bodies overlap and the frame
+	# proves nothing about who is swinging at whom
+	var cam := Camera3D.new()
+	cam.fov = 42.0
+	cam.near = 0.05
+	cam.far = 2000.0
+	add_child(cam)
+	var mid: Vector3 = (player.global_position + e.global_position) * 0.5
+	var side: Vector3 = mid + player.global_transform.basis.x * -4.6
+	side.y = player.global_position.y + 1.75
+	cam.position = side
+	cam.look_at(mid + Vector3(0, 1.0, 0), Vector3.UP)
+	cam.current = true
+	await get_tree().create_timer(0.4).timeout
+	print("COMBAT start enemy=", e.hp, " player=", player.hp)
+	# A: the enemy attacks, the player stands still
+	var shot := false
+	var t := 0.0
+	while t < 6.0:
+		await get_tree().create_timer(0.1).timeout
+		t += 0.1
+		if not shot and player.hurt_t > 0.12:
+			shot = true
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("/downloads/shots/combat_hit.png")
+			print("COMBAT shot at player hp=", player.hp)
+	print("COMBAT after A player=", player.hp, " enemy=", e.hp)
+	# B: the player kills him
+	for i in range(3):
 		player.s_attack = true
 		await get_tree().create_timer(0.15).timeout
 		player.s_attack = false
 		await get_tree().create_timer(0.85).timeout
-		print("COMBAT after swing ", i + 1, " hp=", e.hp, " dead=", e.dead)
-	# swing the camera round so the man on the ground is not hidden behind the player, then take
-	# the frame a beat into a fresh swing: at rest the blade lies straight across the corpse and
-	# neither reads. Mid-swing it is clear of the body and the hook shows.
-	player.cam_yaw += 1.15
-	await get_tree().create_timer(1.4).timeout
-	player.s_attack = true
-	await get_tree().create_timer(0.26).timeout
-	player.s_attack = false
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("/downloads/shots/combat_test.png")
-	print("COMBAT shot saved")
+		print("COMBAT after swing ", i + 1, " enemy=", e.hp, " dead=", e.dead)
+	# C: a second enemy, the player nearly dead
+	var e2: Node = _spawn_enemy(1.8)
+	e2.engaged = true
+	player.hp = 10.0
+	if player.hud != null:
+		player.hud.health = 10.0
+	await get_tree().create_timer(4.0).timeout
+	print("COMBAT after C player=", player.hp, " dead=", player.dead)
+	await get_tree().create_timer(3.0).timeout
+	print("COMBAT end player=", player.hp, " dead=", player.dead, " pos=", player.global_position)
 	get_tree().quit()
-
 
 # BLADETEST=1 STORY=0: four frames of the sword from the side, idle and at the moment the blow
 # lands, at two rolls about its own long axis. Same build, same pose, one variable.

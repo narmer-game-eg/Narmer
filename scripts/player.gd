@@ -71,6 +71,11 @@ const ATK_HIT_AT := 0.26
 const ATK_RANGE := 2.4
 const ATK_DAMAGE := 34.0
 const ATK_ARC := 0.10
+var hp := 100.0
+var max_hp := 100.0
+var dead := false
+var hurt_t := 0.0
+var spawn_pos := Vector3.ZERO
 var attacking := false
 var _atk_t := 0.0
 var _atk_hit := false
@@ -78,6 +83,7 @@ var _sword: Node3D
 
 func setup(w: Node3D) -> void:
 	world = w
+	spawn_pos = global_position
 	collision_layer = 2
 	collision_mask = 1
 	floor_max_angle = deg_to_rad(52.0)
@@ -472,6 +478,14 @@ func _tick_disguise(delta: float) -> void:
 		hud.disguise = suspicion
 
 func _physics_process(delta: float) -> void:
+	if dead:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity.y -= GRAVITY * delta
+		move_and_slide()
+		_update_camera(delta)
+		return
 	_stamina_tick(delta)
 	_tick_look()
 	_tick_attack(delta)
@@ -591,6 +605,7 @@ func _process(delta: float) -> void:
 	# a head that never moves reads as a mannequin, so this drives a small look on top of the
 	# stripped tracks: he scans slowly when idle, looks a little into the direction he is
 	# turning, and his head steadies itself against the stride instead of bobbing with it
+	hurt_t = maxf(hurt_t - delta, 0.0)
 	_head_t += delta
 	var moving := velocity.length() > 0.4
 	var scan := sin(_head_t * 0.55) * 0.16 + sin(_head_t * 0.21 + 1.7) * 0.07
@@ -703,6 +718,58 @@ func snap_camera() -> void:
 	pivot.position = Vector3(0, 1.62, 0)
 	pivot.rotation.y = cam_yaw
 	pitch_node.rotation.x = cam_pitch
+
+# taking a hit: health down, a flinch clip, a shove back, and a death that restarts the
+# encounter instead of freezing the game. hud.health drives the ring on the HUD.
+func hurt(dmg: float, from: Vector3) -> void:
+	if dead:
+		return
+	hp = maxf(hp - dmg, 0.0)
+	hurt_t = 0.30
+	var d := global_position - from
+	d.y = 0.0
+	if d.length() > 0.01:
+		velocity += d.normalized() * 2.2
+	if hud != null:
+		hud.health = hp
+	if hp <= 0.0:
+		_die()
+	else:
+		_play_once("Hit_Chest")
+
+func _play_once(n: String) -> void:
+	if anim == null or not anim.has_animation(n):
+		return
+	var a: Animation = anim.get_animation(n)
+	a.loop_mode = Animation.LOOP_NONE
+	anim.play(n, 0.05)
+	_cur_anim = n
+
+func _die() -> void:
+	if dead:
+		return
+	dead = true
+	attacking = false
+	velocity = Vector3.ZERO
+	_play_once("Death01")
+	print("PLAYER DEAD")
+	if world != null and world.has_method("on_player_died"):
+		world.on_player_died(self)
+	await get_tree().create_timer(2.2).timeout
+	_respawn()
+
+func _respawn() -> void:
+	hp = max_hp
+	dead = false
+	hurt_t = 0.0
+	if hud != null:
+		hud.health = hp
+	global_position = spawn_pos + Vector3(0, 0.3, 0)
+	velocity = Vector3.ZERO
+	if anim != null and anim.has_animation("Idle"):
+		anim.play("Idle", 0.2)
+		_cur_anim = "Idle"
+	print("PLAYER RESPAWN hp=", hp)
 
 func _attack_wanted() -> bool:
 	if scripted:

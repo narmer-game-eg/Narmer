@@ -11,6 +11,13 @@ extends CharacterBody3D
 
 const GRAVITY := 22.0
 const WALK_SPEED := 1.45
+# his own swing: a wind-up the player can see, then the blow, then a cooldown long enough that
+# losing is a matter of standing in the wrong place twice, not of being ground down
+const ATK_RANGE := 2.0
+const ATK_HIT_AT := 0.52
+const ATK_LEN := 0.95
+const ATK_COOLDOWN := 1.5
+const ATK_DAMAGE := 12.0
 
 var world: Node3D
 var model: Node3D
@@ -20,6 +27,9 @@ var max_hp := 100.0
 var dead := false
 var engaged := false
 var flinch := 0.0
+var atk_t := -1.0
+var atk_cd := 0.0
+var atk_hit := false
 
 func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 	world = w
@@ -118,6 +128,32 @@ func hit(dmg: float, from: Vector3) -> bool:
 			_play("Sword_Idle", 0.2)
 	return true
 
+func _tick_attack(delta: float) -> void:
+	if dead or world == null or world.player == null:
+		return
+	var pl = world.player
+	var d: float = global_position.distance_to(pl.global_position)
+	if atk_t < 0.0:
+		atk_cd = maxf(atk_cd - delta, 0.0)
+		if engaged and atk_cd <= 0.0 and d <= ATK_RANGE and not pl.get("dead"):
+			atk_t = 0.0
+			atk_hit = false
+			_play_once("Sword_Attack")
+			if OS.get_environment("ATKLOG") != "":
+				print("ENEMY swing at ", snappedf(d, 0.01))
+		return
+	atk_t += delta
+	if not atk_hit and atk_t >= ATK_HIT_AT:
+		atk_hit = true
+		if d <= ATK_RANGE + 0.5 and not pl.get("dead"):
+			pl.hurt(ATK_DAMAGE, global_position)
+			if OS.get_environment("ATKLOG") != "":
+				print("ENEMY hit player hp=", pl.hp)
+	if atk_t >= ATK_LEN:
+		atk_t = -1.0
+		atk_cd = ATK_COOLDOWN
+		_play("Sword_Idle", 0.2)
+
 func _face(at: Vector3) -> void:
 	var d := at - global_position
 	d.y = 0.0
@@ -141,6 +177,11 @@ func _physics_process(delta: float) -> void:
 	# once he has been hit he closes in. Without this a swing pushes him out of reach and the
 	# fight stalls at arm's length with both of them standing still
 	var want := Vector3.ZERO
+	# he engages when the player comes close, not only when he is hit: otherwise a player who
+	# walks up to an enemy and does nothing is standing next to a statue
+	if not dead and not engaged and world != null and world.player != null:
+		if global_position.distance_to(world.player.global_position) < 4.0:
+			engaged = true
 	if not dead and engaged and world != null and world.player != null:
 		var d: Vector3 = world.player.global_position - global_position
 		d.y = 0.0
@@ -150,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, want.x, 9.0 * delta)
 	velocity.z = move_toward(velocity.z, want.z, 9.0 * delta)
 	move_and_slide()
+	_tick_attack(delta)
 	# the flinch is a physical tilt, so the reaction reads even between two animation clips
 	if model != null:
 		flinch = maxf(flinch - delta, 0.0)
