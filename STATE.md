@@ -333,3 +333,17 @@ four metres it reads as a hooked blade; at 3x it reads as steps.
 Processional way (Main approved): granite tinted warm (0.86,0.78,0.63), sand-dusted edge strips
 plus scattered stones along both sides so the join is not a cut line, gold edging 0.16 -> 0.06 m
 and the cross bars 0.12 -> 0.05 m.
+
+## Khopesh outline mesh (Dec 23 ~11:38), commit eb47475
+
+Rebuilt as one smooth outline mesh: 0.90 m long, 6 cm at the guard, widest 9.5 cm where the hook
+begins, straight for the first two thirds then a 8.2 cm sweep in the last third, tapering to a
+point; lens cross-section (two faces meeting at a 9 mm spine) so a metallic material highlights the
+spine; a 1.055x dark copy behind it draws the outline. Bronze is now 0.58,0.38,0.15 metallic 0.78
+roughness 0.30. Harness now takes the proof frame 0.26 s into a fresh swing so the blade is clear
+of the body.
+
+OPEN: in that mid-swing pose the blade presents its edge to the camera and still reads as a line,
+because the hand rolls through the swing. The roll of the blade about its long axis relative to
+the hand is the remaining variable; it needs one test of the other orientation (or a roll that
+follows the swing plane) before the prop is called done.
