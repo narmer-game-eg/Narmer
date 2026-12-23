@@ -347,3 +347,12 @@ OPEN: in that mid-swing pose the blade presents its edge to the camera and still
 because the hand rolls through the swing. The roll of the blade about its long axis relative to
 the hand is the remaining variable; it needs one test of the other orientation (or a roll that
 follows the swing plane) before the prop is called done.
+
+## Khopesh roll settled (Dec 23 12:13)
+
+Two-frame test from a side camera, four frames total (BLADETEST=1 STORY=0, saves blade_idle_*.png
+and blade_swing_*.png): no single fixed roll shows the flat both standing still and at the blow.
+Roll 0 shows the bronze face at rest; roll 90 shows the wide face and the hook at the blow. So the
+roll is keyed through the swing (player.gd _tick_attack): 0 at rest, PI/2 by the moment the hit
+lands, back to 0 at the end. Judge it in those two poses; the in-between frames are ignored by
+design. Blade is now closed.

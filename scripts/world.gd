@@ -77,6 +77,8 @@ func _ready() -> void:
 	Boot.mark("_spawn_player done")
 	if OS.get_environment("COMBATTEST") != "":
 		call_deferred("_combat_test")
+	if OS.get_environment("BLADETEST") != "":
+		call_deferred("_blade_test")
 	_setup_hud()
 	Boot.mark("_setup_hud done")
 	if OS.get_environment("CAPTURE") == "" and OS.get_environment("STORYTEST") == "" and OS.get_environment("CH2SHOT") == "" and OS.get_environment("CH3SHOT") == "" and OS.get_environment("CH3TEST") == "" and OS.get_environment("CH4SHOT") == "" and OS.get_environment("CH4TEST") == "" and OS.get_environment("CH5SHOT") == "" and OS.get_environment("CH5TEST") == "":
@@ -2024,4 +2026,39 @@ func _combat_test() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/combat_test.png")
 	print("COMBAT shot saved")
+	get_tree().quit()
+
+
+# BLADETEST=1 STORY=0: four frames of the sword from the side, idle and at the moment the blow
+# lands, at two rolls about its own long axis. Same build, same pose, one variable.
+func _blade_test() -> void:
+	await get_tree().create_timer(1.6).timeout
+	player.scripted = true
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	cam.near = 0.05
+	cam.far = 2000.0
+	add_child(cam)
+	var side: Vector3 = player.global_position + player.global_transform.basis.x * -4.4
+	side.y = player.global_position.y + 1.7
+	cam.position = side
+	cam.look_at(player.global_position + Vector3(0, 1.05, 0), Vector3.UP)
+	cam.current = true
+	await get_tree().create_timer(0.6).timeout
+	for roll in [0.0, PI * 0.5]:
+		player._sword.rotation.y = roll
+		await get_tree().create_timer(0.25).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/blade_idle_%d.png" % int(rad_to_deg(roll)))
+		print("BLADE idle roll=", int(rad_to_deg(roll)))
+	for roll in [0.0, PI * 0.5]:
+		player._sword.rotation.y = roll
+		await get_tree().create_timer(0.3).timeout
+		player.s_attack = true
+		await get_tree().create_timer(0.26).timeout
+		player.s_attack = false
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/blade_swing_%d.png" % int(rad_to_deg(roll)))
+		print("BLADE swing roll=", int(rad_to_deg(roll)))
+		await get_tree().create_timer(1.0).timeout
 	get_tree().quit()

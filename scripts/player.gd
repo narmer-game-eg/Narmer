@@ -196,7 +196,7 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	# camera: what showed was the thickness of the blade, not its face, which is why a correctly
 	# built silhouette still read as a ribbon. Turned a quarter about its long axis so the flat
 	# of the blade faces out from the body.
-	root.rotation.y = PI * 0.5
+	root.rotation.y = 0.0
 	ba.add_child(root)
 	# A khopesh is the most recognisable object he owns, and a 3 cm rod at this camera is one
 	# pixel wide, so it has to be modelled as a silhouette rather than a line: a wide blade,
@@ -716,12 +716,19 @@ func _attack_wanted() -> bool:
 func _tick_attack(delta: float) -> void:
 	if attacking:
 		_atk_t += delta
+		# the wrist rolls the blade through the swing: no single fixed roll shows the flat both
+		# standing still and at the moment the blow lands, so it is keyed between the two. Judge
+		# it in those two poses, not in between.
+		if _sword != null:
+			_sword.rotation.y = PI * 0.5 * clampf(_atk_t / ATK_HIT_AT, 0.0, 1.0)
 		if not _atk_hit and _atk_t >= ATK_HIT_AT:
 			_atk_hit = true
 			_swing_hits()
 		if _atk_t >= ATK_LEN:
 			attacking = false
 			_cur_anim = ""
+			if _sword != null:
+				_sword.rotation.y = 0.0
 		return
 	if state != St.FREE:
 		return
