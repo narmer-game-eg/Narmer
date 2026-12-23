@@ -256,14 +256,14 @@ static func build(skel: Skeleton3D, body: Node = null) -> Dictionary:
 		# one closed cross-section, down the outside and back up the inside, so the cloth has
 		# real thickness and an edge instead of reading as a flat board
 		var lap := [
-			Vector2(0.092, 1.845), Vector2(0.103, 1.796), Vector2(0.112, 1.746),
-			Vector2(0.119, 1.700), Vector2(0.123, 1.662), Vector2(0.124, 1.636),
-			Vector2(0.112, 1.641), Vector2(0.111, 1.668), Vector2(0.107, 1.706),
-			Vector2(0.100, 1.750), Vector2(0.091, 1.797), Vector2(0.080, 1.845),
+			Vector2(0.092, 1.845), Vector2(0.103, 1.800), Vector2(0.112, 1.762),
+			Vector2(0.118, 1.728), Vector2(0.121, 1.702), Vector2(0.122, 1.684),
+			Vector2(0.110, 1.688), Vector2(0.109, 1.708), Vector2(0.106, 1.734),
+			Vector2(0.100, 1.766), Vector2(0.091, 1.802), Vector2(0.080, 1.845),
 		]
 		for side in [1, -1]:
-			var a0: float = deg_to_rad(58.0) * side
-			var a1: float = deg_to_rad(124.0) * side
+			var a0: float = deg_to_rad(76.0) * side
+			var a1: float = deg_to_rad(132.0) * side
 			_add_mesh(crown, _lathe(lap, a0, a1, 14, cloth, 1.0, 0.006, 7), cloth, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.98))
 		# gold brow band following the head, plus a small uraeus at the centre of the brow
 		var band := [Vector2(0.090, 1.784), Vector2(0.098, 1.800), Vector2(0.101, 1.818), Vector2(0.100, 1.836), Vector2(0.095, 1.842)]

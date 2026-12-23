@@ -895,6 +895,7 @@ func _tick_defence(delta: float) -> void:
 			anim.play(_cur_anim, 0.15)
 		if _sword != null:
 			_sword.rotation.y = 0.0
+			_sword.rotation.x = 0.0
 	if dead or state != St.FREE or attacking or _dodge_t >= 0.0:
 		return
 	if _block_wanted() and stamina > 0.02:
@@ -907,6 +908,9 @@ func _tick_defence(delta: float) -> void:
 			# which is why the guard read as a black shape above his head
 			if _sword != null:
 				_sword.rotation.y = PI * 0.5
+				# and pitched forward so the point sits clear of the eye line: a guard that
+				# hides the face is a guard nobody can read
+				_sword.rotation.x = -0.50
 		return
 	if _dodge_wanted() and stamina >= DODGE_COST:
 		_start_dodge()

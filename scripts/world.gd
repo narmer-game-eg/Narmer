@@ -80,6 +80,8 @@ func _ready() -> void:
 		call_deferred("_combat_test")
 	if OS.get_environment("DEFENCETEST") != "":
 		call_deferred("_defence_test")
+	if OS.get_environment("FACETEST") != "":
+		call_deferred("_face_test")
 	if OS.get_environment("BLADETEST") != "":
 		call_deferred("_blade_test")
 	if OS.get_environment("YARDSTILL") != "":
@@ -2079,6 +2081,40 @@ func _combat_test() -> void:
 	print("COMBAT after C player=", player.hp, " dead=", player.dead)
 	await get_tree().create_timer(3.0).timeout
 	print("COMBAT end player=", player.hp, " dead=", player.dead, " pos=", player.global_position)
+	get_tree().quit()
+
+# FACETEST=1 STORY=0: three close frames of the player's head and hands, from the front, three
+# quarters and at the sword hand, because the poses that matter are the ones seen from the front.
+func _face_test() -> void:
+	await get_tree().create_timer(1.6).timeout
+	player.scripted = true
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	cam.near = 0.02
+	cam.far = 2000.0
+	add_child(cam)
+	cam.current = true
+	var head: Vector3 = player.global_position + Vector3(0, 1.62, 0)
+	var fwd: Vector3 = -player.global_transform.basis.z
+	for spec in [["front", fwd, 1.35], ["three_quarter", (fwd + player.global_transform.basis.x * 0.85).normalized(), 1.35], ["hand", fwd, 2.4]]:
+		var dir: Vector3 = spec[1]
+		var dist: float = spec[2]
+		var look: Vector3 = head if spec[0] != "hand" else player.global_position + Vector3(0, 1.05, 0)
+		cam.position = look + dir * dist + Vector3(0, 0.06, 0)
+		cam.look_at(look, Vector3.UP)
+		await get_tree().create_timer(0.45).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/downloads/shots/face_%s.png" % spec[0])
+		print("FACE shot ", spec[0])
+	# and the same head while guarding, so the blade is judged against the face it crosses
+	player.s_block = true
+	await get_tree().create_timer(0.7).timeout
+	cam.position = head + fwd * 1.5 + Vector3(0, 0.06, 0)
+	cam.look_at(head, Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/downloads/shots/face_guard.png")
+	print("FACE shot guard")
 	get_tree().quit()
 
 # DEFENCETEST=1 STORY=0 ATKLOG=1: the same enemy, three answers, printed as numbers.

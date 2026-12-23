@@ -64,7 +64,78 @@ func setup(w: Node3D, at: Vector3, yaw: float) -> void:
 		_wrap_skin()
 	anim = bn.anim if bn.anim != null else _find_anim(model)
 	_play("Sword_Idle", 0.0)
+	_attach_spear()
 	add_to_group("enemy")
+
+# An unarmed man lunging at the king reads as reaching for him, not striking. He carries a spear:
+# a wooden shaft with a bronze leaf blade and a binding under it, held in the right fist.
+func _attach_spear() -> void:
+	var sk: Skeleton3D = null
+	for c in model.find_children("*", "Skeleton3D", true, false):
+		sk = c
+		break
+	if sk == null:
+		return
+	var bone := -1
+	for n in ["mixamorig_RightHand", "hand_r", "RightHand"]:
+		bone = sk.find_bone(n)
+		if bone >= 0:
+			break
+	if bone < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = sk.get_bone_name(bone)
+	sk.add_child(ba)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.36, 0.25, 0.15)
+	wood.roughness = 0.92
+	wood.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var bronze := StandardMaterial3D.new()
+	bronze.albedo_color = Color(0.55, 0.37, 0.16)
+	bronze.metallic = 0.75
+	bronze.roughness = 0.34
+	var root := Node3D.new()
+	# held across the palm and standing up out of the fist, tipped forward so the point leads
+	root.rotation = Vector3(-0.35, 0.0, 0.0)
+	ba.add_child(root)
+	var shaft := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.022
+	cm.bottom_radius = 0.026
+	cm.height = 1.85
+	cm.radial_segments = 10
+	shaft.mesh = cm
+	shaft.material_override = wood
+	shaft.position = Vector3(0, -0.42, 0)
+	root.add_child(shaft)
+	# the blade: a leaf, wide in the middle and pointed, on a short socket
+	var blade := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.075, 0.34, 0.012)
+	blade.mesh = bm
+	blade.material_override = bronze
+	blade.position = Vector3(0, -1.50, 0)
+	root.add_child(blade)
+	var tip := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.0
+	tm.bottom_radius = 0.038
+	tm.height = 0.16
+	tm.radial_segments = 8
+	tip.mesh = tm
+	tip.material_override = bronze
+	tip.position = Vector3(0, -1.75, 0)
+	root.add_child(tip)
+	var bind := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.034
+	rm.bottom_radius = 0.034
+	rm.height = 0.09
+	rm.radial_segments = 10
+	bind.mesh = rm
+	bind.material_override = bronze
+	bind.position = Vector3(0, -1.30, 0)
+	root.add_child(bind)
 
 # the same Universal Animation Library the player uses, on the same rig
 func _build_anim() -> void:
