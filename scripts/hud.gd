@@ -73,7 +73,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	root.add_child(title)
 	hint = Label.new()
-	hint.text = "WASD للحركة   •   Shift للجري   •   Space للقفز   •   G للتنكّر   •   الفأرة للكاميرا"
+	hint.text = "WASD للحركة   •   Shift أو دفع العصا للجري   •   Space للقفز   •   K للحماية   •   L للتفادي   •   الفأرة للكاميرا"
 	hint.add_theme_font_override("font", font)
 	hint.add_theme_font_size_override("font_size", 24)
 	hint.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90, 1.0))
@@ -103,25 +103,24 @@ func _joy_center() -> Vector2:
 	var s := _vp()
 	return Vector2(140.0, s.y - 140.0)
 
+# four buttons, in a 2x2 block in the bottom-right corner: attack (large), block above it,
+# dodge to its left, jump above that. Four is the ceiling on a phone this size, and the block
+# sits low enough that the whole cluster clears the minimap.
 func _jump_center() -> Vector2:
 	var s := _vp()
-	return Vector2(s.x - 108.0, s.y - 104.0)
-
-func _sprint_center() -> Vector2:
-	var s := _vp()
-	return Vector2(s.x - 108.0, s.y - 216.0)
+	return Vector2(s.x - 252.0, s.y - 250.0)
 
 func _attack_center() -> Vector2:
 	var s := _vp()
-	return Vector2(s.x - 236.0, s.y - 120.0)
+	return Vector2(s.x - 118.0, s.y - 118.0)
 
 func _block_center() -> Vector2:
 	var s := _vp()
-	return Vector2(s.x - 236.0, s.y - 232.0)
+	return Vector2(s.x - 118.0, s.y - 250.0)
 
 func _dodge_center() -> Vector2:
 	var s := _vp()
-	return Vector2(s.x - 364.0, s.y - 120.0)
+	return Vector2(s.x - 252.0, s.y - 118.0)
 
 func _disguise_center() -> Vector2:
 	var s := _vp()
@@ -130,7 +129,7 @@ func _disguise_center() -> Vector2:
 func set_disguise_hint(on: bool) -> void:
 	disguised_ui = on
 	if hint != null:
-		hint.text = ("متنكّر بزيّ عامي   •   G للعودة إلى الزيّ الملكي" if on else "WASD للحركة   •   Shift للجري   •   Space للقفز   •   G للتنكّر   •   الفأرة للكاميرا")
+		hint.text = ("متنكّر بزيّ عامي   •   G للعودة إلى الزيّ الملكي" if on else "WASD للحركة   •   Shift أو دفع العصا للجري   •   Space للقفز   •   K للحماية   •   L للتفادي   •   الفأرة للكاميرا")
 	root.queue_redraw()
 
 func consume_disguise() -> bool:
@@ -311,15 +310,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_jump_down = true
 				root.queue_redraw()
 				return
-			if p.distance_to(_sprint_center()) < BTN_R + 22.0:
-				sprint_held = true
-				_sprint_down = true
-				root.queue_redraw()
-				return
-			if p.distance_to(_disguise_center()) < BTN_R + 22.0:
-				disguise_queued = true
-				root.queue_redraw()
-				return
 			if p.x < _vp().x * 0.45 and p.y > _vp().y * 0.45:
 				_joy_id = event.index
 				_joy_start = p
@@ -341,10 +331,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				root.queue_redraw()
 			if _jump_down and p.distance_to(_jump_center()) < BTN_R + 40.0:
 				_jump_down = false
-			if _sprint_down and p.distance_to(_sprint_center()) < BTN_R + 40.0:
-				sprint_held = false
-				_sprint_down = false
-				root.queue_redraw()
 	elif event is InputEventScreenDrag:
 		if event.index == _joy_id:
 			_joy_pos = event.position
@@ -366,7 +352,8 @@ func get_joy() -> Vector2:
 	return joy
 
 func is_sprinting() -> bool:
-	return sprint_held
+	# pushing the stick to its edge runs: no button for it, which is what a phone expects
+	return joy.length() > 0.92 or sprint_held
 
 func is_blocking() -> bool:
 	return block_held
@@ -507,15 +494,9 @@ func _on_draw_main() -> void:
 	var jb := _jump_center()
 	root.draw_circle(jb, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not _jump_down else Color(0.75, 0.55, 0.25, 0.85))
 	root.draw_arc(jb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
-	var sb := _sprint_center()
-	root.draw_circle(sb, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not _sprint_down else Color(0.75, 0.55, 0.25, 0.85))
-	root.draw_arc(sb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
 	var ab := _attack_center()
 	root.draw_circle(ab, BTN_R + 6.0, Color(0.07, 0.06, 0.05, 0.72) if not _attack_down else Color(0.72, 0.30, 0.16, 0.88))
 	root.draw_arc(ab, BTN_R + 6.0, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.65), 3.0, true)
-	var db := _disguise_center()
-	root.draw_circle(db, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not disguised_ui else Color(0.35, 0.45, 0.30, 0.85))
-	root.draw_arc(db, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
 	var bb := _block_center()
 	root.draw_circle(bb, BTN_R, Color(0.07, 0.06, 0.05, 0.72) if not _block_down else Color(0.30, 0.36, 0.52, 0.88))
 	root.draw_arc(bb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
@@ -526,8 +507,6 @@ func _on_draw_main() -> void:
 	root.draw_arc(gb, BTN_R, 0.0, TAU, 40, Color(0.95, 0.88, 0.72, 0.6), 2.5, true)
 	if font != null:
 		root.draw_string(font, jb + Vector2(-9, 12), "⤒", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
-		root.draw_string(font, sb + Vector2(-13, 11), "»", HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.98, 0.93, 0.82))
-		root.draw_string(font, db + Vector2(-11, 13), "ز", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, ab + Vector2(-12, 14), "ض", HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, bb + Vector2(-11, 13), "د", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))
 		root.draw_string(font, gb + Vector2(-11, 13), "ت", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.98, 0.93, 0.82))

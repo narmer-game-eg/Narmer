@@ -893,6 +893,8 @@ func _tick_defence(delta: float) -> void:
 		_guard_on = false
 		if anim != null:
 			anim.play(_cur_anim, 0.15)
+		if _sword != null:
+			_sword.rotation.y = 0.0
 	if dead or state != St.FREE or attacking or _dodge_t >= 0.0:
 		return
 	if _block_wanted() and stamina > 0.02:
@@ -901,6 +903,10 @@ func _tick_defence(delta: float) -> void:
 			_guard_on = true
 			if anim != null:
 				anim.pause()
+			# the same roll the swing is keyed through: without it the blade shows its edge,
+			# which is why the guard read as a black shape above his head
+			if _sword != null:
+				_sword.rotation.y = PI * 0.5
 		return
 	if _dodge_wanted() and stamina >= DODGE_COST:
 		_start_dodge()
