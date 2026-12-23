@@ -185,7 +185,7 @@ func _make_materials() -> void:
 	# so the ground stopped dissolving into the haze and its far edge drew a hard line at the
 	# horizon. The ground goes back to a standard material; the tile break has to come from a
 	# detail layer instead.
-	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(1.00, 0.97, 0.92))
+	m_ground = _std_mat(_tex("coast_sand_01_diff"), _tex("coast_sand_01_nor_gl"), _tex("coast_sand_01_rough"), 0.10, Color(0.84, 0.83, 0.81))
 	m_dark = StandardMaterial3D.new()
 	m_dark.albedo_color = Color(0.16, 0.13, 0.11)
 	m_dark.roughness = 0.75

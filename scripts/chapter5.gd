@@ -250,10 +250,14 @@ func _build() -> void:
 	# the marsh runs out to the horizon instead of stopping in a hard-edged band at 85 m.
 	# a flat dark plane that ends in a straight line across the frame reads as a stripe, and the
 	# fog cannot dissolve an edge that is only 85 m away.
-	for dz in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x, 0.10, VIL.z + float(dz) * 422.5), Vector3(1600.0, 0.20, 795.0), wmat, false)
-	for dx in [-1.0, 1.0]:
-		world._box(Vector3(VIL.x + float(dx) * 422.5, 0.10, VIL.z), Vector3(795.0, 0.20, 80.0), wmat, false)
+	# the marsh as a ring around the island, running out past the fog so its far edge is never a
+	# line across the frame. It sits just above the sand plane and just below the island's top,
+	# so the water is visible beyond the bank and the village floor stays dry.
+	var wlvl := 0.03
+	world._box(Vector3(VIL.x, wlvl - 0.10, VIL.z + 1500.0), Vector3(6200.0, 0.20, 2940.0), wmat, false)
+	world._box(Vector3(VIL.x, wlvl - 0.10, VIL.z - 1500.0), Vector3(6200.0, 0.20, 2940.0), wmat, false)
+	world._box(Vector3(VIL.x + 1500.0, wlvl - 0.10, VIL.z), Vector3(2940.0, 0.20, 60.0), wmat, false)
+	world._box(Vector3(VIL.x - 1500.0, wlvl - 0.10, VIL.z), Vector3(2940.0, 0.20, 60.0), wmat, false)
 	# the shore lip, dark and wet, where the earth meets the water
 	var lip := _mat(Color(0.24, 0.21, 0.13))
 	for dz in [-1.0, 1.0]:
@@ -474,7 +478,7 @@ func _roof(parent: Node3D, w: float, d: float, wall_h: float, rise: float, straw
 				var top1: Vector3 = at.call(tnext, 0.09, xg)
 				var bot0 := Vector3(xg, wall_h + 0.02, top0.z)
 				var bot1 := Vector3(xg, wall_h + 0.02, top1.z)
-				_quad(st, top0, top1, bot1, bot0, Color(0.42, 0.40, 0.36),
+				_quad(st, top0, top1, bot1, bot0, Color(0.66, 0.63, 0.57),
 					Vector2(tprev, 0.0), Vector2(tnext, 0.0), Vector2(tnext, 1.0), Vector2(tprev, 1.0),
 					Vector3(float(ex) * 2.0 / float(M) - 1.0, 0.0, 0.0).normalized())
 				tprev = tnext
@@ -547,10 +551,6 @@ func _hut(p: Vector3, w: float, d: float, yaw: float, wall_mat: Material,
 	# bottom edge varies along its length.
 	var rise := 1.55
 	_roof(h, w, d, wall_h, rise, thatch_lit, thatch_dark)
-	for s3 in [-1.0, 1.0]:
-		var panel: MeshInstance3D = world._box(Vector3(float(s3) * (w * 0.5 - 0.06), wall_h + rise * 0.34, 0.0),
-			Vector3(0.12, rise * 0.66, d * 0.58), wall_mat, false, h)
-		panel.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	# a bench and a jar by the door, so the hut has a life
 	world._box(Vector3(-w * 0.30, 0.22, d * 0.5 + 0.7), Vector3(1.1, 0.42, 0.5), wood, true, h)
 	world._cyl(Vector3(w * 0.32, 0.28, d * 0.5 + 0.6), 0.26, 0.56, thatch_dark, true, h)
@@ -567,8 +567,8 @@ func _plaster_tex() -> ImageTexture:
 	for y in S:
 		for x in S:
 			var m := 0.020 * sin(float(x) * 0.010 + float(y) * 0.014) + 0.012 * sin(float(x) * 0.023 - float(y) * 0.009)
-			var v := 0.72 + m + randf_range(-0.010, 0.010)
-			img.set_pixel(x, y, Color(v, v * 0.950, v * 0.865))
+			var v := 0.72 + m + randf_range(-0.012, 0.012)
+			img.set_pixel(x, y, Color(v, v * 0.945, v * 0.845))
 	for i in 150:
 		var cx := randf() * float(S)
 		var cy := randf() * float(S)
@@ -590,14 +590,14 @@ func _plaster_tex() -> ImageTexture:
 				var py3 := posmod(yy, S)
 				var c := img.get_pixel(px3, py3)
 				var v2: float = clamp(c.r + tone * f * f, 0.0, 1.0)
-				img.set_pixel(px3, py3, Color(v2, v2 * 0.950, v2 * 0.865))
+				img.set_pixel(px3, py3, Color(v2, v2 * 0.945, v2 * 0.845))
 	# a few dark pits and a few pale scuffs, so the patches are not the only structure
 	for i in 900:
 		var gx := randi() % S
 		var gy := randi() % S
 		var c2 := img.get_pixel(gx, gy)
 		var v3: float = clamp(c2.r + randf_range(-0.030, 0.024), 0.0, 1.0)
-		img.set_pixel(gx, gy, Color(v3, v3 * 0.950, v3 * 0.865))
+		img.set_pixel(gx, gy, Color(v3, v3 * 0.945, v3 * 0.845))
 	return ImageTexture.create_from_image(img)
 
 func _thatch_tex() -> ImageTexture:
@@ -620,7 +620,7 @@ func _thatch_tex() -> ImageTexture:
 		var cy := randf() * float(S)
 		var rx := randf_range(5.0, 13.0)
 		var ry := randf_range(4.0, 10.0)
-		var tone := randf_range(-0.105, 0.095)
+		var tone := randf_range(-0.135, 0.115)
 		var x0 := int(cx - rx - 2.0)
 		var x1 := int(cx + rx + 2.0)
 		var y0 := int(cy - ry - 2.0)
