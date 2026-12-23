@@ -470,3 +470,17 @@ ch2_05_camp, ch2_06_permit and the ch2_beat_* frames. Fresh still sent as ch2_ca
 
 Also verified after the room-visibility change: STORYTEST=death TS=8 runs the deathbed scene
 through to LOOP step=9 with no errors, so the chapter-1 scene still finds its room.
+
+## Playtest APK (Dec 23 13:36)
+
+build/Narmer_2026-12-23_playtest.apk, 93,456,664 bytes (89.1 MB), signed with the debug
+keystore, package com.narmer.chapter1, versionCode 1 / versionName 1.0 (unchanged),
+minSdk 21, targetSdk 34, ABIs arm64-v8a + armeabi-v7a.
+Export needs the SDK paths in ~/.config/godot/editor_settings-4.3.tres (java_sdk_path
+/downloads/gt/jdk, android_sdk_path /downloads/gt/android-sdk) and the release keystore
+entries in export_presets.cfg blanked, or export fails on configuration errors.
+Command: godot --headless --path /downloads/narmer --export-debug "Android" <out.apk>
+Takes about 13 s. Never run on a real phone here.
+
+Tents: panels are now ArrayMesh cloth grids (sag down the slope and between the poles,
+5 cm darker inner skin, rolled hem) instead of thin boxes.
