@@ -214,3 +214,15 @@ Main's numbers on village_mesh2.png: the roof ran 58,43,22 at p10 to 241,216,179
 In the code, unrendered: N = 5 with the bottom course thickest; strip albedo 0.74,0.66,0.47; lip shadow lifted to near-strip value with its normal turned back toward the slope normal (soft gradient, not a hard band); per-course tint variation.
 
 Next run: render, measure p10/p50/p90 against 140-205 and 200,180,130, tune from the numbers. Then wall (190,175,150), ground (205,190,160 median), marsh band.
+
+## Roof contrast + wall, ground, marsh (Dec 23 ~6:12), commit 31bd22b
+
+Roof contrast measured over roof pixels: p10 124,96,48, p50 207,178,126, p90 226,199,149 (target median 200,180,130, whole roof inside 140-205). Five courses, bottom thickest, strips at straw value, lip shadow a soft slanted face, extra contrast in the texture clumps.
+
+Gable panels deleted (they were poking through the roof mesh as two grey squares; the mesh's own end faces close the triangle).
+
+Wall: plaster warmer/lighter, lit wall 161,139,111 shaded / 225,199,163 sunlit against 190,175,150.
+Ground: median 217,187,146 against 205,190,160.
+Marsh: the green rule is gone. The four water boxes ended at 820 m and their far edge was the stripe; water is now a ring around the island out past 3000 m, dissolving in fog, with the shore as the only line.
+
+Still short: a few pale blocks left in the eave among the ragged drops; wall patch contrast too low (reads smooth); ground ~15 points warm. Then ground repeat at 2x, plaster repeat, chapter 1.
