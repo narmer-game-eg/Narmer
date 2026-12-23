@@ -2013,9 +2013,14 @@ func _combat_test() -> void:
 		player.s_attack = false
 		await get_tree().create_timer(0.85).timeout
 		print("COMBAT after swing ", i + 1, " hp=", e.hp, " dead=", e.dead)
-	# swing the camera round so the man on the ground is not hidden behind the player
+	# swing the camera round so the man on the ground is not hidden behind the player, then take
+	# the frame a beat into a fresh swing: at rest the blade lies straight across the corpse and
+	# neither reads. Mid-swing it is clear of the body and the hook shows.
 	player.cam_yaw += 1.15
 	await get_tree().create_timer(1.4).timeout
+	player.s_attack = true
+	await get_tree().create_timer(0.26).timeout
+	player.s_attack = false
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/downloads/shots/combat_test.png")
 	print("COMBAT shot saved")

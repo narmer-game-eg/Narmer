@@ -176,9 +176,9 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	ba.bone_name = skel.get_bone_name(bone)
 	skel.add_child(ba)
 	var bronze := StandardMaterial3D.new()
-	bronze.albedo_color = Color(0.50, 0.31, 0.12)
-	bronze.metallic = 0.55
-	bronze.roughness = 0.48
+	bronze.albedo_color = Color(0.58, 0.38, 0.15)
+	bronze.metallic = 0.78
+	bronze.roughness = 0.30
 	var edge_mat := StandardMaterial3D.new()
 	edge_mat.albedo_color = Color(0.14, 0.10, 0.07)
 	edge_mat.roughness = 0.85
@@ -202,76 +202,88 @@ func _attach_sword(skel: Skeleton3D) -> void:
 	# pixel wide, so it has to be modelled as a silhouette rather than a line: a wide blade,
 	# straight for two thirds, then widening and hooking forward to a point, with a raised spine
 	# down the middle so the two faces catch the sun differently.
-	# The first version was modelled correctly and did not exist on screen: 5.5 to 9 cm is 2.2
-	# to 3.6 pixels at this camera, so the whole taper was smaller than one pixel. A real khopesh
-	# is about 5 cm wide; on screen this one is 11 cm at the guard, 20 cm at the widest, and the
-	# hook sweeps 24 cm forward, because a silhouette you cannot recognise at the size it appears
-	# is not a silhouette. The dark rim plate behind it draws the outline against the stone.
-	var segs := [
-		# y0,    y1,    width, thick, lean(deg), x drift
-		[0.00, 0.26, 0.110, 0.020, 0.0, 0.000],
-		[0.26, 0.42, 0.135, 0.019, 3.0, 0.006],
-		[0.42, 0.54, 0.170, 0.018, 9.0, 0.022],
-		[0.54, 0.64, 0.200, 0.017, 19.0, 0.058],
-		[0.64, 0.72, 0.150, 0.014, 33.0, 0.118],
-		[0.72, 0.78, 0.090, 0.011, 48.0, 0.180],
-	]
-	for sg in segs:
-		var y0: float = sg[0]
-		var y1: float = sg[1]
-		var wd: float = sg[2]
-		var th: float = sg[3]
-		var lean: float = deg_to_rad(float(sg[4]))
-		var xd: float = sg[5]
-		var seg := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(wd, y1 - y0 + 0.012, th)
-		seg.mesh = sm
-		seg.material_override = bronze
-		seg.position = Vector3(xd, (y0 + y1) * 0.5, 0.0)
-		seg.rotation.z = lean
-		root.add_child(seg)
-		var rim := MeshInstance3D.new()
-		var rm2 := BoxMesh.new()
-		rm2.size = Vector3(wd + 0.012, y1 - y0 + 0.014, th * 0.45)
-		rim.mesh = rm2
-		rim.material_override = edge_mat
-		rim.position = Vector3(xd, (y0 + y1) * 0.5, -th * 0.55)
-		rim.rotation.z = lean
-		root.add_child(rim)
-		# the raised spine, a shade darker so the blade has a ridge and not a flat plate
-		var spn := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(wd * 0.20, y1 - y0 + 0.012, th + 0.006)
-		spn.mesh = pm
-		spn.material_override = spine_mat
-		spn.position = Vector3(xd, (y0 + y1) * 0.5, 0.0)
-		spn.rotation.z = lean
-		root.add_child(spn)
-	# the point, a wedge rather than a square end
-	var tip := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.040, 0.070, 0.010)
-	tip.mesh = tm
-	tip.material_override = bronze
-	tip.position = Vector3(0.082, 0.795, 0.0)
-	tip.rotation.z = deg_to_rad(42.0)
-	root.add_child(tip)
+	# A khopesh, built as one smooth outline mesh rather than stacked boxes. Three numbers matter:
+	# the blade is 90 cm long and at most 9.5 cm wide (about one to nine and a half, which is what
+	# makes it read as a blade and not a plank), it is straight for the first two thirds and hooks
+	# only in the last quarter, and it comes to an actual point. The cross-section is a lens: two
+	# flat faces meeting at a raised spine, so a metallic material puts a highlight down the middle
+	# and the edges read as edges.
+	var blade := _khopesh_blade()
+	root.add_child(blade)
+	# a slightly larger dark copy behind it draws the outline that separates it from stone
+	var outline := _khopesh_blade(1.055, -0.006, edge_mat)
+	root.add_child(outline)
 	var guard := MeshInstance3D.new()
 	var gm := BoxMesh.new()
-	gm.size = Vector3(0.190, 0.030, 0.034)
+	gm.size = Vector3(0.150, 0.026, 0.030)
 	guard.mesh = gm
-	guard.position = Vector3(0, -0.012, 0)
+	guard.position = Vector3(0, 0.004, 0)
 	guard.material_override = bronze
 	root.add_child(guard)
 	var grip := MeshInstance3D.new()
 	var rm := BoxMesh.new()
-	rm.size = Vector3(0.040, 0.145, 0.036)
+	rm.size = Vector3(0.038, 0.135, 0.034)
 	grip.mesh = rm
-	grip.position = Vector3(0, -0.098, 0)
+	grip.position = Vector3(0, -0.082, 0)
 	grip.material_override = grip_mat
 	root.add_child(grip)
 	_sword = root
+
+func _khopesh_blade(scale_w: float = 1.0, zoff: float = 0.0, mat: Material = null) -> MeshInstance3D:
+	var n := 26
+	var L := 0.90
+	var spine_h := 0.009
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts_l: Array = []
+	var pts_m: Array = []
+	var pts_r: Array = []
+	for i in range(n + 1):
+		var t := float(i) / float(n)
+		var y := L * t
+		# straight for two thirds, then the hook
+		var cx := 0.0
+		if t > 0.66:
+			cx = 0.082 * pow((t - 0.66) / 0.34, 2.1)
+		# 6 cm at the guard, widest 9.5 cm where the hook begins, then in to the point
+		var hw := 0.030
+		if t < 0.20:
+			hw = 0.030 - 0.004 * (t / 0.20)
+		elif t < 0.72:
+			hw = 0.026 + 0.021 * ((t - 0.20) / 0.52)
+		else:
+			hw = 0.047 * (1.0 - pow((t - 0.72) / 0.28, 1.7)) + 0.001
+		hw *= scale_w
+		cx *= scale_w
+		pts_l.append(Vector3(cx - hw, y, zoff))
+		pts_m.append(Vector3(cx, y, zoff + spine_h))
+		pts_r.append(Vector3(cx + hw, y, zoff))
+	for i in range(n):
+		var l0: Vector3 = pts_l[i]
+		var l1: Vector3 = pts_l[i + 1]
+		var m0: Vector3 = pts_m[i]
+		var m1: Vector3 = pts_m[i + 1]
+		var r0: Vector3 = pts_r[i]
+		var r1: Vector3 = pts_r[i + 1]
+		var m0b := m0 - Vector3(0, 0, spine_h * 2.0)
+		var m1b := m1 - Vector3(0, 0, spine_h * 2.0)
+		# front faces, counter-clockwise seen from +Z
+		_tri(st, l0, m0, m1); _tri(st, l0, m1, l1)
+		_tri(st, m0, r0, r1); _tri(st, m0, r1, m1)
+		# back faces, reversed
+		_tri(st, m1b, m0b, l0); _tri(st, l1, m1b, l0)
+		_tri(st, r1, r0, m0b); _tri(st, m1b, r1, m0b)
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat if mat != null else bronze
+	return mi
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
 
 func _attach_ual(host: Node3D) -> void:
 	# the Universal Animation Library carries the same rig, so its clips drive this body
